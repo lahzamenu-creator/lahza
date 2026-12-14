@@ -140,6 +140,8 @@ const ERR = {
   category_has_items: 'القسم فيه أصناف. انقلها أو احذفها الأول.',
   item_has_orders: 'الصنف مرتبط بطلبات سابقة. اخفيه بدل الحذف.',
   in_use: 'مينفعش يتحذف لأنه مستخدم.',
+  conflict: 'اسم الترابيزة مستخدم بالفعل، اختار اسم تاني.',
+  table_not_found: 'الترابيزة مش موجودة، حدّث الصفحة.',
 };
 const say = (e) => ERR[e?.code || e] || e?.message || 'حصلت مشكلة. جرّب تاني.';
 
@@ -228,7 +230,44 @@ async function loadTab() {
   if (TAB === 'settings') return renderSettings();
   if (TAB === 'dashboard') return renderDashboard();
   if (TAB === 'menu') return renderMenu();
+  if (TAB === 'tables') return renderTables();
   main.innerHTML = `<div class="card"><h2>قريبًا</h2><p class="muted">الجزء ده لسه بيتبني. هنكمّله في الخطوة الجاية.</p></div>`;
+}
+
+// C1: إضافة وتسمية الترابيزات؛ طباعة QR والتعطيل في الخطوة التالية.
+async function renderTables() {
+  const main = $('#main');
+  main.innerHTML = '<div class="card">بيحمّل الترابيزات...</div>';
+  try {
+    const { tables } = await api('/manager-tables');
+    if (TAB !== 'tables') return;
+    main.innerHTML = `<div class="card"><h2>الترابيزات</h2>
+      <p class="muted">ضيف ترابيزة أو عدّل اسمها. تغيير الاسم مش بيغيّر رابط الترابيزة.</p>
+      <form id="tableAdd"><div class="field"><label for="tableName">اسم أو رقم الترابيزة</label>
+      <input id="tableName" maxlength="20" required></div><button class="btn full" type="submit">إضافة ترابيزة</button></form>
+      <p id="tableError" class="err" role="alert"></p></div>
+      <div class="card"><h2>الترابيزات الحالية</h2>
+      ${tables.length ? tables.map(t => `<div class="row"><div><b>${esc(t.label)}</b>
+      <div class="meta">${t.active ? 'مفعّلة' : 'غير مفعّلة'}${t.has_open_session ? ' · عليها جلسة مفتوحة' : ''}</div></div>
+      <button type="button" class="btn sec sm" data-rename="${esc(t.id)}">تعديل الاسم</button></div>`).join('') : '<p class="muted">مفيش ترابيزات لسه.</p>'}
+      <p class="note">طباعة QR والتحكم في تفعيل الترابيزات هنكمّلهم في الخطوة التالية.</p></div>`;
+    $('#tableAdd').onsubmit = async (e) => {
+      e.preventDefault(); const button = e.currentTarget.querySelector('button'); button.disabled = true;
+      try { await api('/manager-tables', 'POST', { label: $('#tableName').value.trim() }); await renderTables(); }
+      catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
+    };
+    main.querySelectorAll('[data-rename]').forEach(button => button.onclick = async () => {
+      const table = tables.find(t => t.id === button.dataset.rename);
+      const label = prompt('اسم الترابيزة الجديد:', table.label);
+      if (label === null) return;
+      button.disabled = true;
+      try { await api('/manager-tables/' + table.id, 'PATCH', { label: label.trim() }); await renderTables(); }
+      catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
+    });
+  } catch (error) {
+    if (TAB === 'tables') main.innerHTML = `<div class="card"><p class="err">${esc(say(error))}</p><button class="btn sec" id="retryTables">إعادة المحاولة</button></div>`;
+    const retry = $('#retryTables'); if (retry) retry.onclick = renderTables;
+  }
 }
 
 async function renderDashboard() {

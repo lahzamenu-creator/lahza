@@ -70,6 +70,35 @@ after(async () => {
   await closeDb();
 });
 
+// Slice C1: CRUD الأساسي للترابيزات مع الصلاحيات وعزل المطاعم.
+test('المدير يدير ترابيزات مطعمه فقط، والاسم لا يغيّر الرابط', async () => {
+  const hash = await hashSecret('Tables-manager-pass-1');
+  for (const tenant of [A, B]) {
+    await withTenant(tenant.id, (c) => c.query(
+      "INSERT INTO app.staff_users (tenant_id, role, display_name, login, secret_hash) VALUES ($1,'manager','مدير الترابيزات','tables-manager',$2)", [tenant.id, hash]));
+  }
+  const a = await staffLogin(A, 'tables-manager', 'Tables-manager-pass-1');
+  const b = await staffLogin(B, 'tables-manager', 'Tables-manager-pass-1');
+  const cashier = await staffLogin(A, 'cashier', A.cashierPin);
+  const path = `/api/s/${A.slug}/manager-tables`;
+  assert.equal((await cashier.get(path)).status, 403);
+  assert.equal((await cashier.post(path, { label: 'ممنوع' })).status, 403);
+  assert.equal((await browser().get(path)).status, 401);
+  assert.equal((await a.post(path, { label: '   ' })).status, 422);
+  const created = await a.post(path, { label: 'حديقة ١' });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.table.label, 'حديقة ١');
+  const table = created.body.table;
+  assert.equal((await a.post(path, { label: 'حديقة ١' })).status, 409);
+  assert.equal((await b.patch(`/api/s/${B.slug}/manager-tables/${table.id}`, { label: 'غير مسموح' })).status, 404);
+  assert.ok(!(await b.get(`/api/s/${B.slug}/manager-tables`)).body.tables.some(t => t.id === table.id));
+  const renamed = await a.patch(`${path}/${table.id}`, { label: 'حديقة ٢' });
+  assert.equal(renamed.status, 200);
+  assert.equal(renamed.body.table.token, table.token);
+  assert.equal((await browser().get(`/api/t/${table.token}`)).body.table.label, 'حديقة ٢');
+  assert.equal((await a.get(path)).body.tables.find(t => t.id === table.id).label, 'حديقة ٢');
+});
+
 // ───────────────────────── المنيو
 test('المنيو بيرجع بشكل المطعم، ومن غير الأقسام والأصناف المخفية', async () => {
   const r = await browser().get(`/api/t/${A.tables[0].token}`);
