@@ -470,3 +470,30 @@ test('المنصة: من غير دخول مرفوض، والأدمن يعمل م
     await admin.query('DELETE FROM app.platform_admins WHERE login = $1', [`adm-${run}`]);
   }
 });
+
+test('ملخص المدير: عزل المطاعم وتسجيل الجاهزية من غير تخمين للقديم', async () => {
+  const hash = await hashSecret('Dashboard-pass-1');
+  for (const tenant of [A, B]) await withTenant(tenant.id, c => c.query(
+    "INSERT INTO app.staff_users (tenant_id, role, display_name, login, secret_hash) VALUES ($1,'manager','مدير الملخص','dashboard-manager',$2)", [tenant.id, hash]));
+  const manager = await staffLogin(A, 'dashboard-manager', 'Dashboard-pass-1');
+  const other = await staffLogin(B, 'dashboard-manager', 'Dashboard-pass-1');
+  const cashier = await staffLogin(A, 'cashier', A.cashierPin);
+  assert.equal((await cashier.get(`/api/s/${A.slug}/dashboard`)).status, 403);
+  assert.equal((await browser().get(`/api/s/${A.slug}/dashboard`)).status, 401);
+  assert.equal((await manager.get(`/api/s/${A.slug}/dashboard-orders?offset=-1`)).status, 422);
+  const made = await cashier.post(`/api/s/${A.slug}/counter-orders`, { idempotency_key: idem(), items: [{ item_id: A.menu.tea, qty: 1 }] });
+  assert.equal(made.status, 201);
+  const id = made.body.order.id;
+  let list = (await manager.get(`/api/s/${A.slug}/dashboard-orders`)).body.orders;
+  const before = list.find(o => o.id === id);
+  assert.equal(before.ready_at, null);
+  assert.equal(before.elapsed_seconds, null);
+  assert.equal((await cashier.patch(`/api/s/${A.slug}/orders/${id}`, { status: 'ready' })).status, 200);
+  list = (await manager.get(`/api/s/${A.slug}/dashboard-orders`)).body.orders;
+  const ready = list.find(o => o.id === id);
+  assert.ok(ready.ready_at);
+  assert.ok(ready.elapsed_seconds >= 0);
+  assert.ok(ready.items.length > 0);
+  assert.ok(!(await other.get(`/api/s/${B.slug}/dashboard-orders`)).body.orders.some(o => o.id === id));
+  assert.equal((await manager.get(`/api/s/${A.slug}/dashboard`)).status, 200);
+});
