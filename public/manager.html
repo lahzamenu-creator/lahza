@@ -364,7 +364,7 @@ async function renderDashboard() {
     const [data, page] = await Promise.all([api('/dashboard?' + query), api('/dashboard-orders?' + query)]);
     if (TAB !== 'dashboard' || generation !== dashGeneration) return;
     const s = data.summary;
-    main.innerHTML = `<div class="card report-ui"><div class="topbar"><div><h2>الفترة الزمنية للتقرير</h2><p class="report-caption">اختار الفترة لعرض ملخص الطلبات والفواتير بتوقيت القاهرة</p></div><div class="actions"><button type="button" class="btn sec sm" id="dashRefresh">تحديث ↻</button><button type="button" class="btn ok sm" id="dashExport">تصدير CSV</button></div></div>
+    main.innerHTML = `<div class="card report-ui"><div class="topbar"><div><h2>الفترة الزمنية للتقرير</h2><p class="report-caption">اختار الفترة لعرض ملخص الطلبات والفواتير بتوقيت القاهرة</p></div><div class="actions"><button type="button" class="btn sec sm" id="dashRefresh">تحديث ↻</button><button type="button" class="btn ok sm" id="dashExport">تصدير Excel</button><button type="button" class="btn sec sm" id="dashPdf">تقرير PDF</button></div></div>
       <form id="dashFilter"><select id="dashPeriod" hidden><option value="today">النهارده</option><option value="yesterday">امبارح</option><option value="last_7_days">آخر ٧ أيام</option><option value="this_month">الشهر الحالي</option><option value="last_week">الأسبوع اللي فات</option><option value="last_month">الشهر اللي فات</option><option value="custom">فترة محددة</option></select>
       <div class="period-buttons" role="group" aria-label="الفترة الزمنية">${[['today','النهارده'],['yesterday','امبارح'],['last_7_days','آخر ٧ أيام'],['this_month','الشهر الحالي'],['last_week','الأسبوع اللي فات'],['last_month','الشهر اللي فات'],['custom','فترة محددة']].map(([v,label]) => `<button type="button" data-period="${v}" aria-pressed="${dashPeriod.period === v}">${label}</button>`).join('')}</div>
       <div id="dashDates" class="report-dates" hidden><label>من<input type="date" id="dashFrom" min="2000-01-01" max="2100-12-31"></label><label>إلى<input type="date" id="dashTo" min="2000-01-01" max="2100-12-31"></label><button type="submit" class="btn sec sm">عرض الفترة</button></div><p class="err" id="dashFilterError" role="alert"></p></form>
@@ -405,17 +405,18 @@ async function renderDashboard() {
     $('#dashExport').onclick = async () => {
       const btn = $('#dashExport'); btn.disabled = true; $('#dashFilterError').textContent = '';
       try {
-        const response = await fetch(API + '/dashboard-export?' + dashboardQuery());
+        const response = await fetch(API + '/dashboard-export?' + dashboardQuery() + '&format=xlsx');
         if (!response.ok) {
           const j = await response.json().catch(() => ({}));
           if (response.status === 401) { show('login'); throw new Error('سجّل الدخول تاني'); }
           throw new Error(j.error === 'export_too_large' ? 'التقرير أكبر من ٥٠٠٠ طلب؛ اختار فترة أقصر وصدّرها' : 'تعذر تصدير التقرير، حاول تاني');
         }
         const blob = await response.blob(); const url = URL.createObjectURL(blob);
-        const link = document.createElement('a'); link.href = url; link.download = 'lahza-report.csv'; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+        const link = document.createElement('a'); link.href = url; link.download = 'lahza-report.xlsx'; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
       } catch (e) { if (generation === dashGeneration && $('#dashFilterError')) $('#dashFilterError').textContent = e.message; }
       finally { btn.disabled = false; }
     };
+    $('#dashPdf').onclick = () => window.open(API + '/dashboard-export?' + dashboardQuery() + '&format=print', '_blank', 'noopener');
     let offset = page.next_offset;
     $('#dashMore').onclick = async () => {
       const button = $('#dashMore'); button.disabled = true; $('#dashError').textContent = '';

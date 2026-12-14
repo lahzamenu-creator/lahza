@@ -2,7 +2,9 @@
   "name": "lahza",
   "private": true,
   "type": "module",
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
     "test": "node --env-file-if-exists=.env --test --test-concurrency=1 tests/*.test.mjs",
@@ -11,6 +13,7 @@
     "dev": "node --env-file-if-exists=.env scripts/dev-server.mjs"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
     "pg": "8.13.1"
   }
 }
