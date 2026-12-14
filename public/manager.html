@@ -914,9 +914,10 @@ function showItemEditor(catId, itemId, quiet) {
     <div class="editor">
       <h4>${isNew ? 'صنف جديد' : 'تعديل الصنف'}</h4>
       <div class="grid two">
-        <div class="field"><label>اسم الصنف</label><input id="ieName-${itemId||'new'}" value="${esc(it?.name||'')}" placeholder="مثلاً: لاتيه"></div>
+        <div class="field"><label>اسم الصنف الأساسي (عربي)</label><input maxlength="80" id="ieName-${itemId||'new'}" value="${esc(it?.name||'')}" placeholder="مثلاً: لاتيه"></div>
         <div class="field"><label>السعر (جنيه)</label><input id="iePrice-${itemId||'new'}" dir="ltr" inputmode="decimal" value="${esc(priceVal)}" placeholder="65"></div>
       </div>
+      <div class="field"><label>اسم الصنف بالإنجليزي (اختياري)</label><input id="ieNameEn-${itemId||'new'}" maxlength="80" dir="ltr" value="${esc(it?.name_en||'')}" placeholder="For example: Latte"></div>
       <div class="field"><label>الوصف (اختياري)</label><textarea id="ieDesc-${itemId||'new'}" rows="2" placeholder="وصف قصير يظهر للعميل">${esc(it?.description||'')}</textarea></div>
       <div class="grid two">
         <div class="field"><label>القسم</label><select id="ieCat-${itemId||'new'}">${catsOpts}</select></div>
@@ -973,6 +974,7 @@ async function saveItem(catId, itemId) {
   const body = {
     category_id: document.getElementById('ieCat-' + key).value,
     name: document.getElementById('ieName-' + key).value.trim(),
+    name_en: document.getElementById('ieNameEn-' + key).value.trim(),
     description: document.getElementById('ieDesc-' + key).value.trim(),
     price_piasters: p,
     sort: Number(document.getElementById('ieSort-' + key).value || 0),

@@ -519,3 +519,22 @@ test('ملخص المدير: عزل المطاعم وتسجيل الجاهزية
   assert.equal((await csvRequest(cashier, A.slug)).status, 403);
   assert.equal((await csvRequest(browser(), A.slug)).status, 401);
 });
+
+test('الاسم الإنجليزي الاختياري محفوظ ومعزول ولا يكسر الأصناف القديمة', async () => {
+  const hash = await hashSecret('Item-name-pass-1');
+  for (const tenant of [A, B]) await withTenant(tenant.id, c => c.query(
+    "INSERT INTO app.staff_users (tenant_id, role, display_name, login, secret_hash) VALUES ($1,'manager','مدير','name-manager',$2)", [tenant.id,hash]));
+  const a=await staffLogin(A,'name-manager','Item-name-pass-1');
+  const b=await staffLogin(B,'name-manager','Item-name-pass-1');
+  const cat=await a.post(`/api/s/${A.slug}/categories`,{name:'مشروبات تجريبية'});
+  assert.equal(cat.status,201);
+  const created=await a.post(`/api/s/${A.slug}/items`,{category_id:cat.body.category.id,name:'قهوة',name_en:'Coffee',price_piasters:1000});
+  assert.equal(created.status,201);assert.equal(created.body.item.name_en,'Coffee');const id=created.body.item.id;
+  const old=await a.post(`/api/s/${A.slug}/items`,{category_id:cat.body.category.id,name:'شاي',price_piasters:1000});
+  assert.equal(old.status,201);assert.equal(old.body.item.name_en,'');
+  const modified=await a.patch(`/api/s/${A.slug}/items/${id}`,{name:'قهوة معدلة'});assert.equal(modified.status,200);assert.equal(modified.body.item.name_en,'Coffee');
+  assert.equal((await a.patch(`/api/s/${A.slug}/items/${id}`,{name_en:'x'.repeat(81)})).status,422);
+  assert.equal((await b.patch(`/api/s/${B.slug}/items/${id}`,{name_en:'Other'})).status,404);
+  const menu=await browser().get(`/api/t/${A.tables[0].token}`);assert.equal(menu.status,200);assert.equal(menu.body.menu.flatMap(c=>c.items).find(i=>i.id===id).name_en,'Coffee');
+  const empty=await a.patch(`/api/s/${A.slug}/items/${id}`,{name_en:''});assert.equal(empty.body.item.name_en,'');
+});
