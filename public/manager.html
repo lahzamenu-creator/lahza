@@ -77,6 +77,17 @@ a.link{color:var(--brand);text-decoration:underline}
 .smallInput{padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .price{font-weight:500}
 .topbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+@media screen { #qrPrintArea { display:none } }
+@media print {
+ body > *:not(#qrPrintArea) { display:none !important }
+ body { background:white; padding:0 }
+ #qrPrintArea { display:block; color:#000; text-align:center }
+ .qr-sheet { break-after:page; page-break-after:always; padding:12mm; }
+ .qr-sheet:last-child { break-after:auto; page-break-after:auto }
+ .qr-sheet svg { width:60mm; height:60mm; max-width:90%; }
+ .qr-sheet h2 { font-size:20pt; margin:8mm 0 }
+ .qr-sheet p { overflow-wrap:anywhere; font-size:9pt; direction:ltr }
+}
 </style>
 </head>
 <body>
@@ -114,6 +125,8 @@ a.link{color:var(--brand);text-decoration:underline}
   <main id="main"></main>
 </div>
 
+<div id="qrPrintArea" aria-hidden="true"></div>
+<script src="/vendor/qrcode-generator-1.4.4.js"></script>
 <script>
 const slug = location.pathname.split('/').filter(Boolean).pop();
 const API = `/api/s/${slug}`;
@@ -142,6 +155,7 @@ const ERR = {
   in_use: 'مينفعش يتحذف لأنه مستخدم.',
   conflict: 'اسم الترابيزة مستخدم بالفعل، اختار اسم تاني.',
   table_not_found: 'الترابيزة مش موجودة، حدّث الصفحة.',
+  table_has_open_session: 'الترابيزة عليها جلسة مفتوحة. اقفل الحساب والجلسة من الكاشير الأول.',
 };
 const say = (e) => ERR[e?.code || e] || e?.message || 'حصلت مشكلة. جرّب تاني.';
 
@@ -234,7 +248,7 @@ async function loadTab() {
   main.innerHTML = `<div class="card"><h2>قريبًا</h2><p class="muted">الجزء ده لسه بيتبني. هنكمّله في الخطوة الجاية.</p></div>`;
 }
 
-// C1: إضافة وتسمية الترابيزات؛ طباعة QR والتعطيل في الخطوة التالية.
+// الترابيزات: QR بيتولد محليًا في المتصفح من غير إرسال الرابط لخدمة خارجية.
 async function renderTables() {
   const main = $('#main');
   main.innerHTML = '<div class="card">بيحمّل الترابيزات...</div>';
@@ -249,13 +263,40 @@ async function renderTables() {
       <div class="card"><h2>الترابيزات الحالية</h2>
       ${tables.length ? tables.map(t => `<div class="row"><div><b>${esc(t.label)}</b>
       <div class="meta">${t.active ? 'مفعّلة' : 'غير مفعّلة'}${t.has_open_session ? ' · عليها جلسة مفتوحة' : ''}</div></div>
-      <button type="button" class="btn sec sm" data-rename="${esc(t.id)}">تعديل الاسم</button></div>`).join('') : '<p class="muted">مفيش ترابيزات لسه.</p>'}
-      <p class="note">طباعة QR والتحكم في تفعيل الترابيزات هنكمّلهم في الخطوة التالية.</p></div>`;
+      <div class="actions"><button type="button" class="btn sec sm" data-rename="${esc(t.id)}">تعديل الاسم</button><button type="button" class="btn sec sm" data-active="${esc(t.id)}">${t.active ? 'تعطيل' : 'تفعيل'}</button><button type="button" class="btn sec sm" data-print="${esc(t.id)}" ${t.active ? '' : 'disabled'}>طباعة QR</button></div></div>`).join('') : '<p class="muted">مفيش ترابيزات لسه.</p>'}
+      <div class="actions"><button class="btn sec" id="printAllTables" type="button">طباعة QR لكل الترابيزات المفعّلة</button></div><p class="note">قبل الطباعة اتأكد إنك فاتح الدومين النهائي؛ الروابط بتتكوّن من عنوان الموقع الحالي.</p></div>`;
     $('#tableAdd').onsubmit = async (e) => {
       e.preventDefault(); const button = e.currentTarget.querySelector('button'); button.disabled = true;
       try { await api('/manager-tables', 'POST', { label: $('#tableName').value.trim() }); await renderTables(); }
       catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
     };
+    const printTables = (selected) => {
+      if (!selected.length) { $('#tableError').textContent = 'مفيش ترابيزات مفعّلة للطباعة.'; return; }
+      if (typeof qrcode !== 'function') { $('#tableError').textContent = 'تعذر تحميل مولّد QR. حدّث الصفحة.'; return; }
+      const area = $('#qrPrintArea'); area.replaceChildren();
+      try {
+        selected.forEach(t => {
+          const url = new URL('/t/' + t.token, location.origin).href;
+          const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+          const sheet = document.createElement('section'); sheet.className = 'qr-sheet';
+          const title = document.createElement('h2'); title.textContent = 'ترابيزة ' + t.label;
+          const code = document.createElement('div'); code.innerHTML = qr.createSvgTag({ scalable: true, margin: 8 });
+          const link = document.createElement('p'); link.textContent = url;
+          sheet.append(title, code, link); area.append(sheet);
+        });
+        window.print();
+      } catch { $('#tableError').textContent = 'تعذرت طباعة QR. راجع الرابط وحاول تاني.'; }
+    };
+    $('#printAllTables').onclick = () => printTables(tables.filter(t => t.active));
+    main.querySelectorAll('[data-print]').forEach(button => button.onclick = () => printTables(tables.filter(t => t.id === button.dataset.print && t.active)));
+    main.querySelectorAll('[data-active]').forEach(button => button.onclick = async () => {
+      const table = tables.find(t => t.id === button.dataset.active);
+      if (!table.active || confirm('تعطيل الترابيزة هيوقف رابطها ويخفيها من الكاشير. متأكد؟')) {
+        button.disabled = true;
+        try { await api('/manager-tables/' + table.id + '/active', 'POST', { active: !table.active }); await renderTables(); }
+        catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
+      }
+    });
     main.querySelectorAll('[data-rename]').forEach(button => button.onclick = async () => {
       const table = tables.find(t => t.id === button.dataset.rename);
       const label = prompt('اسم الترابيزة الجديد:', table.label);

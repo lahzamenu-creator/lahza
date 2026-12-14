@@ -97,6 +97,17 @@ test('المدير يدير ترابيزات مطعمه فقط، والاسم ل
   assert.equal(renamed.body.table.token, table.token);
   assert.equal((await browser().get(`/api/t/${table.token}`)).body.table.label, 'حديقة ٢');
   assert.equal((await a.get(path)).body.tables.find(t => t.id === table.id).label, 'حديقة ٢');
+  assert.equal((await cashier.post(`${path}/${table.id}/active`, { active: false })).status, 403);
+  assert.equal((await a.post(`${path}/${table.id}/active`, { active: false })).status, 200);
+  assert.equal((await browser().get(`/api/t/${table.token}`)).status, 404);
+  assert.equal((await cashier.post(`/api/s/${A.slug}/tables/${table.id}/open`)).status, 404);
+  assert.equal((await a.post(`${path}/${table.id}/active`, { active: true })).status, 200);
+  assert.equal((await browser().get(`/api/t/${table.token}`)).status, 200);
+  assert.equal((await cashier.post(`/api/s/${A.slug}/tables/${table.id}/open`)).status, 201);
+  const blocked = await a.post(`${path}/${table.id}/active`, { active: false });
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.body.error, 'table_has_open_session');
+
 });
 
 // ───────────────────────── المنيو
