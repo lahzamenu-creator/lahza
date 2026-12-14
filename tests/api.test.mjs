@@ -496,4 +496,16 @@ test('ملخص المدير: عزل المطاعم وتسجيل الجاهزية
   assert.ok(ready.items.length > 0);
   assert.ok(!(await other.get(`/api/s/${B.slug}/dashboard-orders`)).body.orders.some(o => o.id === id));
   assert.equal((await manager.get(`/api/s/${A.slug}/dashboard`)).status, 200);
+  assert.equal((await manager.get(`/api/s/${A.slug}/dashboard?period=custom&from=2025-02-30&to=2025-03-01`)).status, 422);
+  await withTenant(A.id, c => c.query(`UPDATE app.orders SET
+    created_at = ((date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') - interval '12 hours') AT TIME ZONE 'Africa/Cairo'),
+    ready_at = ((date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') - interval '11 hours') AT TIME ZONE 'Africa/Cairo') WHERE id=$1`, [id]));
+  const yesterday = await manager.get(`/api/s/${A.slug}/dashboard-orders?period=yesterday`);
+  assert.equal(yesterday.status, 200);
+  assert.ok(yesterday.body.orders.some(o => o.id === id));
+  assert.ok(!(await manager.get(`/api/s/${A.slug}/dashboard-orders?period=today`)).body.orders.some(o => o.id === id));
+  assert.ok(!(await other.get(`/api/s/${B.slug}/dashboard-orders?period=yesterday`)).body.orders.some(o => o.id === id));
+  assert.equal((await cashier.get(`/api/s/${A.slug}/dashboard?period=yesterday`)).status, 403);
+  assert.equal((await manager.get(`/api/s/${A.slug}/dashboard?period=last_week`)).status, 200);
+  assert.equal((await manager.get(`/api/s/${A.slug}/dashboard?period=last_month`)).status, 200);
 });

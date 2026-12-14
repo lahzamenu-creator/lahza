@@ -323,7 +323,7 @@ async function renderTables() {
 }
 
 const DASH_STATUS = { submitted: 'جديد', accepted: 'اتقبل', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'ملغي' };
-const dashTime = value => new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
+const dashTime = value => new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
 const dashMoney = value => (Number(value) / 100).toLocaleString('ar-EG', {maximumFractionDigits: 2}) + ' ج.م';
 function dashElapsed(seconds) {
   if (seconds == null) return 'غير مسجّل';
@@ -336,42 +336,68 @@ function dashOrder(o) {
     <div class="meta">وقت الطلب ${esc(dashTime(o.created_at))} · لحد الجاهزية: ${esc(dashElapsed(o.elapsed_seconds))}</div>
     <div class="meta">${o.items.map(i => `${n2(i.qty)} × ${esc(i.name)}`).join('، ') || 'مفيش أصناف'}</div></div></div>`;
 }
+let dashPeriod = { period: 'today', from: '', to: '' };
+let dashGeneration = 0;
+function dashboardQuery(offset) {
+  const q = new URLSearchParams({ period: dashPeriod.period });
+  if (dashPeriod.period === 'custom') { q.set('from', dashPeriod.from); q.set('to', dashPeriod.to); }
+  if (offset !== undefined) q.set('offset', String(offset));
+  return q.toString();
+}
 async function renderDashboard() {
   const main = $('#main');
-  main.innerHTML = '<div class="card">بيحمّل ملخص اليوم...</div>';
+  const generation = ++dashGeneration;
+  const query = dashboardQuery();
+  main.innerHTML = '<div class="card">بيحمّل الملخص...</div>';
   try {
-    const data = await api('/dashboard');
-    const page = await api('/dashboard-orders');
-    if (TAB !== 'dashboard') return;
+    const [data, page] = await Promise.all([api('/dashboard?' + query), api('/dashboard-orders?' + query)]);
+    if (TAB !== 'dashboard' || generation !== dashGeneration) return;
     const s = data.summary;
-    main.innerHTML = `<div class="card"><div class="topbar"><h2>ملخص النهارده</h2><button type="button" class="btn sec sm" id="dashRefresh">تحديث</button></div>
-      <p class="muted">من ١٢ بالليل لـ١٢ بالليل بتوقيت القاهرة.</p><div class="stats">
-      <div class="stat"><b>${n2(s.orders_today)}</b><span>طلبات اليوم (تشمل الملغي)</span></div>
+    main.innerHTML = `<div class="card"><div class="topbar"><h2>ملخص الفترة</h2><button type="button" class="btn sec sm" id="dashRefresh">تحديث</button></div>
+      <form id="dashFilter"><label for="dashPeriod">الفترة</label>
+      <select id="dashPeriod"><option value="today">النهارده</option><option value="yesterday">امبارح</option><option value="last_week">الأسبوع اللي فات</option><option value="last_month">الشهر اللي فات</option><option value="custom">فترة محددة</option></select>
+      <div id="dashDates" hidden><label for="dashFrom">من</label><input type="date" id="dashFrom" min="2000-01-01" max="2100-12-31"><label for="dashTo">إلى</label><input type="date" id="dashTo" min="2000-01-01" max="2100-12-31"></div>
+      <button type="submit" class="btn sec sm">عرض</button><p class="err" id="dashFilterError" role="alert"></p></form>
+      <p class="muted">الفترة حسب توقيت القاهرة. الأسبوع اللي فات من الاثنين للأحد والشهر اللي فات شهر تقويمي كامل.</p><div class="stats">
+      <div class="stat"><b>${n2(s.orders_today)}</b><span>طلبات الفترة (تشمل الملغي)</span></div>
       <div class="stat"><b>${n2(s.cancelled_today)}</b><span>طلبات ملغية</span></div>
-      <div class="stat"><b>${esc(dashMoney(s.collected_piasters))}</b><span>إجمالي فواتير اتحصلت النهارده</span></div>
+      <div class="stat"><b>${esc(dashMoney(s.collected_piasters))}</b><span>إجمالي الفواتير المحصلة في الفترة</span></div>
       <div class="stat"><b>${n2(s.receipts_today)}</b><span>عدد الفواتير المحصلة</span></div>
       <div class="stat"><b>${n2(s.open_tables)}</b><span>جلسات ترابيزات مفتوحة الآن</span></div></div>
-      <p class="muted">التحصيل حسب وقت الفاتورة، وممكن يشمل طلبات اتعملت قبل النهارده. شامل الخصم والخدمة والضريبة.</p></div>
-      <div class="card"><h2>أطول طلب لحد الجاهزية</h2>${data.slowest ? dashOrder(data.slowest) : '<p class="muted">مفيش طلب مسجّل له وقت جاهزية النهارده.</p>'}
+      <p class="muted">التحصيل حسب وقت الفاتورة، وممكن يشمل طلبات اتعملت قبل الفترة. شامل الخصم والخدمة والضريبة.</p></div>
+      <div class="card"><h2>أطول طلب لحد الجاهزية</h2>${data.slowest ? dashOrder(data.slowest) : '<p class="muted">مفيش طلب مسجّل له وقت جاهزية في الفترة.</p>'}
       <p class="note">المدة من استلام الطلب لحد الضغط على «جاهز»، وتشمل الانتظار والدفع لو موجود. الطلبات اللي اتقدمت من غير تسجيل «جاهز» والقديمة مش هنخمن مدتها.</p></div>
-      <div class="card"><h2>طلبات النهارده</h2><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات النهارده.</p>'}</div>
+      <div class="card"><h2>طلبات الفترة</h2><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات في الفترة.</p>'}</div>
       <p class="err" id="dashError" role="alert"></p><button class="btn sec full" id="dashMore" ${page.has_more ? '' : 'hidden'}>عرض طلبات أقدم</button></div>`;
+    $('#dashPeriod').value = dashPeriod.period;
+    $('#dashFrom').value = dashPeriod.from; $('#dashTo').value = dashPeriod.to;
+    const toggleDates = () => { $('#dashDates').hidden = $('#dashPeriod').value !== 'custom'; };
+    $('#dashPeriod').onchange = toggleDates; toggleDates();
+    $('#dashFilter').onsubmit = event => {
+      event.preventDefault();
+      const period = $('#dashPeriod').value, from = $('#dashFrom').value, to = $('#dashTo').value;
+      if (period === 'custom' && (!from || !to || from > to || (Date.parse(to) - Date.parse(from)) / 86400000 > 365)) {
+        $('#dashFilterError').textContent = 'اختار تاريخ بداية ونهاية صحيحين لفترة لا تزيد عن ٣٦٦ يوم'; return;
+      }
+      dashPeriod = { period, from, to }; renderDashboard();
+    };
     $('#dashRefresh').onclick = renderDashboard;
     let offset = page.next_offset;
     $('#dashMore').onclick = async () => {
       const button = $('#dashMore'); button.disabled = true; $('#dashError').textContent = '';
       try {
-        const next = await api('/dashboard-orders?offset=' + offset);
-        if (TAB !== 'dashboard' || !$('#dashOrders')) return;
+        const next = await api('/dashboard-orders?' + dashboardQuery(offset));
+        if (TAB !== 'dashboard' || generation !== dashGeneration || !$('#dashOrders')) return;
         $('#dashOrders').insertAdjacentHTML('beforeend', next.orders.map(dashOrder).join(''));
         offset = next.next_offset; button.hidden = !next.has_more;
-      } catch (error) { if ($('#dashError')) $('#dashError').textContent = say(error); }
+      } catch (error) { if (generation === dashGeneration && $('#dashError')) $('#dashError').textContent = say(error); }
       finally { button.disabled = false; }
     };
   } catch (error) {
-    if (TAB !== 'dashboard') return;
-    main.innerHTML = `<div class="card"><p class="err">${esc(say(error))}</p><button class="btn sec" id="dashRetry">إعادة المحاولة</button></div>`;
+    if (TAB !== 'dashboard' || generation !== dashGeneration) return;
+    main.innerHTML = `<div class="card"><p class="err">${esc(say(error))}</p><button class="btn sec" id="dashRetry">إعادة المحاولة</button><button class="btn sec" id="dashToday">الرجوع للنهارده</button></div>`;
     $('#dashRetry').onclick = renderDashboard;
+    $('#dashToday').onclick = () => { dashPeriod = {period:'today',from:'',to:''}; renderDashboard(); };
   }
 }
 
