@@ -88,6 +88,17 @@ a.link{color:var(--brand);text-decoration:underline}
  .qr-sheet h2 { font-size:20pt; margin:8mm 0 }
  .qr-sheet p { overflow-wrap:anywhere; font-size:9pt; direction:ltr }
 }
+
+/* تقرير المدير: تحسين مظهر الملخص فقط دون تغيير باقي اللوحة */
+#main:has(.report-ui){max-width:1120px}
+.report-ui{border:1px solid #dce6ef;box-shadow:0 2px 8px #0b20390a;border-radius:18px;padding:20px;color:#122a43}
+.report-ui h2{font-size:1.12rem;font-weight:700}.report-caption{color:#687d94;font-size:.88rem;margin:2px 0 14px}
+.period-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 4px}.period-buttons button{background:#f0f4f8;border:1px solid #e0e8ef;color:#344d65;border-radius:12px;padding:9px 14px;font-weight:600}.period-buttons button[aria-pressed="true"]{background:#10243b;color:white;border-color:#10243b}
+.report-dates{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin-top:15px}.report-dates[hidden]{display:none}.report-dates label{color:#496276;font-size:.86rem}.report-dates input{width:auto;min-width:155px;padding:9px}
+.report-ui .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.report-ui .stat{border:1px solid #dce6ef;border-radius:15px;min-height:115px;display:flex;flex-direction:column-reverse;justify-content:center;gap:8px;background:#fff}.report-ui .stat b{font-size:1.5rem;color:#10243b}.report-ui .stat span{color:#50677d;font-weight:600}.report-ui .stat.highlight{background:#effcf5;border-color:#a7e7c6}.report-ui .stat.highlight b,.report-ui .stat.highlight span{color:#087b52}
+.report-list .row{border:1px solid #e1eaf1;padding:14px;border-radius:12px;margin:8px 0;background:#fcfdfd}.report-list .row .meta{color:#637b91;line-height:1.8}.report-slowest .row{border:1px solid #f4d88d;background:#fffaf0;border-radius:12px;padding:14px}.report-ui .note{background:#fffbef}
+@media(min-width:1000px){.report-ui .stats{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -353,26 +364,35 @@ async function renderDashboard() {
     const [data, page] = await Promise.all([api('/dashboard?' + query), api('/dashboard-orders?' + query)]);
     if (TAB !== 'dashboard' || generation !== dashGeneration) return;
     const s = data.summary;
-    main.innerHTML = `<div class="card"><div class="topbar"><h2>ملخص الفترة</h2><button type="button" class="btn sec sm" id="dashRefresh">تحديث</button></div>
-      <form id="dashFilter"><label for="dashPeriod">الفترة</label>
-      <select id="dashPeriod"><option value="today">النهارده</option><option value="yesterday">امبارح</option><option value="last_week">الأسبوع اللي فات</option><option value="last_month">الشهر اللي فات</option><option value="custom">فترة محددة</option></select>
-      <div id="dashDates" hidden><label for="dashFrom">من</label><input type="date" id="dashFrom" min="2000-01-01" max="2100-12-31"><label for="dashTo">إلى</label><input type="date" id="dashTo" min="2000-01-01" max="2100-12-31"></div>
-      <button type="submit" class="btn sec sm">عرض</button><p class="err" id="dashFilterError" role="alert"></p></form>
-      <p class="muted">الفترة حسب توقيت القاهرة. الأسبوع اللي فات من الاثنين للأحد والشهر اللي فات شهر تقويمي كامل.</p><div class="stats">
+    main.innerHTML = `<div class="card report-ui"><div class="topbar"><div><h2>الفترة الزمنية للتقرير</h2><p class="report-caption">اختار الفترة لعرض ملخص الطلبات والفواتير بتوقيت القاهرة</p></div><button type="button" class="btn sec sm" id="dashRefresh">تحديث ↻</button></div>
+      <form id="dashFilter"><select id="dashPeriod" hidden><option value="today">النهارده</option><option value="yesterday">امبارح</option><option value="last_7_days">آخر ٧ أيام</option><option value="this_month">الشهر الحالي</option><option value="last_week">الأسبوع اللي فات</option><option value="last_month">الشهر اللي فات</option><option value="custom">فترة محددة</option></select>
+      <div class="period-buttons" role="group" aria-label="الفترة الزمنية">${[['today','النهارده'],['yesterday','امبارح'],['last_7_days','آخر ٧ أيام'],['this_month','الشهر الحالي'],['last_week','الأسبوع اللي فات'],['last_month','الشهر اللي فات'],['custom','فترة محددة']].map(([v,label]) => `<button type="button" data-period="${v}" aria-pressed="${dashPeriod.period === v}">${label}</button>`).join('')}</div>
+      <div id="dashDates" class="report-dates" hidden><label>من<input type="date" id="dashFrom" min="2000-01-01" max="2100-12-31"></label><label>إلى<input type="date" id="dashTo" min="2000-01-01" max="2100-12-31"></label><button type="submit" class="btn sec sm">عرض الفترة</button></div><p class="err" id="dashFilterError" role="alert"></p></form>
+      <p class="muted">آخر ٧ أيام تشمل النهارده. الأسبوع اللي فات من الاثنين للأحد والشهر اللي فات شهر تقويمي كامل.</p></div>
+      <div class="card report-ui"><div class="topbar"><h2>ملخص الفترة</h2><span class="pill">بتوقيت القاهرة</span></div><div class="stats">
+      <div class="stat highlight"><b>${esc(dashMoney(s.collected_piasters))}</b><span>إجمالي الفواتير المحصلة</span></div>
+      <div class="stat"><b>${n2(s.receipts_today)}</b><span>عدد الفواتير المحصلة</span></div>
       <div class="stat"><b>${n2(s.orders_today)}</b><span>طلبات الفترة (تشمل الملغي)</span></div>
       <div class="stat"><b>${n2(s.cancelled_today)}</b><span>طلبات ملغية</span></div>
-      <div class="stat"><b>${esc(dashMoney(s.collected_piasters))}</b><span>إجمالي الفواتير المحصلة في الفترة</span></div>
-      <div class="stat"><b>${n2(s.receipts_today)}</b><span>عدد الفواتير المحصلة</span></div>
       <div class="stat"><b>${n2(s.open_tables)}</b><span>جلسات ترابيزات مفتوحة الآن</span></div></div>
-      <p class="muted">التحصيل حسب وقت الفاتورة، وممكن يشمل طلبات اتعملت قبل الفترة. شامل الخصم والخدمة والضريبة.</p></div>
-      <div class="card"><h2>أطول طلب لحد الجاهزية</h2>${data.slowest ? dashOrder(data.slowest) : '<p class="muted">مفيش طلب مسجّل له وقت جاهزية في الفترة.</p>'}
+      <p class="report-caption" style="margin-top:14px">التحصيل حسب وقت الفاتورة، وممكن يشمل طلبات اتعملت قبل الفترة. شامل الخصم والخدمة والضريبة.</p></div>
+      <div class="card report-ui report-slowest"><h2>أطول طلب لحد الجاهزية في الفترة</h2>${data.slowest ? dashOrder(data.slowest) : '<p class="muted">مفيش طلب مسجّل له وقت جاهزية في الفترة.</p>'}
       <p class="note">المدة من استلام الطلب لحد الضغط على «جاهز»، وتشمل الانتظار والدفع لو موجود. الطلبات اللي اتقدمت من غير تسجيل «جاهز» والقديمة مش هنخمن مدتها.</p></div>
-      <div class="card"><h2>طلبات الفترة</h2><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات في الفترة.</p>'}</div>
+      <div class="card report-ui report-list"><h2>طلبات الفترة</h2><p class="report-caption">طلبات الصالة والكاونتر للفترة المختارة</p><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات في الفترة.</p>'}</div>
       <p class="err" id="dashError" role="alert"></p><button class="btn sec full" id="dashMore" ${page.has_more ? '' : 'hidden'}>عرض طلبات أقدم</button></div>`;
     $('#dashPeriod').value = dashPeriod.period;
     $('#dashFrom').value = dashPeriod.from; $('#dashTo').value = dashPeriod.to;
     const toggleDates = () => { $('#dashDates').hidden = $('#dashPeriod').value !== 'custom'; };
     $('#dashPeriod').onchange = toggleDates; toggleDates();
+    document.querySelectorAll('[data-period]').forEach(button => button.onclick = () => {
+      const selected = button.dataset.period;
+      if (selected === 'custom') {
+        $('#dashPeriod').value = selected; toggleDates();
+        document.querySelectorAll('[data-period]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        $('#dashFrom').focus(); return;
+      }
+      dashPeriod = { period:selected, from:'', to:'' }; renderDashboard();
+    });
     $('#dashFilter').onsubmit = event => {
       event.preventDefault();
       const period = $('#dashPeriod').value, from = $('#dashFrom').value, to = $('#dashTo').value;
