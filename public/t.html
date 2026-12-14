@@ -119,7 +119,24 @@ async function load() {
   cart = store.get('cart') || []; idem = store.get('idem');
   renderGate(); renderMenu(); renderBar(); renderFoot();
   renderHi(); welcome();
+  // تنبيه غير معطّل للمنيو؛ فشله لا يمنع العميل من التصفح.
+  if (!D.table.open && D.restaurant.table_ordering) {
+    api('/visit', {}).catch(() => {});
+    waitForTable(Date.now() + 15 * 60 * 1000);
+  }
   if (D.table.joined) poll();
+}
+
+// بعد فتح الكاشير للترابيزة يظهر حقل الكود من غير ما العميل يحدّث الصفحة.
+function waitForTable(until) {
+  setTimeout(async () => {
+    if (D.table.open || Date.now() > until) return;
+    try {
+      const status = await api('/table-status');
+      if (status.open) { D.table.open = true; renderGate(); return; }
+    } catch { /* نحاول تاني من غير ما نعطل المنيو */ }
+    waitForTable(until);
+  }, 8000);
 }
 
 const local = { get: (k) => { try { return localStorage.getItem('lz_' + k); } catch { return null; } },

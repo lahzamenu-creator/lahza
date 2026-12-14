@@ -263,7 +263,7 @@ async function renderTables() {
       <div class="card"><h2>الترابيزات الحالية</h2>
       ${tables.length ? tables.map(t => `<div class="row"><div><b>${esc(t.label)}</b>
       <div class="meta">${t.active ? 'مفعّلة' : 'غير مفعّلة'}${t.has_open_session ? ' · عليها جلسة مفتوحة' : ''}</div></div>
-      <div class="actions"><button type="button" class="btn sec sm" data-rename="${esc(t.id)}">تعديل الاسم</button><button type="button" class="btn sec sm" data-active="${esc(t.id)}">${t.active ? 'تعطيل' : 'تفعيل'}</button><button type="button" class="btn sec sm" data-print="${esc(t.id)}" ${t.active ? '' : 'disabled'}>طباعة QR</button></div></div>`).join('') : '<p class="muted">مفيش ترابيزات لسه.</p>'}
+      <div class="actions"><button type="button" class="btn sec sm" data-rename="${esc(t.id)}">تعديل الاسم</button><button type="button" class="btn sec sm" data-active="${esc(t.id)}">${t.active ? 'تعطيل' : 'تفعيل'}</button><button type="button" class="btn sec sm" data-print="${esc(t.id)}" ${t.active ? '' : 'disabled'}>طباعة QR</button><button type="button" class="btn sec sm" data-download="${esc(t.id)}" ${t.active ? '' : 'disabled'}>تحميل QR</button></div></div>`).join('') : '<p class="muted">مفيش ترابيزات لسه.</p>'}
       <div class="actions"><button class="btn sec" id="printAllTables" type="button">طباعة QR لكل الترابيزات المفعّلة</button></div><p class="note">قبل الطباعة اتأكد إنك فاتح الدومين النهائي؛ الروابط بتتكوّن من عنوان الموقع الحالي.</p></div>`;
     $('#tableAdd').onsubmit = async (e) => {
       e.preventDefault(); const button = e.currentTarget.querySelector('button'); button.disabled = true;
@@ -289,6 +289,17 @@ async function renderTables() {
     };
     $('#printAllTables').onclick = () => printTables(tables.filter(t => t.active));
     main.querySelectorAll('[data-print]').forEach(button => button.onclick = () => printTables(tables.filter(t => t.id === button.dataset.print && t.active)));
+    main.querySelectorAll('[data-download]').forEach(button => button.onclick = () => {
+      try {
+        const t = tables.find(x => x.id === button.dataset.download && x.active);
+        if (!t || typeof qrcode !== 'function') throw new Error('qr');
+        const qr = qrcode(0, 'M'); qr.addData(new URL('/t/' + t.token, location.origin).href); qr.make();
+        const file = new Blob([qr.createSvgTag({ scalable: true, margin: 8 })], { type: 'image/svg+xml;charset=utf-8' });
+        const objectUrl = URL.createObjectURL(file); const a = document.createElement('a');
+        a.href = objectUrl; a.download = `lahza-table-${t.id}.svg`; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+      } catch { $('#tableError').textContent = 'تعذر تحميل QR. حاول تاني.'; }
+    });
     main.querySelectorAll('[data-active]').forEach(button => button.onclick = async () => {
       const table = tables.find(t => t.id === button.dataset.active);
       if (!table.active || confirm('تعطيل الترابيزة هيوقف رابطها ويخفيها من الكاشير. متأكد؟')) {

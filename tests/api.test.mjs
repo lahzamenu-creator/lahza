@@ -110,6 +110,28 @@ test('المدير يدير ترابيزات مطعمه فقط، والاسم ل
 
 });
 
+test('فتح المنيو ينبه الكاشير مرة لكل ترابيزة ولا يفتح الجلسة بنفسه', async () => {
+  const t = A.tables[3];
+  const cashier = await staffLogin(A, 'cashier', A.cashierPin);
+  const otherCashier = await staffLogin(B, 'cashier', B.cashierPin);
+  const guest = browser();
+  assert.equal((await guest.post(`/api/t/${t.token}/visit`, {})).status, 200);
+  assert.equal((await guest.post(`/api/t/${t.token}/visit`, {})).status, 200);
+  const floor = (await cashier.get(`/api/s/${A.slug}/floor`)).body;
+  assert.equal(floor.tables.find(x => x.id === t.id).needs_code, true);
+  assert.equal(floor.tables.find(x => x.id === t.id).session_id, null);
+  assert.ok(!(await otherCashier.get(`/api/s/${B.slug}/floor`)).body.tables.some(x => x.id === t.id));
+  assert.equal((await withTenant(A.id, c => c.query('SELECT count(*)::int AS n FROM app.table_visit_alerts WHERE table_id=$1', [t.id]))).rows[0].n, 1);
+  assert.deepEqual((await guest.get(`/api/t/${t.token}/table-status`)).body, { open: false });
+  const opened = await cashier.post(`/api/s/${A.slug}/tables/${t.id}/open`);
+  assert.equal(opened.status, 201);
+  assert.deepEqual((await guest.get(`/api/t/${t.token}/table-status`)).body, { open: true });
+  assert.equal((await cashier.get(`/api/s/${A.slug}/floor`)).body.tables.find(x => x.id === t.id).needs_code, false);
+  await guest.post(`/api/t/${t.token}/visit`, {});
+  assert.equal((await cashier.get(`/api/s/${A.slug}/floor`)).body.tables.find(x => x.id === t.id).needs_code, false);
+  await withTenant(A.id, c => c.query("UPDATE app.table_sessions SET status='closed', closed_at=now() WHERE id=$1", [opened.body.session.id]));
+});
+
 // ───────────────────────── المنيو
 test('المنيو بيرجع بشكل المطعم، ومن غير الأقسام والأصناف المخفية', async () => {
   const r = await browser().get(`/api/t/${A.tables[0].token}`);

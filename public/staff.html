@@ -112,7 +112,7 @@ $('#out').onclick = async () => { await fetch(API + '/logout', { method: 'POST' 
 
 function setupTabs() {
   const kitchen = ME.staff.role === 'kitchen'; tab = kitchen ? 'orders' : tab;
-  $('#tabs').innerHTML = (kitchen ? '' : '<button data-t="floor">الترابيزات</button><button data-t="counter">كاونتر</button>') + '<button data-t="orders">الطلبات<i id="nb" hidden></i></button>';
+  $('#tabs').innerHTML = (kitchen ? '' : '<button data-t="floor">الترابيزات <i id="floorNb" hidden></i></button><button data-t="counter">كاونتر</button>') + '<button data-t="orders">الطلبات<i id="nb" hidden></i></button>';
   $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; render(); if (tab === 'counter') loadCounter(); } };
   render();
 }
@@ -122,6 +122,8 @@ function render() {
   if (tab === 'floor') renderFloor(); else if (tab === 'orders') renderOrders();
   const pending = orders.filter((o) => o.status === 'submitted').length, nb = $('#nb');
   if (nb) { nb.hidden = !pending; nb.textContent = n2(pending); }
+  const waiting = floor.tables.filter(t => t.needs_code).length, fnb = $('#floorNb');
+  if (fnb) { fnb.hidden = !waiting; fnb.textContent = n2(waiting); }
 }
 
 function stop() { clearTimeout(timer); }
@@ -143,9 +145,9 @@ function beep() { try { const a = new AudioContext(), o = a.createOscillator(); 
 function renderFloor() {
   $('#floor').innerHTML = floor.tables.map((t) => {
     const calls = floor.calls.filter((c) => c.table_label === t.label);
-    const alert = t.session_id && (t.pending_orders > 0 || calls.length || t.code_locked);
+    const alert = t.needs_code || (t.session_id && (t.pending_orders > 0 || calls.length || t.code_locked));
     return `<button class="tb ${t.session_id ? 'open' : ''} ${alert ? 'alert' : ''}" data-t="${t.id}" data-s="${t.session_id || ''}">
-      <b>${esc(t.label)}</b>${t.session_id ? `<span class="code">${esc(t.join_code)}</span><br><small>${egp(t.running_total)}</small>` : '<small>فاضية</small>'}
+      <b>${esc(t.label)}</b>${t.session_id ? `<span class="code">${esc(t.join_code)}</span><br><small>${egp(t.running_total)}</small>` : (t.needs_code ? '<small>عميل فتح المنيو — محتاج كود</small>' : '<small>فاضية</small>')}
       ${t.pending_orders > 0 ? `<br><span class="tag">${n2(t.pending_orders)} طلب جديد</span>` : ''}${calls.map((c) => `<br><span class="tag">${c.kind === 'call_waiter' ? 'بينادي' : 'عايز الحساب'}</span>`).join('')}
       ${t.code_locked ? '<br><span class="tag">الكود اتلغى</span>' : ''}</button>`;
   }).join('');
