@@ -24,7 +24,8 @@ createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost:3000');
   const pathname = url.pathname;
   const page =
-    pathname === '/admin' ? 'admin.html'
+    pathname === '/' ? 'index.html'
+    : pathname === '/admin' ? 'admin.html'
     : /^\/t\/[A-Za-z0-9_-]{22}$/.test(pathname) ? 't.html'
     : /^\/s\/[a-z0-9-]+$/.test(pathname) ? 'staff.html'
     : /^\/m\/[a-z0-9-]+$/.test(pathname) ? 'manager.html'
