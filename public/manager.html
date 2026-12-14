@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>لحظة | لوحة المدير</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#1F2937;--accent:#F59E0B;--ink:#1C1917;--muted:#78716C;--line:#E7E5E4;--bg:#F5F5F4;--card:#fff;--ok:#15803D;--bad:#B91C1C;--warn:#B45309}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.55 "Readex Pro",system-ui,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:48px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{background:var(--brand);color:#fff;padding:12px 16px;border-radius:12px;font-weight:500}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad);color:#fff}
+.btn[disabled]{opacity:.55}.full{width:100%;margin-top:12px}
+.box{max-width:420px;margin:10vh auto 0;background:var(--card);padding:24px;border-radius:18px;border:1px solid var(--line)}
+.box h1{font-size:1.4rem;margin-bottom:4px}.box p{color:var(--muted);font-size:.92rem;margin-bottom:8px}
+.field{margin-top:10px}.field label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+textarea{resize:vertical;min-height:72px}
+.err{color:var(--bad);font-size:.9rem;min-height:1.2em;margin-top:8px}.okmsg{color:var(--ok);font-size:.9rem;min-height:1.2em;margin-top:8px}
+#top{background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+#top b{font-size:1.05rem;display:block}#top small{opacity:.85;font-size:.8rem}
+#tabs{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#tabs button{flex:0 0 auto;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:500;white-space:nowrap}
+#tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{padding:0 12px;max-width:860px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{font-size:1.05rem;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:700px){.grid.two{grid-template-columns:1fr 1fr}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .meta{color:var(--muted);font-size:.85rem}
+.sw{display:flex;align-items:center;gap:10px}
+.sw input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:0 0 auto}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#F5F5F4;font-size:.8rem;color:var(--muted)}
+.logoRow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.logoPrev{width:72px;height:72px;border-radius:16px;border:1px solid var(--line);object-fit:cover;background:#fafafa;display:grid;place-items:center;color:var(--muted);font-size:.8rem;overflow:hidden}
+.logoPrev img{width:100%;height:100%;object-fit:cover}
+.muted{color:var(--muted);font-size:.88rem}
+.hr{height:1px;background:var(--line);margin:14px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;padding:10px 12px;border-radius:12px;font-size:.88rem;margin-top:10px}
+.danger{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;padding:10px 12px;border-radius:12px;font-size:.88rem;margin-top:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{font-size:1.4rem;display:block}
+.stat span{color:var(--muted);font-size:.85rem}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+a.link{color:var(--brand);text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="login" class="box" hidden>
+  <h1 id="lname">لحظة</h1>
+  <p>دخول لوحة المدير</p>
+  <input id="lu" placeholder="اسم المستخدم (manager)" autocapitalize="off" autocomplete="username" style="direction:ltr;text-align:right">
+  <input id="ls" type="password" placeholder="الباسورد" autocomplete="current-password" style="direction:ltr;text-align:right">
+  <p class="err" id="le"></p>
+  <button class="btn full" id="lb">دخول</button>
+  <p class="muted" style="margin-top:12px">لو بتدور على شاشة الكاشير/المطبخ: <a class="link" id="staffLink" href="#">اضغط هنا</a></p>
+</div>
+
+<div id="change" class="box" hidden>
+  <h1>غيّر الباسورد</h1>
+  <p id="cHint">لازم تغيّر الباسورد المؤقت (٨ حروف على الأقل).</p>
+  <input id="c1" type="password" placeholder="الباسورد الحالي" style="direction:ltr;text-align:right">
+  <input id="c2" type="password" placeholder="الباسورد الجديد" style="direction:ltr;text-align:right">
+  <p class="err" id="ce"></p>
+  <button class="btn full" id="cb">حفظ الباسورد الجديد</button>
+</div>
+
+<div id="app" hidden>
+  <div id="top">
+    <div>
+      <b id="rn"></b>
+      <small id="who"></small>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <a id="goStaff" class="btn sec" href="#" style="padding:8px 10px;text-decoration:none">شاشة التشغيل</a>
+      <button class="btn sec" id="out" style="padding:8px 10px">خروج</button>
+    </div>
+  </div>
+  <div id="tabs"></div>
+  <main id="main"></main>
+</div>
+
+<script>
+const slug = location.pathname.split('/').filter(Boolean).pop();
+const API = `/api/s/${slug}`;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const n2 = (n) => Number(n).toLocaleString('ar-EG');
+const show = (id) => ['login','change','app'].forEach(x => { $('#'+x).hidden = x !== id; });
+
+const ERR = {
+  invalid_credentials: 'البيانات غلط.',
+  too_many_attempts: 'محاولات كتير. استنى شوية وجرّب.',
+  restaurant_not_found: 'المطعم مش موجود.',
+  restaurant_suspended: 'الاشتراك موقوف.',
+  weak_secret: 'الباسورد ضعيف. لازم ٨ حروف على الأقل للمدير.',
+  wrong_current_secret: 'الباسورد الحالي غلط.',
+  same_secret: 'الباسورد الجديد لازم يكون مختلف.',
+  invalid_field: 'راجع البيانات.',
+  json_required: 'في مشكلة في إرسال البيانات.',
+  storage_not_configured: 'رفع الصور مش متظبط لسه على السيرفر. لازم إعدادات التخزين.',
+  image_too_large: 'الصورة كبيرة. أقصى حجم ٥٠٠ كيلوبايت.',
+  unsupported_image_type: 'نوع الصورة مش مدعوم. استخدم JPG أو PNG أو WEBP.',
+  invalid_image: 'الملف مش صورة سليمة.',
+  storage_upload_failed: 'رفع الصورة فشل. جرّب تاني.',
+};
+const say = (e) => ERR[e?.code || e] || e?.message || 'حصلت مشكلة. جرّب تاني.';
+
+async function api(path, method='GET', body) {
+  const r = await fetch(API + path, {
+    method,
+    headers: body ? { 'content-type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== '/login' && path !== '/secret') { show('login'); throw Object.assign(new Error('login_required'), { code: 'login_required' }); }
+  if (!r.ok) throw Object.assign(new Error(j.error || 'error'), { code: j.error, details: j.details, status: r.status });
+  return j;
+}
+
+let ME = null;
+let SETTINGS = null;
+let TAB = 'settings';
+
+function staffLink() { return `/s/${encodeURIComponent(slug)}`; }
+$('#staffLink').href = staffLink();
+
+async function boot() {
+  try { ME = await api('/me'); } catch { show('login'); return; }
+  if (ME.staff.role !== 'manager') {
+    $('#le').textContent = 'الحساب ده مش مدير. استخدم شاشة التشغيل.';
+    show('login');
+    return;
+  }
+  const r = ME.restaurant;
+  document.title = r.name + ' | لوحة المدير';
+  document.documentElement.style.setProperty('--brand', r.color_primary);
+  document.documentElement.style.setProperty('--accent', r.color_accent);
+  $('#lname').textContent = r.name;
+  if (ME.staff.must_change_secret) { show('change'); return; }
+  $('#rn').textContent = r.name;
+  $('#who').textContent = ME.staff.display_name + ' · مدير';
+  $('#goStaff').href = staffLink();
+  show('app');
+  setupTabs();
+  await loadTab();
+}
+
+$('#lb').onclick = async () => {
+  $('#le').textContent = '';
+  const b = $('#lb'); b.disabled = true;
+  try {
+    const r = await api('/login', 'POST', { login: $('#lu').value.trim(), secret: $('#ls').value });
+    if (r.role !== 'manager') { $('#le').textContent = 'ده حساب ' + (r.role === 'cashier' ? 'كاشير' : 'مطبخ') + ' — استخدم شاشة التشغيل.'; return; }
+    $('#ls').value = '';
+    await boot();
+  } catch (e) { $('#le').textContent = say(e); }
+  finally { b.disabled = false; }
+};
+$('#cb').onclick = async () => {
+  $('#ce').textContent = '';
+  const b = $('#cb'); b.disabled = true;
+  try {
+    await api('/secret', 'POST', { current: $('#c1').value, next: $('#c2').value });
+    $('#c1').value = ''; $('#c2').value = '';
+    await boot();
+  } catch (e) { $('#ce').textContent = say(e); }
+  finally { b.disabled = false; }
+};
+$('#out').onclick = async () => { await fetch(API + '/logout', { method: 'POST' }); location.reload(); };
+
+function setupTabs() {
+  const tabs = [
+    ['dashboard', 'الملخص'],
+    ['settings', 'الإعدادات'],
+    ['menu', 'المنيو'],
+    ['tables', 'الترابيزات و QR'],
+    ['staff', 'الموظفين'],
+  ];
+  $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-t="${k}" class="${k===TAB?'on':''}">${l}</button>`).join('');
+  $('#tabs').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    TAB = b.dataset.t;
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+    loadTab();
+  };
+}
+
+async function loadTab() {
+  const main = $('#main');
+  if (TAB === 'settings') return renderSettings();
+  if (TAB === 'dashboard') return renderDashboard();
+  main.innerHTML = `<div class="card"><h2>قريبًا</h2><p class="muted">الجزء ده لسه بيتبني. هنكمّله في الخطوة الجاية.</p></div>`;
+}
+
+async function renderDashboard() {
+  const main = $('#main');
+  main.innerHTML = `<div class="card"><h2>الملخص</h2><p class="muted">ملخص اليوم (طلبات/مبيعات/ترابيزات مفتوحة) هيتضاف في Slice D. دلوقتي تقدر تجهز إعدادات المطعم والمنيو من التبويبات.</p></div>`;
+}
+
+function pctFromBps(bps) { return (Number(bps || 0) / 100).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1'); }
+function bpsFromPct(v) {
+  const n = Number(String(v).replace(',', '.'));
+  if (Number.isNaN(n) || n < 0 || n > 30) return null;
+  return Math.round(n * 100);
+}
+
+async function renderSettings() {
+  const main = $('#main');
+  main.innerHTML = `<div class="card"><p class="muted">بيحمّل الإعدادات...</p></div>`;
+  try {
+    SETTINGS = (await api('/settings')).settings;
+  } catch (e) {
+    main.innerHTML = `<div class="card"><p class="err">${esc(say(e))}</p></div>`;
+    return;
+  }
+  const s = SETTINGS;
+  main.innerHTML = `
+  <div class="card">
+    <h2>بيانات المطعم</h2>
+    <div class="grid two">
+      <div class="field">
+        <label>اسم المطعم</label>
+        <input id="st_name" value="${esc(s.name)}" maxlength="80">
+      </div>
+      <div class="field">
+        <label>نوع النشاط</label>
+        <select id="st_business_type">
+          <option value="cafe" ${s.business_type==='cafe'?'selected':''}>كافيه</option>
+          <option value="restaurant" ${s.business_type==='restaurant'?'selected':''}>مطعم</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>اللوجو</label>
+      <div class="logoRow">
+        <div class="logoPrev" id="logoPrev">${s.logo_path ? `<img src="${esc(s.logo_path)}" alt="logo">` : 'لوجو'}</div>
+        <div style="flex:1;min-width:220px">
+          <input id="st_logo_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+          <div class="actions" style="margin-top:8px">
+            <button class="btn sec" id="btnUploadLogo" type="button">رفع اللوجو</button>
+            <button class="btn sec" id="btnRemoveLogo" type="button">إزالة اللوجو</button>
+          </div>
+          <p class="muted" style="margin-top:6px">صورة صغيرة (JPG/PNG/WEBP) — أقصى حجم 500KB.</p>
+        </div>
+      </div>
+    </div>
+    <div class="grid two">
+      <div class="field">
+        <label>اللون الأساسي</label>
+        <input id="st_color_primary" value="${esc(s.color_primary)}" placeholder="#1F2937" dir="ltr">
+      </div>
+      <div class="field">
+        <label>لون التمييز</label>
+        <input id="st_color_accent" value="${esc(s.color_accent)}" placeholder="#F59E0B" dir="ltr">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>أوضاع الطلب والتشغيل</h2>
+    <div class="row"><div><b>الطلب من الترابيزة (Dine-in)</b><div class="meta">العميل يسكان QR الترابيزة ويطلب من موبايله</div></div><label class="sw"><input type="checkbox" id="st_table_ordering" ${s.table_ordering?'checked':''}></label></div>
+    <div class="row"><div><b>طلبات الكاونتر</b><div class="meta">الكاشير يقدر يسجل طلب كاونتر/استلام</div></div><label class="sw"><input type="checkbox" id="st_counter_ordering" ${s.counter_ordering?'checked':''}></label></div>
+    <div class="row"><div><b>Takeaway (استلام من الفرع)</b><div class="meta">خيار جاهز في الإعدادات، وفلو الطلب الذاتي من العميل هنفعّله في خطوة لاحقة</div></div><label class="sw"><input type="checkbox" id="st_takeaway_enabled" ${s.takeaway_enabled?'checked':''}></label></div>
+    <div class="row"><div><b>Delivery (توصيل)</b><div class="meta">خيار جاهز في الإعدادات، وفلو التوصيل الكامل يتضاف لاحقًا</div></div><label class="sw"><input type="checkbox" id="st_delivery_enabled" ${s.delivery_enabled?'checked':''}></label></div>
+    <div class="row"><div><b>شاشة المطبخ</b><div class="meta">تفعيل شاشة/حساب المطبخ لمتابعة الطلبات</div></div><label class="sw"><input type="checkbox" id="st_kitchen_screen" ${s.kitchen_screen?'checked':''}></label></div>
+  </div>
+
+  <div class="card">
+    <h2>الدفع</h2>
+    <div class="row"><div><b>الدفع قبل التحضير (Pay-first)</b><div class="meta">لو مفعّل: الطلب مايتحضّرش إلا بعد ما الكاشير يستلم الدفع</div></div><label class="sw"><input type="checkbox" id="st_pay_first" ${s.pay_first?'checked':''}></label></div>
+    <p class="muted" style="margin:8px 0 4px">وسائل الدفع اللي الكاشير يقدر يسجلها (طريقة الدفع بتظهر للكاشير مش للعميل):</p>
+    <div class="row"><div><b>كاش</b></div><label class="sw"><input type="checkbox" id="st_pay_cash" ${s.pay_cash?'checked':''}></label></div>
+    <div class="row"><div><b>كارت</b></div><label class="sw"><input type="checkbox" id="st_pay_card" ${s.pay_card?'checked':''}></label></div>
+    <div class="row"><div><b>محفظة / InstaPay</b></div><label class="sw"><input type="checkbox" id="st_pay_wallet" ${s.pay_wallet?'checked':''}></label></div>
+    <div class="grid two" style="margin-top:10px">
+      <div class="field">
+        <label>الضريبة % (0 لو مفيش)</label>
+        <input id="st_tax_pct" inputmode="decimal" dir="ltr" value="${esc(pctFromBps(s.tax_bps))}" placeholder="0">
+      </div>
+      <div class="field">
+        <label>الخدمة % (0 لو مفيش)</label>
+        <input id="st_service_pct" inputmode="decimal" dir="ltr" value="${esc(pctFromBps(s.service_bps))}" placeholder="0">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>الولاء</h2>
+    <div class="row"><div><b>تفعيل برنامج الولاء</b><div class="meta">تسجيل زيارات العميل وإظهار هدية بعد عدد زيارات</div></div><label class="sw"><input type="checkbox" id="st_loyalty_enabled" ${s.loyalty_enabled?'checked':''}></label></div>
+    <div class="grid two">
+      <div class="field">
+        <label>عدد الزيارات للهدية</label>
+        <input id="st_loyalty_visits" type="number" min="1" max="50" dir="ltr" value="${esc(String(s.loyalty_visits))}">
+      </div>
+      <div class="field">
+        <label>بداية يوم العمل (ساعة القاهرة)</label>
+        <input id="st_loyalty_day_starts_hour" type="number" min="0" max="12" dir="ltr" value="${esc(String(s.loyalty_day_starts_hour ?? 6))}">
+        <p class="muted" style="margin-top:4px">مفيد للكافيهات اللي بتقفل بعد نص الليل.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>روابط التواصل</h2>
+    <div class="grid two">
+      <div class="field"><label>Instagram</label><input id="st_instagram_url" dir="ltr" value="${esc(s.instagram_url || '')}" placeholder="https://instagram.com/..."></div>
+      <div class="field"><label>Facebook</label><input id="st_facebook_url" dir="ltr" value="${esc(s.facebook_url || '')}" placeholder="https://facebook.com/..."></div>
+      <div class="field"><label>TikTok</label><input id="st_tiktok_url" dir="ltr" value="${esc(s.tiktok_url || '')}" placeholder="https://tiktok.com/@..."></div>
+      <div class="field"><label>Google Maps</label><input id="st_maps_url" dir="ltr" value="${esc(s.maps_url || '')}" placeholder="https://maps.app.goo.gl/..."></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="actions">
+      <button class="btn" id="btnSaveSettings">حفظ الإعدادات</button>
+      <button class="btn sec" id="btnReloadSettings">إعادة تحميل</button>
+    </div>
+    <p class="err" id="stErr"></p>
+    <p class="okmsg" id="stOk"></p>
+  </div>
+  `;
+
+  $('#btnSaveSettings').onclick = saveSettings;
+  $('#btnReloadSettings').onclick = renderSettings;
+  $('#btnUploadLogo').onclick = uploadLogo;
+  $('#btnRemoveLogo').onclick = removeLogo;
+}
+
+function readSettingsForm() {
+  const g = (id) => document.getElementById(id);
+  const tax = bpsFromPct(g('st_tax_pct').value);
+  const service = bpsFromPct(g('st_service_pct').value);
+  if (tax === null) throw Object.assign(new Error('tax_bps'), { code: 'invalid_field', details: { field: 'tax_bps' } });
+  if (service === null) throw Object.assign(new Error('service_bps'), { code: 'invalid_field', details: { field: 'service_bps' } });
+  return {
+    name: g('st_name').value.trim(),
+    business_type: g('st_business_type').value,
+    color_primary: g('st_color_primary').value.trim(),
+    color_accent: g('st_color_accent').value.trim(),
+    table_ordering: g('st_table_ordering').checked,
+    counter_ordering: g('st_counter_ordering').checked,
+    takeaway_enabled: g('st_takeaway_enabled').checked,
+    delivery_enabled: g('st_delivery_enabled').checked,
+    kitchen_screen: g('st_kitchen_screen').checked,
+    pay_first: g('st_pay_first').checked,
+    pay_cash: g('st_pay_cash').checked,
+    pay_card: g('st_pay_card').checked,
+    pay_wallet: g('st_pay_wallet').checked,
+    tax_bps: tax,
+    service_bps: service,
+    loyalty_enabled: g('st_loyalty_enabled').checked,
+    loyalty_visits: Number(g('st_loyalty_visits').value),
+    loyalty_day_starts_hour: Number(g('st_loyalty_day_starts_hour').value),
+    instagram_url: g('st_instagram_url').value.trim() || null,
+    facebook_url: g('st_facebook_url').value.trim() || null,
+    tiktok_url: g('st_tiktok_url').value.trim() || null,
+    maps_url: g('st_maps_url').value.trim() || null,
+  };
+}
+
+async function saveSettings() {
+  const err = $('#stErr'); const ok = $('#stOk');
+  err.textContent = ''; ok.textContent = '';
+  const btn = $('#btnSaveSettings'); btn.disabled = true;
+  try {
+    const body = readSettingsForm();
+    const r = await api('/settings', 'PATCH', body);
+    SETTINGS = r.settings;
+    // حدّث الثيم والاسم في الهيدر
+    $('#rn').textContent = SETTINGS.name;
+    document.title = SETTINGS.name + ' | لوحة المدير';
+    document.documentElement.style.setProperty('--brand', SETTINGS.color_primary);
+    document.documentElement.style.setProperty('--accent', SETTINGS.color_accent);
+    ok.textContent = 'اتحفظ.';
+  } catch (e) {
+    if (e.code === 'invalid_field' && e.details?.field === 'tax_bps') err.textContent = 'الضريبة لازم تكون رقم من 0 إلى 30.';
+    else if (e.code === 'invalid_field' && e.details?.field === 'service_bps') err.textContent = 'الخدمة لازم تكون رقم من 0 إلى 30.';
+    else if (e.code === 'invalid_field' && e.details?.field === 'ordering_mode') err.textContent = 'لازم تفعيل الطلب من الترابيزة أو الكاونتر على الأقل.';
+    else if (e.code === 'invalid_field' && e.details?.field === 'payment_method') err.textContent = 'لازم تفعيل وسيلة دفع واحدة على الأقل.';
+    else err.textContent = say(e);
+  } finally { btn.disabled = false; }
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ''));
+    r.onerror = () => reject(new Error('read_failed'));
+    r.readAsDataURL(file);
+  });
+}
+
+async function uploadLogo() {
+  const err = $('#stErr'); const ok = $('#stOk');
+  err.textContent = ''; ok.textContent = '';
+  const input = $('#st_logo_file');
+  const file = input.files && input.files[0];
+  if (!file) { err.textContent = 'اختار صورة الأول.'; return; }
+  if (file.size > 512 * 1024) { err.textContent = 'الصورة كبيرة. أقصى حجم 500KB.'; return; }
+  const btn = $('#btnUploadLogo'); btn.disabled = true;
+  try {
+    const dataUrl = await fileToDataUrl(file);
+    const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+    if (!m) throw new Error('bad_data_url');
+    const r = await api('/upload', 'POST', { kind: 'logo', filename: file.name, content_type: m[1], data_base64: m[2] });
+    await api('/settings', 'PATCH', { logo_path: r.url });
+    SETTINGS.logo_path = r.url;
+    $('#logoPrev').innerHTML = `<img src="${esc(r.url)}" alt="logo">`;
+    ok.textContent = 'اللوجو اترفع واتحفظ.';
+    input.value = '';
+  } catch (e) {
+    err.textContent = say(e);
+  } finally { btn.disabled = false; }
+}
+
+async function removeLogo() {
+  const err = $('#stErr'); const ok = $('#stOk');
+  err.textContent = ''; ok.textContent = '';
+  const btn = $('#btnRemoveLogo'); btn.disabled = true;
+  try {
+    await api('/settings', 'PATCH', { logo_path: null });
+    SETTINGS.logo_path = null;
+    $('#logoPrev').innerHTML = 'لوجو';
+    ok.textContent = 'اللوجو اتشال.';
+  } catch (e) { err.textContent = say(e); }
+  finally { btn.disabled = false; }
+}
+
+boot();
+</script>
+</body>
+</html>
