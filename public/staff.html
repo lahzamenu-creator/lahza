@@ -23,6 +23,7 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 #top b{font-size:1.05rem}#top small{opacity:.8;display:block;font-size:.8rem}
 #tabs{display:flex;gap:8px;padding:10px 12px}#tabs button{flex:1;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:500}
 #tabs button.on{background:var(--ink);color:#fff}#tabs i{font-style:normal;background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;font-size:.8rem;margin-inline-start:6px}
+#floor[hidden], #orders[hidden], #counter[hidden]{display:none !important}
 #floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0 12px}
 .tb{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:start;min-height:96px}
 .tb.open{border-color:var(--ok)}.tb.alert{border-color:var(--bad);background:#FEF2F2}
@@ -169,7 +170,7 @@ function actions(o) {
   const due = !o.paid && (!o.table_label || (ME.restaurant.pay_first && o.status === 'submitted'));
   if (!k && due && o.status !== 'cancelled') {
     if (ME.restaurant.pay_first && o.status === 'submitted') a.shift(); // مفيش قبول من غير دفع
-    a.push(`<b style="width:100%">استلمت ${egp(o.due_piasters)}:</b>` + PAY.map(([m, l]) => `<button class="btn ok" data-o="${o.id}" data-pay="${m}">${l}</button>`).join(''));
+    a.push(`<b style="width:100%">استلمت ${egp(o.due_piasters)}:</b>` + payMethods().map(([m, l]) => `<button class="btn ok" data-o="${o.id}" data-pay="${m}">${l}</button>`).join(''));
   }
   return a.length ? `<div class="acts">${a.join('')}</div>` : '';
 }
@@ -291,5 +292,6 @@ function printReceipt({ receipt: r, loyalty }) {
 }
 boot();
 </script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a69ffbad5ac1134e',t:'MTc5NzI4MDQwMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a69ffbad5ac1134e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
