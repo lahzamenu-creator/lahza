@@ -34,6 +34,19 @@
 | `GET /settings` | قراءة إعدادات المطعم |
 | `PATCH /settings` | تعديل إعدادات المطعم (اسم، نوع النشاط، ألوان، ضريبة/خدمة، pay-first، ولاء، روابط، وسائل دفع، أوضاع الطلب...) |
 | `POST /upload` `{kind: logo|item, filename, content_type, data_base64}` | رفع صورة (لوجو/صنف) — بيرجع `{url}` |
+| `GET /menu-admin` | المنيو كامل للإدارة (أقسام + أصناف + إضافات) |
+| `POST /categories` | إضافة قسم |
+| `PATCH /categories/:id` | تعديل قسم (اسم/ترتيب/إظهار) |
+| `DELETE /categories/:id` | حذف قسم (لو فاضي) |
+| `POST /items` | إضافة صنف |
+| `PATCH /items/:id` | تعديل صنف (سعر/اسم/صورة/متاح/مميز/قسم...) |
+| `DELETE /items/:id` | حذف صنف |
+| `POST /items/:id/groups` | إضافة مجموعة إضافات لصنف |
+| `PATCH /groups/:id` | تعديل مجموعة إضافات |
+| `DELETE /groups/:id` | حذف مجموعة إضافات |
+| `POST /groups/:id/options` | إضافة اختيار داخل مجموعة |
+| `PATCH /options/:id` | تعديل اختيار |
+| `DELETE /options/:id` | حذف اختيار |
 
 ## قواعد مهمة
 - الخدمة على (الإجمالي − الخصم)، والضريبة على (الإجمالي − الخصم + الخدمة). النسب من إعدادات المطعم، وافتراضيها صفر.

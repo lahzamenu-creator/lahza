@@ -53,6 +53,30 @@ main{padding:0 12px;max-width:860px;margin:0 auto}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
 a.link{color:var(--brand);text-decoration:underline}
+.catHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.catHead h3{font-size:1rem;margin:0}
+.catActions{display:flex;gap:6px;flex-wrap:wrap}
+.btn.sm{padding:7px 10px;border-radius:10px;font-size:.85rem}
+.itemRow{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.itemRow:last-child{border-bottom:0}
+.thumb{width:58px;height:58px;border-radius:12px;background:#f3f4f6;border:1px solid var(--line);object-fit:cover;flex:0 0 auto;display:grid;place-items:center;color:var(--muted);font-size:.75rem;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.itemMain{flex:1;min-width:0}
+.itemName{font-weight:500}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.badge{font-size:.74rem;padding:2px 8px;border-radius:999px;background:#F5F5F4;color:var(--muted);border:1px solid #eee}
+.badge.off{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
+.badge.on{background:#ECFDF5;color:#166534;border-color:#BBF7D0}
+.badge.warn{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
+.editor{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#FCFCFB}
+.editor h4{margin-bottom:8px;font-size:.98rem}
+.groupBox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#fff}
+.optRow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.optRow:last-child{border-bottom:0}
+.optRow .grow{flex:1;min-width:140px}
+.smallInput{padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.price{font-weight:500}
+.topbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -113,6 +137,9 @@ const ERR = {
   unsupported_image_type: 'نوع الصورة مش مدعوم. استخدم JPG أو PNG أو WEBP.',
   invalid_image: 'الملف مش صورة سليمة.',
   storage_upload_failed: 'رفع الصورة فشل. جرّب تاني.',
+  category_has_items: 'القسم فيه أصناف. انقلها أو احذفها الأول.',
+  item_has_orders: 'الصنف مرتبط بطلبات سابقة. اخفيه بدل الحذف.',
+  in_use: 'مينفعش يتحذف لأنه مستخدم.',
 };
 const say = (e) => ERR[e?.code || e] || e?.message || 'حصلت مشكلة. جرّب تاني.';
 
@@ -200,6 +227,7 @@ async function loadTab() {
   const main = $('#main');
   if (TAB === 'settings') return renderSettings();
   if (TAB === 'dashboard') return renderDashboard();
+  if (TAB === 'menu') return renderMenu();
   main.innerHTML = `<div class="card"><h2>قريبًا</h2><p class="muted">الجزء ده لسه بيتبني. هنكمّله في الخطوة الجاية.</p></div>`;
 }
 
@@ -435,6 +463,619 @@ async function removeLogo() {
     ok.textContent = 'اللوجو اتشال.';
   } catch (e) { err.textContent = say(e); }
   finally { btn.disabled = false; }
+}
+
+let MENU = null;
+let OPEN_ITEM = null; // item id being edited
+let NEW_ITEM_CAT = null; // category id for new-item form
+
+function egp(piasters) {
+  const v = Number(piasters || 0) / 100;
+  return v.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م';
+}
+function piastersFromEgp(v) {
+  const n = Number(String(v).replace(',', '.').trim());
+  if (Number.isNaN(n) || n < 0 || n > 1000000) return null;
+  return Math.round(n * 100);
+}
+
+async function fetchMenu() {
+  MENU = (await api('/menu-admin')).categories;
+}
+
+async function renderMenu() {
+  const main = $('#main');
+  main.innerHTML = `<div class="card"><p class="muted">بيحمّل المنيو...</p></div>`;
+  try { await fetchMenu(); }
+  catch (e) { main.innerHTML = `<div class="card"><p class="err">${esc(say(e))}</p></div>`; return; }
+
+  main.innerHTML = `
+    <div class="card">
+      <div class="topbar">
+        <div>
+          <h2 style="margin:0">المنيو</h2>
+          <p class="muted">أضف أقسام وأصناف وصور وأسعار وإضافات. التغييرات بتظهر للعميل بعد الحفظ.</p>
+        </div>
+        <div class="actions" style="margin-top:0">
+          <button class="btn sec sm" id="btnReloadMenu">تحديث</button>
+          <button class="btn sm" id="btnAddCat">+ قسم جديد</button>
+        </div>
+      </div>
+      <div id="newCatBox"></div>
+      <div id="cats"></div>
+    </div>
+  `;
+  $('#btnReloadMenu').onclick = renderMenu;
+  $('#btnAddCat').onclick = () => showNewCatForm();
+  renderCats();
+}
+
+function renderCats() {
+  const el = $('#cats');
+  if (!MENU.length) {
+    el.innerHTML = `<p class="muted" style="padding:10px 0">مفيش أقسام لسه. ابدأ بـ "قسم جديد" (مثلاً: مشروبات، سندوتشات، حلويات).</p>`;
+    return;
+  }
+  el.innerHTML = MENU.map(cat => `
+    <div class="card" style="padding:14px" id="cat-${esc(cat.id)}">
+      <div class="catHead">
+        <div>
+          <h3>${esc(cat.name)} ${!cat.is_visible ? '<span class="badge off">مخفي</span>' : '<span class="badge on">ظاهر</span>'}</h3>
+          <div class="muted">${n2(cat.items.length)} صنف</div>
+        </div>
+        <div class="catActions">
+          <button class="btn sec sm" data-act="addItem" data-cat="${esc(cat.id)}">+ صنف</button>
+          <button class="btn sec sm" data-act="editCat" data-cat="${esc(cat.id)}">تعديل</button>
+          <button class="btn sec sm" data-act="toggleCat" data-cat="${esc(cat.id)}">${cat.is_visible ? 'إخفاء' : 'إظهار'}</button>
+          <button class="btn sec sm" data-act="delCat" data-cat="${esc(cat.id)}">حذف</button>
+        </div>
+      </div>
+      <div id="catEdit-${esc(cat.id)}"></div>
+      <div id="newItem-${esc(cat.id)}"></div>
+      <div style="margin-top:8px">
+        ${cat.items.length ? cat.items.map(it => renderItemRow(cat, it)).join('') : `<p class="muted" style="padding:10px 0">مفيش أصناف في القسم ده.</p>`}
+      </div>
+    </div>
+  `).join('');
+
+  el.onclick = onCatsClick;
+}
+
+function renderItemRow(cat, it) {
+  const img = it.image_path ? `<img src="${esc(it.image_path)}" alt="">` : 'صورة';
+  return `
+    <div class="itemRow" id="item-${esc(it.id)}">
+      <div class="thumb">${img}</div>
+      <div class="itemMain">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
+          <div>
+            <div class="itemName">${esc(it.name)}</div>
+            <div class="muted">${egp(it.price_piasters)}</div>
+            <div class="badges">
+              ${it.is_visible ? '<span class="badge on">ظاهر</span>' : '<span class="badge off">مخفي</span>'}
+              ${it.is_available ? '<span class="badge on">متاح</span>' : '<span class="badge warn">خلص</span>'}
+              ${it.is_featured ? '<span class="badge warn">مميز</span>' : ''}
+              ${(it.option_groups||[]).length ? `<span class="badge">${n2(it.option_groups.length)} مجموعة إضافات</span>` : ''}
+            </div>
+          </div>
+          <div class="catActions">
+            <button class="btn sec sm" data-act="editItem" data-item="${esc(it.id)}" data-cat="${esc(cat.id)}">تعديل</button>
+            <button class="btn sec sm" data-act="toggleAvail" data-item="${esc(it.id)}">${it.is_available ? 'خلص' : 'متاح'}</button>
+          </div>
+        </div>
+        <div id="itemEdit-${esc(it.id)}"></div>
+      </div>
+    </div>
+  `;
+}
+
+function showNewCatForm() {
+  const box = $('#newCatBox');
+  box.innerHTML = `
+    <div class="editor">
+      <h4>قسم جديد</h4>
+      <div class="grid two">
+        <div class="field"><label>اسم القسم</label><input id="newCatName" placeholder="مثلاً: مشروبات ساخنة"></div>
+        <div class="field"><label>الترتيب (رقم)</label><input id="newCatSort" type="number" dir="ltr" value="0"></div>
+      </div>
+      <div class="actions">
+        <button class="btn sm" id="saveNewCat">حفظ القسم</button>
+        <button class="btn sec sm" id="cancelNewCat">إلغاء</button>
+      </div>
+      <p class="err" id="newCatErr"></p>
+    </div>`;
+  $('#cancelNewCat').onclick = () => { box.innerHTML = ''; };
+  $('#saveNewCat').onclick = async () => {
+    const name = $('#newCatName').value.trim();
+    const sort = Number($('#newCatSort').value || 0);
+    const err = $('#newCatErr'); err.textContent = '';
+    if (!name) { err.textContent = 'اكتب اسم القسم.'; return; }
+    try {
+      await api('/categories', 'POST', { name, sort });
+      box.innerHTML = '';
+      await renderMenu();
+    } catch (e) { err.textContent = say(e); }
+  };
+}
+
+async function onCatsClick(e) {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  const catId = b.dataset.cat;
+  const itemId = b.dataset.item;
+  try {
+    if (act === 'addItem') showItemEditor(catId, null);
+    else if (act === 'editCat') showCatEditor(catId);
+    else if (act === 'toggleCat') await toggleCat(catId);
+    else if (act === 'delCat') await deleteCat(catId);
+    else if (act === 'editItem') showItemEditor(catId, itemId);
+    else if (act === 'toggleAvail') await toggleAvail(catId, itemId);
+  } catch (err) { alert(say(err)); }
+}
+
+function findCat(catId) { return MENU.find(c => c.id === catId); }
+function findItem(catId, itemId) { const c = findCat(catId); return c && c.items.find(i => i.id === itemId); }
+
+function showCatEditor(catId) {
+  const cat = findCat(catId); if (!cat) return;
+  const box = document.getElementById('catEdit-' + catId);
+  box.innerHTML = `
+    <div class="editor">
+      <h4>تعديل القسم</h4>
+      <div class="grid two">
+        <div class="field"><label>اسم القسم</label><input id="ecName-${catId}" value="${esc(cat.name)}"></div>
+        <div class="field"><label>الترتيب</label><input id="ecSort-${catId}" type="number" dir="ltr" value="${esc(String(cat.sort||0))}"></div>
+      </div>
+      <div class="actions">
+        <button class="btn sm" id="ecSave-${catId}">حفظ</button>
+        <button class="btn sec sm" id="ecCancel-${catId}">إلغاء</button>
+      </div>
+      <p class="err" id="ecErr-${catId}"></p>
+    </div>`;
+  document.getElementById('ecCancel-' + catId).onclick = () => { box.innerHTML = ''; };
+  document.getElementById('ecSave-' + catId).onclick = async () => {
+    const err = document.getElementById('ecErr-' + catId); err.textContent = '';
+    try {
+      await api('/categories/' + encodeURIComponent(catId), 'PATCH', {
+        name: document.getElementById('ecName-' + catId).value.trim(),
+        sort: Number(document.getElementById('ecSort-' + catId).value || 0),
+      });
+      await renderMenu();
+    } catch (e) { err.textContent = say(e); }
+  };
+}
+
+async function toggleCat(catId) {
+  const cat = findCat(catId); if (!cat) return;
+  await api('/categories/' + encodeURIComponent(catId), 'PATCH', { is_visible: !cat.is_visible });
+  await renderMenu();
+}
+
+async function deleteCat(catId) {
+  const cat = findCat(catId); if (!cat) return;
+  if (!confirm(`حذف قسم "${cat.name}"؟\nلازم يكون القسم فاضي من الأصناف الأول.`)) return;
+  try {
+    await api('/categories/' + encodeURIComponent(catId), 'DELETE');
+    await renderMenu();
+  } catch (e) {
+    if (e.code === 'category_has_items' || e.code === 'in_use') alert('مينفعش تحذف القسم لأنه فيه أصناف. انقل الأصناف أو احذفهم الأول.');
+    else alert(say(e));
+  }
+}
+
+async function toggleAvail(catId, itemId) {
+  const it = findItem(catId, itemId); if (!it) return;
+  await api('/items/' + encodeURIComponent(itemId), 'PATCH', { is_available: !it.is_available });
+  await renderMenuKeep(itemId);
+}
+
+async function renderMenuKeep(openItemId) {
+  const prevScroll = window.scrollY;
+  await fetchMenu();
+  renderCats();
+  if (openItemId) {
+    const it = findItemById(openItemId);
+    if (it) showItemEditor(it.category_id, openItemId, true);
+  }
+  window.scrollTo({ top: prevScroll });
+}
+
+function findItemById(itemId) {
+  for (const c of MENU) {
+    const it = c.items.find(i => i.id === itemId);
+    if (it) return it;
+  }
+  return null;
+}
+function findCatByItem(itemId) {
+  for (const c of MENU) {
+    if (c.items.some(i => i.id === itemId)) return c;
+  }
+  return null;
+}
+
+function showItemEditor(catId, itemId, quiet) {
+  const cat = findCat(catId);
+  const it = itemId ? findItem(catId, itemId) : null;
+  // close other editors
+  if (!quiet) {
+    document.querySelectorAll('[id^="itemEdit-"]').forEach(x => { if (x.id !== 'itemEdit-' + (itemId||'')) x.innerHTML = ''; });
+    document.querySelectorAll('[id^="newItem-"]').forEach(x => { if (x.id !== 'newItem-' + (itemId ? '' : catId)) x.innerHTML = ''; });
+  }
+
+  const box = it ? document.getElementById('itemEdit-' + itemId) : document.getElementById('newItem-' + catId);
+  if (!box) return;
+  const isNew = !it;
+  const priceVal = it ? (Number(it.price_piasters) / 100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1') : '';
+  const catsOpts = MENU.map(c => `<option value="${esc(c.id)}" ${c.id === (it ? it.category_id : catId) ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+
+  box.innerHTML = `
+    <div class="editor">
+      <h4>${isNew ? 'صنف جديد' : 'تعديل الصنف'}</h4>
+      <div class="grid two">
+        <div class="field"><label>اسم الصنف</label><input id="ieName-${itemId||'new'}" value="${esc(it?.name||'')}" placeholder="مثلاً: لاتيه"></div>
+        <div class="field"><label>السعر (جنيه)</label><input id="iePrice-${itemId||'new'}" dir="ltr" inputmode="decimal" value="${esc(priceVal)}" placeholder="65"></div>
+      </div>
+      <div class="field"><label>الوصف (اختياري)</label><textarea id="ieDesc-${itemId||'new'}" rows="2" placeholder="وصف قصير يظهر للعميل">${esc(it?.description||'')}</textarea></div>
+      <div class="grid two">
+        <div class="field"><label>القسم</label><select id="ieCat-${itemId||'new'}">${catsOpts}</select></div>
+        <div class="field"><label>الترتيب</label><input id="ieSort-${itemId||'new'}" type="number" dir="ltr" value="${esc(String(it?.sort||0))}"></div>
+      </div>
+      <div class="field">
+        <label>صورة الصنف</label>
+        <div class="logoRow">
+          <div class="thumb" style="width:72px;height:72px" id="ieImgPrev-${itemId||'new'}">${it?.image_path ? `<img src="${esc(it.image_path)}" alt="">` : 'صورة'}</div>
+          <div style="flex:1;min-width:220px">
+            <input id="ieImgFile-${itemId||'new'}" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            <div class="actions" style="margin-top:8px">
+              <button class="btn sec sm" type="button" id="ieImgUpload-${itemId||'new'}">رفع الصورة</button>
+              ${it?.image_path ? `<button class="btn sec sm" type="button" id="ieImgRemove-${itemId||'new'}">إزالة الصورة</button>` : ''}
+            </div>
+            <p class="muted" style="margin-top:6px">صورة واضحة وصغيرة (حد أقصى 500KB).</p>
+          </div>
+        </div>
+      </div>
+      <div class="grid two" style="margin-top:10px">
+        <label class="sw"><input type="checkbox" id="ieVisible-${itemId||'new'}" ${(!it || it.is_visible)?'checked':''}> <span>ظاهر في المنيو</span></label>
+        <label class="sw"><input type="checkbox" id="ieAvail-${itemId||'new'}" ${(!it || it.is_available)?'checked':''}> <span>متاح (مش خلص)</span></label>
+        <label class="sw"><input type="checkbox" id="ieFeatured-${itemId||'new'}" ${(it && it.is_featured)?'checked':''}> <span>مميز (يظهر كاقتراح)</span></label>
+      </div>
+      <div class="actions">
+        <button class="btn sm" id="ieSave-${itemId||'new'}">${isNew ? 'إضافة الصنف' : 'حفظ التعديل'}</button>
+        <button class="btn sec sm" id="ieCancel-${itemId||'new'}">إغلاق</button>
+        ${!isNew ? `<button class="btn sec sm" id="ieDelete-${itemId}" style="color:#B91C1C">حذف الصنف</button>` : ''}
+      </div>
+      <p class="err" id="ieErr-${itemId||'new'}"></p>
+      <p class="okmsg" id="ieOk-${itemId||'new'}"></p>
+      ${!isNew ? `<div class="hr"></div><div id="ieGroups-${itemId}"></div>` : `<p class="muted" style="margin-top:10px">بعد حفظ الصنف تقدر تضيف الإضافات (أحجام/إضافات/اختيارات).</p>`}
+    </div>`;
+
+  const key = itemId || 'new';
+  document.getElementById('ieCancel-' + key).onclick = () => { box.innerHTML = ''; };
+  document.getElementById('ieSave-' + key).onclick = () => saveItem(catId, itemId);
+  document.getElementById('ieImgUpload-' + key).onclick = () => uploadItemImage(catId, itemId);
+  const rm = document.getElementById('ieImgRemove-' + key);
+  if (rm) rm.onclick = () => removeItemImage(catId, itemId);
+  const del = document.getElementById('ieDelete-' + (itemId||''));
+  if (del) del.onclick = () => deleteItem(catId, itemId);
+
+  if (!isNew) renderGroups(itemId);
+}
+
+async function saveItem(catId, itemId) {
+  const key = itemId || 'new';
+  const err = document.getElementById('ieErr-' + key);
+  const ok = document.getElementById('ieOk-' + key);
+  err.textContent = ''; ok.textContent = '';
+  const p = piastersFromEgp(document.getElementById('iePrice-' + key).value);
+  if (p === null) { err.textContent = 'السعر مش صحيح.'; return; }
+  const body = {
+    category_id: document.getElementById('ieCat-' + key).value,
+    name: document.getElementById('ieName-' + key).value.trim(),
+    description: document.getElementById('ieDesc-' + key).value.trim(),
+    price_piasters: p,
+    sort: Number(document.getElementById('ieSort-' + key).value || 0),
+    is_visible: document.getElementById('ieVisible-' + key).checked,
+    is_available: document.getElementById('ieAvail-' + key).checked,
+    is_featured: document.getElementById('ieFeatured-' + key).checked,
+  };
+  if (!body.name) { err.textContent = 'اكتب اسم الصنف.'; return; }
+  try {
+    if (itemId) {
+      await api('/items/' + encodeURIComponent(itemId), 'PATCH', body);
+      await renderMenuKeep(itemId);
+      const ok2 = document.getElementById('ieOk-' + itemId);
+      if (ok2) ok2.textContent = 'اتحفظ.';
+    } else {
+      const r = await api('/items', 'POST', body);
+      const newId = r.item.id;
+      await fetchMenu();
+      renderCats();
+      showItemEditor(body.category_id, newId, true);
+      const ok2 = document.getElementById('ieOk-' + newId);
+      if (ok2) ok2.textContent = 'الصنف اتضاف. تقدر دلوقتي تضيف إضافات/أحجام.';
+    }
+  } catch (e) { err.textContent = say(e); }
+}
+
+async function uploadItemImage(catId, itemId) {
+  if (!itemId) { alert('احفظ الصنف الأول وبعدين ارفع الصورة.'); return; }
+  const err = document.getElementById('ieErr-' + itemId);
+  const ok = document.getElementById('ieOk-' + itemId);
+  err.textContent = ''; ok.textContent = '';
+  const input = document.getElementById('ieImgFile-' + itemId);
+  const file = input.files && input.files[0];
+  if (!file) { err.textContent = 'اختار صورة الأول.'; return; }
+  if (file.size > 512 * 1024) { err.textContent = 'الصورة كبيرة. أقصى حجم 500KB.'; return; }
+  try {
+    const dataUrl = await fileToDataUrl(file);
+    const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+    if (!m) throw new Error('bad_data_url');
+    const up = await api('/upload', 'POST', { kind: 'item', filename: file.name, content_type: m[1], data_base64: m[2] });
+    await api('/items/' + encodeURIComponent(itemId), 'PATCH', { image_path: up.url });
+    await renderMenuKeep(itemId);
+    const ok2 = document.getElementById('ieOk-' + itemId);
+    if (ok2) ok2.textContent = 'الصورة اترفعت.';
+  } catch (e) { err.textContent = say(e); }
+}
+
+async function removeItemImage(catId, itemId) {
+  if (!itemId) return;
+  const err = document.getElementById('ieErr-' + itemId);
+  const ok = document.getElementById('ieOk-' + itemId);
+  err.textContent = ''; ok.textContent = '';
+  try {
+    await api('/items/' + encodeURIComponent(itemId), 'PATCH', { image_path: null });
+    await renderMenuKeep(itemId);
+    const ok2 = document.getElementById('ieOk-' + itemId);
+    if (ok2) ok2.textContent = 'الصورة اتشالت.';
+  } catch (e) { err.textContent = say(e); }
+}
+
+async function deleteItem(catId, itemId) {
+  const it = findItem(catId, itemId);
+  if (!it) return;
+  if (!confirm(`حذف الصنف "${it.name}"؟\nالأفضل تخفيه أو تعلّمه "خلص" لو عليه طلبات قبل كده.`)) return;
+  try {
+    await api('/items/' + encodeURIComponent(itemId), 'DELETE');
+    await renderMenu();
+  } catch (e) {
+    if (e.code === 'item_has_orders' || e.code === 'in_use') alert('مينفعش يتحذف لأنه مرتبط بطلبات. اخفيه بدل الحذف.');
+    else alert(say(e));
+  }
+}
+
+function renderGroups(itemId) {
+  const it = findItemById(itemId);
+  const box = document.getElementById('ieGroups-' + itemId);
+  if (!it || !box) return;
+  const groups = it.option_groups || [];
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+      <div>
+        <h4 style="margin:0">الإضافات / الاختيارات</h4>
+        <p class="muted">مثلاً: الحجم (إجباري)، الإضافات (اختياري)، نوع اللبن... </p>
+      </div>
+      <button class="btn sec sm" id="btnAddGroup-${itemId}">+ مجموعة</button>
+    </div>
+    <div id="newGroup-${itemId}"></div>
+    ${groups.length ? groups.map(g => renderGroupBox(itemId, g)).join('') : `<p class="muted" style="margin-top:8px">مفيش إضافات لهذا الصنف.</p>`}
+  `;
+  document.getElementById('btnAddGroup-' + itemId).onclick = () => showNewGroupForm(itemId);
+  // wire group actions
+  box.querySelectorAll('[data-gact]').forEach(btn => {
+    btn.onclick = () => handleGroupAction(btn.dataset.gact, itemId, btn.dataset.gid, btn.dataset.oid);
+  });
+}
+
+function renderGroupBox(itemId, g) {
+  return `
+    <div class="groupBox" id="g-${g.id}">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
+        <div>
+          <b>${esc(g.name)}</b>
+          <div class="muted">${g.min_select > 0 ? `إجباري (من ${n2(g.min_select)} إلى ${n2(g.max_select)})` : `اختياري (حتى ${n2(g.max_select)})`}</div>
+        </div>
+        <div class="catActions">
+          <button class="btn sec sm" data-gact="editGroup" data-gid="${esc(g.id)}">تعديل</button>
+          <button class="btn sec sm" data-gact="delGroup" data-gid="${esc(g.id)}">حذف المجموعة</button>
+        </div>
+      </div>
+      <div id="gEdit-${g.id}"></div>
+      <div style="margin-top:8px">
+        ${(g.options||[]).map(o => `
+          <div class="optRow">
+            <div class="grow">
+              <b>${esc(o.name)}</b>
+              <span class="muted">${Number(o.price_delta_piasters) ? `(+${egp(o.price_delta_piasters)})` : '(بدون زيادة)'}</span>
+              ${o.is_available ? '' : '<span class="badge off">غير متاح</span>'}
+            </div>
+            <div class="catActions">
+              <button class="btn sec sm" data-gact="editOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">تعديل</button>
+              <button class="btn sec sm" data-gact="toggleOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">${o.is_available ? 'تعطيل' : 'تفعيل'}</button>
+              <button class="btn sec sm" data-gact="delOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">حذف</button>
+            </div>
+          </div>
+          <div id="oEdit-${o.id}"></div>
+        `).join('') || `<p class="muted" style="padding:8px 0">مفيش اختيارات جوه المجموعة دي.</p>`}
+      </div>
+      <div class="hr"></div>
+      <div id="newOpt-${g.id}"></div>
+      <button class="btn sec sm" data-gact="showNewOpt" data-gid="${esc(g.id)}">+ اختيار</button>
+    </div>`;
+}
+
+function showNewGroupForm(itemId) {
+  const box = document.getElementById('newGroup-' + itemId);
+  box.innerHTML = `
+    <div class="editor">
+      <h4>مجموعة إضافات جديدة</h4>
+      <div class="grid two">
+        <div class="field"><label>اسم المجموعة</label><input id="ngName-${itemId}" placeholder="مثلاً: الحجم / الإضافات"></div>
+        <div class="field"><label>الترتيب</label><input id="ngSort-${itemId}" type="number" dir="ltr" value="0"></div>
+        <div class="field"><label>أقل عدد (0 = اختياري)</label><input id="ngMin-${itemId}" type="number" dir="ltr" value="0" min="0"></div>
+        <div class="field"><label>أقصى عدد</label><input id="ngMax-${itemId}" type="number" dir="ltr" value="1" min="1"></div>
+      </div>
+      <div class="actions">
+        <button class="btn sm" id="ngSave-${itemId}">حفظ المجموعة</button>
+        <button class="btn sec sm" id="ngCancel-${itemId}">إلغاء</button>
+      </div>
+      <p class="err" id="ngErr-${itemId}"></p>
+    </div>`;
+  document.getElementById('ngCancel-' + itemId).onclick = () => { box.innerHTML = ''; };
+  document.getElementById('ngSave-' + itemId).onclick = async () => {
+    const err = document.getElementById('ngErr-' + itemId); err.textContent = '';
+    const body = {
+      name: document.getElementById('ngName-' + itemId).value.trim(),
+      sort: Number(document.getElementById('ngSort-' + itemId).value || 0),
+      min_select: Number(document.getElementById('ngMin-' + itemId).value || 0),
+      max_select: Number(document.getElementById('ngMax-' + itemId).value || 1),
+    };
+    if (!body.name) { err.textContent = 'اكتب اسم المجموعة.'; return; }
+    if (body.max_select < body.min_select) { err.textContent = 'أقصى عدد لازم يكون أكبر أو يساوي أقل عدد.'; return; }
+    try {
+      await api('/items/' + encodeURIComponent(itemId) + '/groups', 'POST', body);
+      await renderMenuKeep(itemId);
+    } catch (e) { err.textContent = say(e); }
+  };
+}
+
+async function handleGroupAction(act, itemId, groupId, optionId) {
+  try {
+    if (act === 'editGroup') return showEditGroupForm(itemId, groupId);
+    if (act === 'delGroup') return deleteGroup(itemId, groupId);
+    if (act === 'showNewOpt') return showNewOptForm(itemId, groupId);
+    if (act === 'editOpt') return showEditOptForm(itemId, groupId, optionId);
+    if (act === 'toggleOpt') return toggleOpt(itemId, optionId);
+    if (act === 'delOpt') return deleteOpt(itemId, optionId);
+  } catch (e) { alert(say(e)); }
+}
+
+function findGroup(itemId, groupId) {
+  const it = findItemById(itemId);
+  if (!it) return null;
+  return (it.option_groups || []).find(g => g.id === groupId) || null;
+}
+function findOpt(itemId, groupId, optionId) {
+  const g = findGroup(itemId, groupId);
+  if (!g) return null;
+  return (g.options || []).find(o => o.id === optionId) || null;
+}
+
+function showEditGroupForm(itemId, groupId) {
+  const g = findGroup(itemId, groupId); if (!g) return;
+  const box = document.getElementById('gEdit-' + groupId);
+  box.innerHTML = `
+    <div class="editor" style="margin-top:10px">
+      <div class="grid two">
+        <div class="field"><label>اسم المجموعة</label><input id="egName-${groupId}" value="${esc(g.name)}"></div>
+        <div class="field"><label>الترتيب</label><input id="egSort-${groupId}" type="number" dir="ltr" value="${esc(String(g.sort||0))}"></div>
+        <div class="field"><label>أقل عدد</label><input id="egMin-${groupId}" type="number" dir="ltr" value="${esc(String(g.min_select||0))}" min="0"></div>
+        <div class="field"><label>أقصى عدد</label><input id="egMax-${groupId}" type="number" dir="ltr" value="${esc(String(g.max_select||1))}" min="1"></div>
+      </div>
+      <div class="actions">
+        <button class="btn sm" id="egSave-${groupId}">حفظ</button>
+        <button class="btn sec sm" id="egCancel-${groupId}">إلغاء</button>
+      </div>
+      <p class="err" id="egErr-${groupId}"></p>
+    </div>`;
+  document.getElementById('egCancel-' + groupId).onclick = () => { box.innerHTML = ''; };
+  document.getElementById('egSave-' + groupId).onclick = async () => {
+    const err = document.getElementById('egErr-' + groupId); err.textContent = '';
+    const body = {
+      name: document.getElementById('egName-' + groupId).value.trim(),
+      sort: Number(document.getElementById('egSort-' + groupId).value || 0),
+      min_select: Number(document.getElementById('egMin-' + groupId).value || 0),
+      max_select: Number(document.getElementById('egMax-' + groupId).value || 1),
+    };
+    if (!body.name) { err.textContent = 'اكتب اسم المجموعة.'; return; }
+    if (body.max_select < body.min_select) { err.textContent = 'أقصى عدد لازم يكون أكبر أو يساوي أقل عدد.'; return; }
+    try {
+      await api('/groups/' + encodeURIComponent(groupId), 'PATCH', body);
+      await renderMenuKeep(itemId);
+    } catch (e) { err.textContent = say(e); }
+  };
+}
+
+async function deleteGroup(itemId, groupId) {
+  const g = findGroup(itemId, groupId); if (!g) return;
+  if (!confirm(`حذف مجموعة "${g.name}" وكل اختياراتها؟`)) return;
+  await api('/groups/' + encodeURIComponent(groupId), 'DELETE');
+  await renderMenuKeep(itemId);
+}
+
+function showNewOptForm(itemId, groupId) {
+  const box = document.getElementById('newOpt-' + groupId);
+  box.innerHTML = `
+    <div class="editor" style="margin-top:8px">
+      <div class="grid two">
+        <div class="field"><label>اسم الاختيار</label><input id="noName-${groupId}" placeholder="مثلاً: كبير / كراميل"></div>
+        <div class="field"><label>سعر إضافي (جنيه)</label><input id="noPrice-${groupId}" dir="ltr" inputmode="decimal" value="0"></div>
+      </div>
+      <div class="actions">
+        <button class="btn sm" id="noSave-${groupId}">إضافة</button>
+        <button class="btn sec sm" id="noCancel-${groupId}">إلغاء</button>
+      </div>
+      <p class="err" id="noErr-${groupId}"></p>
+    </div>`;
+  document.getElementById('noCancel-' + groupId).onclick = () => { box.innerHTML = ''; };
+  document.getElementById('noSave-' + groupId).onclick = async () => {
+    const err = document.getElementById('noErr-' + groupId); err.textContent = '';
+    const name = document.getElementById('noName-' + groupId).value.trim();
+    const p = piastersFromEgp(document.getElementById('noPrice-' + groupId).value);
+    if (!name) { err.textContent = 'اكتب اسم الاختيار.'; return; }
+    if (p === null) { err.textContent = 'السعر الإضافي مش صحيح.'; return; }
+    try {
+      await api('/groups/' + encodeURIComponent(groupId) + '/options', 'POST', { name, price_delta_piasters: p });
+      await renderMenuKeep(itemId);
+    } catch (e) { err.textContent = say(e); }
+  };
+}
+
+function showEditOptForm(itemId, groupId, optionId) {
+  const o = findOpt(itemId, groupId, optionId); if (!o) return;
+  const box = document.getElementById('oEdit-' + optionId);
+  box.innerHTML = `
+    <div class="editor" style="margin:8px 0">
+      <div class="grid two">
+        <div class="field"><label>اسم الاختيار</label><input id="eoName-${optionId}" value="${esc(o.name)}"></div>
+        <div class="field"><label>سعر إضافي (جنيه)</label><input id="eoPrice-${optionId}" dir="ltr" inputmode="decimal" value="${esc((Number(o.price_delta_piasters)/100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1'))}"></div>
+      </div>
+      <div class="actions">
+        <button class="btn sm" id="eoSave-${optionId}">حفظ</button>
+        <button class="btn sec sm" id="eoCancel-${optionId}">إلغاء</button>
+      </div>
+      <p class="err" id="eoErr-${optionId}"></p>
+    </div>`;
+  document.getElementById('eoCancel-' + optionId).onclick = () => { box.innerHTML = ''; };
+  document.getElementById('eoSave-' + optionId).onclick = async () => {
+    const err = document.getElementById('eoErr-' + optionId); err.textContent = '';
+    const name = document.getElementById('eoName-' + optionId).value.trim();
+    const p = piastersFromEgp(document.getElementById('eoPrice-' + optionId).value);
+    if (!name) { err.textContent = 'اكتب اسم الاختيار.'; return; }
+    if (p === null) { err.textContent = 'السعر الإضافي مش صحيح.'; return; }
+    try {
+      await api('/options/' + encodeURIComponent(optionId), 'PATCH', { name, price_delta_piasters: p });
+      await renderMenuKeep(itemId);
+    } catch (e) { err.textContent = say(e); }
+  };
+}
+
+async function toggleOpt(itemId, optionId) {
+  // find it
+  const it = findItemById(itemId); if (!it) return;
+  let opt = null;
+  for (const g of (it.option_groups||[])) { for (const o of (g.options||[])) { if (o.id === optionId) opt = o; } }
+  if (!opt) return;
+  await api('/options/' + encodeURIComponent(optionId), 'PATCH', { is_available: !opt.is_available });
+  await renderMenuKeep(itemId);
+}
+
+async function deleteOpt(itemId, optionId) {
+  if (!confirm('حذف الاختيار ده؟')) return;
+  await api('/options/' + encodeURIComponent(optionId), 'DELETE');
+  await renderMenuKeep(itemId);
 }
 
 boot();

@@ -13,3 +13,4 @@ function entry(request) {
 export const GET = entry;
 export const POST = entry;
 export const PATCH = entry;
+export const DELETE = entry;
