@@ -508,4 +508,14 @@ test('ملخص المدير: عزل المطاعم وتسجيل الجاهزية
   assert.equal((await cashier.get(`/api/s/${A.slug}/dashboard?period=yesterday`)).status, 403);
   assert.equal((await manager.get(`/api/s/${A.slug}/dashboard?period=last_week`)).status, 200);
   assert.equal((await manager.get(`/api/s/${A.slug}/dashboard?period=last_month`)).status, 200);
+  const csvRequest = async (client, slug) => handle(new Request(`http://localhost/api/s/${slug}/dashboard-export?period=yesterday`, {headers:{cookie:[...client.jar].map(([k,v])=>`${k}=${v}`).join('; ')}}));
+  const exported = await csvRequest(manager, A.slug);
+  assert.equal(exported.status, 200);
+  assert.match(exported.headers.get('content-type'), /text\/csv/);
+  assert.ok((await exported.text()).includes(id));
+  const another = await csvRequest(other, B.slug);
+  assert.equal(another.status, 200);
+  assert.ok(!(await another.text()).includes(id));
+  assert.equal((await csvRequest(cashier, A.slug)).status, 403);
+  assert.equal((await csvRequest(browser(), A.slug)).status, 401);
 });
