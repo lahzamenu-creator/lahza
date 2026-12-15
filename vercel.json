@@ -46,5 +46,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "prod-ca-2021.crt"
+    }
+  }
 }
