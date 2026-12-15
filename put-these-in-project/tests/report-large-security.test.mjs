@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import ExcelJS from 'exceljs';import {reportXlsx} from '../lib/report-formatted.mjs';
+test('5,000-row formatted report preserves data, RTL, styles and formula-looking text',{timeout:60000},async()=>{
+ const data={range:['today'],summary:{orders_today:5000,cancelled_today:0,receipts_today:5000,collected_piasters:12345,open_tables:2},orders:Array.from({length:5000},(_,i)=>({id:`order-${i}`,channel:'table',table_label:i===0?'=HYPERLINK("https://evil.test")':`ترابيزة ${i}`,status:'ready',created_at:'2026-01-01T10:00:00Z',ready_at:'2026-01-01T10:05:00Z',elapsed_seconds:300,items:[{qty:2,name:'قهوة لاتيه'}]}))};
+ const buf=await reportXlsx(data),w=new ExcelJS.Workbook();await w.xlsx.load(buf);const s=w.worksheets[0];assert.equal(s.getCell('A16').value,'order-0');assert.equal(s.getCell('A5015').value,'order-4999');assert.equal(s.getCell('C16').type,ExcelJS.ValueType.String);assert.equal(s.getCell('C16').formula,undefined);assert.equal(s.getCell('A1').fill.fgColor.argb,'FF122D43');assert.equal(s.views[0].rightToLeft,true);
+});

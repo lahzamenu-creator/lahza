@@ -1,0 +1,17 @@
+import {test,after} from 'node:test';import assert from 'node:assert/strict';import {randomBytes} from 'node:crypto';import pg from 'pg';import {requireDisposableDb} from '../lib/disposable-db.mjs';
+requireDisposableDb(process.env,['ADMIN_DATABASE_URL','APP_DATABASE_URL','PLATFORM_DATABASE_URL']);
+const admin=new pg.Pool({connectionString:process.env.ADMIN_DATABASE_URL,max:2}),app=new pg.Pool({connectionString:process.env.APP_DATABASE_URL,max:16}),platform=new pg.Pool({connectionString:process.env.PLATFORM_DATABASE_URL,max:1});const keys=[];const key=()=>{const v=randomBytes(32).toString('hex');keys.push(v);return v};
+after(async()=>{await admin.query('DELETE FROM app.public_request_limits WHERE key_hash=ANY($1::text[])',[keys]);await Promise.all([admin.end(),app.end(),platform.end()])});
+test('shared DB reservations remain atomic under concurrent load, with expiry',async()=>{const k=key(),run=()=>app.query('SELECT app.reserve_public_request($1,10,60) AS ok',[k]);const out=await Promise.all(Array.from({length:60},run));assert.equal(out.filter(x=>x.rows[0].ok).length,10);assert.equal((await admin.query('SELECT attempts FROM app.public_request_limits WHERE key_hash=$1',[k])).rows[0].attempts,10);await admin.query("UPDATE app.public_request_limits SET window_ends_at=now()-interval '1 second' WHERE key_hash=$1",[k]);assert.equal((await run()).rows[0].ok,true);assert.equal((await admin.query('SELECT attempts FROM app.public_request_limits WHERE key_hash=$1',[k])).rows[0].attempts,1)});
+test('application and platform cannot read or change the limits table directly',async()=>{for(const p of [app,platform]){await assert.rejects(()=>p.query('SELECT * FROM app.public_request_limits'),e=>e.code==='42501');await assert.rejects(()=>p.query('DELETE FROM app.public_request_limits'),e=>e.code==='42501')}await assert.rejects(()=>platform.query('SELECT app.reserve_public_request($1,10,60)',[key()]),e=>e.code==='42501');await assert.rejects(()=>app.query('SELECT app.reserve_public_request($1,NULL,60)',[key()]),e=>e.code==='22023')});
+
+test('HTTP login enforces a shared budget and ignores spoofed unrelated IP headers',async()=>{
+ const {handle}=await import('../lib/router.mjs'),{limitKey}=await import('../lib/public-request-limit.mjs'),{closeDb}=await import('../lib/db.mjs');
+ const old={mode:process.env.PUBLIC_RATE_LIMIT_MODE,key:process.env.PUBLIC_RATE_LIMIT_HMAC_KEY};process.env.PUBLIC_RATE_LIMIT_MODE='local-test';process.env.PUBLIC_RATE_LIMIT_HMAC_KEY=randomBytes(32).toString('hex');
+ const request=(forwarded,spoof)=>new Request('http://localhost/api/p/login',{method:'POST',headers:{'content-type':'application/json','x-forwarded-for':forwarded,'x-real-ip':spoof},body:JSON.stringify({login:'not-a-real-user',secret:'incorrect'})});
+ try{
+   const ip='203.0.113.55',r=request(ip,'192.0.2.1');keys.push(limitKey(r,'platform-login'));for(let i=0;i<30;i++){const res=await handle(request(ip,`192.0.2.${(i%200)+1}`));assert.equal(res.status,401,'attempt '+i)}
+   assert.equal((await handle(request(ip,'198.51.100.77'))).status,429);
+   const other=request('203.0.113.56','192.0.2.1');keys.push(limitKey(other,'platform-login'));assert.equal((await handle(other)).status,401);
+ }finally{if(old.mode===undefined)delete process.env.PUBLIC_RATE_LIMIT_MODE;else process.env.PUBLIC_RATE_LIMIT_MODE=old.mode;if(old.key===undefined)delete process.env.PUBLIC_RATE_LIMIT_HMAC_KEY;else process.env.PUBLIC_RATE_LIMIT_HMAC_KEY=old.key;await closeDb()}
+});

@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {handle} from '../lib/router.mjs';
+test('legacy tenant creation is gone, needs no DB and reveals no credentials',async()=>{const r=await handle(new Request('https://example.test/api/p/tenants',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}));assert.equal(r.status,410);assert.equal(r.headers.get('cache-control'),'no-store');assert.deepEqual(await r.json(),{error:'platform_creation_removed'})});

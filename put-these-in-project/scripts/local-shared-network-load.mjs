@@ -1,0 +1,25 @@
+// Destructive fixture: disposable local PostgreSQL ONLY. Synthetic IPs; no network/Vercel.
+import assert from 'node:assert/strict';import {randomBytes} from 'node:crypto';import {performance} from 'node:perf_hooks';import pg from 'pg';import {requireDisposableDb} from '../lib/disposable-db.mjs';import {createDemoTenant} from './fixtures.mjs';import {handle} from '../lib/router.mjs';import {closeDb} from '../lib/db.mjs';import {limitKey} from '../lib/public-request-limit.mjs';
+requireDisposableDb(process.env,['ADMIN_DATABASE_URL','APP_DATABASE_URL','PLATFORM_DATABASE_URL']);
+if(process.env.VERCEL==='1')throw Error('Never run this synthetic test on Vercel');
+process.env.PUBLIC_RATE_LIMIT_MODE='local-test';process.env.PUBLIC_RATE_LIMIT_HMAC_KEY=randomBytes(32).toString('hex');process.env.SESSION_SECRET=randomBytes(32).toString('hex');
+const admin=new pg.Pool({connectionString:process.env.ADMIN_DATABASE_URL,max:2}),slug='netload-'+randomBytes(6).toString('hex'),ip='203.0.113.50',other='198.51.100.25';const keys=new Set(),times=[];
+function browser(address=ip){const jar=new Map();return {async req(method,path,body){const headers={'x-forwarded-for':address,cookie:[...jar].map(([k,v])=>`${k}=${v}`).join('; ')};if(body!==undefined)headers['content-type']='application/json';const req=new Request('http://localhost'+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});for(const [suffix,scope] of [['/login','staff-login'],['/join','table-join']])if(path.endsWith(suffix)){keys.add(limitKey(req,scope));if(scope==='table-join')keys.add(limitKey(req,'table-join-table',process.env,path.split('/')[3]))}const start=performance.now(),res=await handle(req);if(path.endsWith('/join'))times.push(performance.now()-start);for(const c of res.headers.getSetCookie()){const pair=c.split(';')[0],i=pair.indexOf('=');jar.set(pair.slice(0,i),pair.slice(i+1))}return {status:res.status,body:await res.json()}}}}
+const post=(b,p,data={})=>b.req('POST',p,data);
+let report;
+try{
+ const venue=await createDemoTenant({slug,name:'مكان اختبار شبكة مشتركة',tables:25,managerSecret:'load-manager-pass',cashierPin:'482913',kitchenPin:'736154',createFixtureTenant:p=>admin.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6,$7,$8) AS id',p)});
+ const cashier=browser();assert.equal((await post(cashier,`/api/s/${slug}/login`,{login:'cashier',secret:'482913'})).status,200);
+ const opened=await Promise.all(venue.tables.map(t=>post(cashier,`/api/s/${slug}/tables/${t.id}/open`)));for(const x of opened)assert.equal(x.status,201);
+ const guests=venue.tables.flatMap((table,index)=>Array.from({length:12},()=>({table,index,b:browser()})));const started=performance.now();
+ const joined=await Promise.all(guests.map(g=>post(g.b,`/api/t/${g.table.token}/join`,{code:opened[g.index].body.session.join_code})));assert.equal(joined.filter(r=>r.status===200).length,300);
+ const extra=Array.from({length:28},()=>browser());const more=await Promise.all(extra.map(b=>post(b,`/api/t/${venue.tables[0].token}/join`,{code:opened[0].body.session.join_code})));assert.equal(more.filter(r=>r.status===200).length,28);
+ const blocked=await post(browser(),`/api/t/${venue.tables[0].token}/join`,{code:opened[0].body.session.join_code});assert.equal(blocked.status,429);
+ const nextTable=await post(browser(),`/api/t/${venue.tables[1].token}/join`,{code:opened[1].body.session.join_code});assert.equal(nextTable.status,200);
+ const otherRes=await post(browser(other),`/api/t/${venue.tables[0].token}/join`,{code:opened[0].body.session.join_code});assert.equal(otherRes.status,200);
+ const users=await Promise.all(guests.map(g=>{const b={idempotency_key:randomBytes(12).toString('hex'),items:[{item_id:venue.menu.tea,qty:1}]};return Promise.all([post(g.b,`/api/t/${g.table.token}/orders`,b),post(g.b,`/api/t/${g.table.token}/orders`,b)])}));
+ for(const pair of users){assert.deepEqual(pair.map(x=>x.status).sort(),[200,201]);assert.equal(pair[0].body.order.id,pair[1].body.order.id)}
+ const counts=(await admin.query('SELECT count(*)::int AS n FROM app.orders WHERE tenant_id=$1',[venue.id])).rows[0].n;assert.equal(counts,300);
+ const sorted=[...times].sort((a,b)=>a-b);report={type:'synthetic local in-process; not Vercel or internet',tables:25,guests:300,source_addresses:'one synthetic shared NAT and one independent synthetic address',initial_valid_joins_shared_network:300,additional_joins_at_first_table:28,join_41_first_table_status:blocked.status,other_table_same_network_status:nextTable.status,other_ip_first_table_status:otherRes.status,orders_created:counts,order_attempts:600,duplicate_orders:0,join_p95_ms:Math.round(sorted[Math.ceil(sorted.length*.95)-1]),elapsed_ms:Math.round(performance.now()-started),warning:'Per-table and overall limits can still reject legitimate bursts; verify and tune on actual deployment.'};
+}finally{await admin.query('DELETE FROM app.tenants WHERE slug=$1',[slug]);await admin.query('DELETE FROM app.public_request_limits WHERE key_hash=ANY($1::text[])',[[...keys]]);await Promise.all([admin.end(),closeDb()])}
+console.log(JSON.stringify(report,null,2));
