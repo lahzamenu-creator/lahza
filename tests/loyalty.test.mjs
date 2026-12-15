@@ -3,9 +3,10 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
-import { pgConfig, requireSafeEnv } from '../lib/pg-config.mjs';
+import { pgConfig } from '../lib/pg-config.mjs';
+import { requireDisposableDb } from '../lib/disposable-db.mjs';
 
-requireSafeEnv();
+requireDisposableDb(process.env,['ADMIN_DATABASE_URL','APP_DATABASE_URL','PLATFORM_DATABASE_URL']);
 
 const admin    = new pg.Pool({ ...pgConfig(process.env.ADMIN_DATABASE_URL, 'ADMIN_DATABASE_URL'), max: 2 });
 const app      = new pg.Pool({ ...pgConfig(process.env.APP_DATABASE_URL, 'APP_DATABASE_URL'), max: 6 });
@@ -31,7 +32,7 @@ async function asTenant(tenantId, fn) {
 }
 
 async function setupTenant(tag) {
-  const { rows } = await platform.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6) AS id',
+  const { rows } = await admin.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6) AS id',
     [`t-${run}-${tag}`, `Loyalty ${tag}`, 3, 'manager', 'المدير', 'scrypt$test$x']);
   const id = rows[0].id;
   created.push(id);

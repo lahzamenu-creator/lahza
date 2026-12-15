@@ -63,6 +63,7 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 <div id="app" hidden>
   <div id="top"><div><b id="rn"></b><small id="who"></small></div><div style="display:flex;gap:8px;align-items:center"><a id="mgrLink" class="btn sec" href="#" style="padding:8px 10px;text-decoration:none;display:none">لوحة المدير</a><button class="btn sec" id="out">خروج</button></div></div>
   <div id="tabs"></div>
+  <div id="orderSyncWarning" role="alert" style="padding:10px;background:#fff0d6;color:#782e00;font-weight:bold">تعذّر تحديث كل الطلبات. المعروض قديم أو غير كامل؛ تحقّق من الاتصال وانتظر إعادة المحاولة.</div>
   <div id="floor"></div><div id="orders" hidden></div><div id="counter" hidden style="padding:0 12px"></div>
 </div>
 <div id="sheet"><div id="sheetBody"></div></div>
@@ -77,19 +78,20 @@ const egp = (p) => `${(p / 100).toLocaleString('ar-EG', { maximumFractionDigits:
 const ST = { submitted: 'جديد', accepted: 'اتقبل', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'ملغي' };
 const ERR = { invalid_credentials: 'البيانات غلط.', too_many_attempts: 'محاولات كتير. استنى شوية وجرّب.', restaurant_suspended: 'الاشتراك موقوف. كلّم لحظة.',
   restaurant_not_found: 'المطعم مش موجود.', pending_orders: 'فيه طلب لسه ماتقبلش. اقبله أو الغيه الأول.', weak_secret: 'الباسورد/الـ PIN ضعيف. المدير ٨ حروف على الأقل، والباقي ٦ أرقام مش متكررة.',
-  payment_required: 'استلم الدفع الأول.', order_already_paid: 'الطلب اتدفع قبل كده.', wrong_current_secret: 'الباسورد الحالي غلط.', same_secret: 'الجديد لازم يختلف عن الحالي.', table_already_open: 'الترابيزة مفتوحة بالفعل.', discount_too_large: 'الخصم أكبر من الحساب.', payment_method_disabled: 'طريقة الدفع دي مش مفعّلة من إعدادات المطعم.' };
+  session_order_limit: 'عدد طلبات الجلسة تجاوز الحد الآمن ٣٠٠٠. تواصل مع الدعم قبل التحصيل.', session_closed: 'الجلسة اتقفلت بالفعل.', payment_required: 'استلم الدفع الأول.', order_already_paid: 'الطلب اتدفع قبل كده.', wrong_current_secret: 'الباسورد الحالي غلط.', same_secret: 'الجديد لازم يختلف عن الحالي.', table_already_open: 'الترابيزة مفتوحة بالفعل.', discount_too_large: 'الخصم أكبر من الحساب.', payment_method_disabled: 'طريقة الدفع دي مش مفعّلة من إعدادات المطعم.' };
 const say = (e) => ERR[e] || 'حصلت مشكلة. جرّب تاني.';
-let ME, tab = 'floor', floor = { tables: [], calls: [] }, orders = [], known = new Set(), timer, openSessionId = null;
+let ME, tab = 'floor', floor = { tables: [], calls: [] }, orders = [], known = new Map(), alertsInitialized = false, timer, openSessionId = null, tableLoadSeq = 0;
 
 async function api(path, method = 'GET', body) {
   const r = await fetch(API + path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && path !== '/login' && path !== '/secret') { stop(); show('login'); throw 'login_required'; }
-  if (!r.ok) throw Object.assign(new Error(j.error), { code: j.error, details: j.details });
+  if (!r.ok) throw Object.assign(new Error(j.error), { code: j.error, details: j.details, status: r.status });
   return j;
 }
 const show = (id) => ['login', 'change', 'app'].forEach((x) => { $('#' + x).hidden = x !== id; });
 const ecode = (e) => e.code || 'network';
+const uncertain = (e) => !e?.code || e.status >= 500;
 
 async function boot() {
   try { ME = await api('/me'); } catch { show('login'); return; }
@@ -127,18 +129,37 @@ function render() {
   if (fnb) { fnb.hidden = !waiting; fnb.textContent = n2(waiting); }
 }
 
+// Fetch every page before replacing the current list; never present a partial result as complete.
+async function loadAllLiveOrders() {
+  let next = null; const found = new Map(), seen = new Set();
+  do {
+    const page = await api('/orders' + (next ? '?after=' + encodeURIComponent(next) : ''));
+    if (!Array.isArray(page.orders) || (page.next != null && typeof page.next !== 'string')) throw new Error('incomplete_orders');
+    page.orders.forEach(o => found.set(o.id, o));
+    next = page.next || null;
+    if (next && (seen.has(next) || seen.size >= 99)) throw new Error('incomplete_orders');
+    if (next) seen.add(next);
+  } while (next);
+  return [...found.values()];
+}
+function applyOrders(next) {
+  const current = new Map(next.map(o => [o.id, o.status]));
+  const fresh = next.some(o => ME.staff.role === 'kitchen'
+    ? o.status === 'accepted' && known.get(o.id) !== 'accepted'
+    : o.status === 'submitted' && !known.has(o.id));
+  if (alertsInitialized && fresh) beep();
+  known = current; alertsInitialized = true; orders = next;
+}
 function stop() { clearTimeout(timer); }
 async function poll() {
   stop();
   try {
     if (ME.staff.role !== 'kitchen') floor = await api('/floor');
-    orders = (await api('/orders')).orders;
-    const fresh = orders.filter((o) => o.status === 'submitted' && !known.has(o.id));
-    orders.forEach((o) => known.add(o.id));
-    if (fresh.length && known.size > fresh.length) beep();
+    applyOrders(await loadAllLiveOrders());
+    $('#orderSyncWarning').hidden = true;
     render();
     if (openSessionId && $('#sheet').style.display === 'block' && !$('#sheetBody').contains(document.activeElement)) openTable(openSessionId, true);
-  } catch (e) { if (e === 'login_required') return; }
+  } catch (e) { if (e === 'login_required') return; $('#orderSyncWarning').hidden = false; }
   timer = setTimeout(poll, 5000);
 }
 function beep() { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + .25); } catch {} }
@@ -147,7 +168,7 @@ function renderFloor() {
   $('#floor').innerHTML = floor.tables.map((t) => {
     const calls = floor.calls.filter((c) => c.table_label === t.label);
     const alert = t.needs_code || (t.session_id && (t.pending_orders > 0 || calls.length || t.code_locked));
-    return `<button class="tb ${t.session_id ? 'open' : ''} ${alert ? 'alert' : ''}" data-t="${t.id}" data-s="${t.session_id || ''}">
+    return `<button class="tb ${t.session_id ? 'open' : ''} ${alert ? 'alert' : ''}" data-t="${esc(t.id)}" data-s="${esc(t.session_id || '')}">
       <b>${esc(t.label)}</b>${t.session_id ? `<span class="code">${esc(t.join_code)}</span><br><small>${egp(t.running_total)}</small>` : (t.needs_code ? '<small>عميل فتح المنيو — محتاج كود</small>' : '<small>فاضية</small>')}
       ${t.pending_orders > 0 ? `<br><span class="tag">${n2(t.pending_orders)} طلب جديد</span>` : ''}${calls.map((c) => `<br><span class="tag">${c.kind === 'call_waiter' ? 'بينادي' : 'عايز الحساب'}</span>`).join('')}
       ${t.code_locked ? '<br><span class="tag">الكود اتلغى</span>' : ''}</button>`;
@@ -158,11 +179,11 @@ function renderFloor() {
     try { const r = await api(`/tables/${b.dataset.t}/open`, 'POST'); await refresh(); openTable(r.session.id); } catch (er) { alert(say(ecode(er))); }
   };
 }
-const refresh = async () => { floor = await api('/floor'); orders = (await api('/orders')).orders; render(); };
+const refresh = async () => { try { if (ME.staff.role !== 'kitchen') floor = await api('/floor'); applyOrders(await loadAllLiveOrders()); $('#orderSyncWarning').hidden = true; render(); } catch (e) { $('#orderSyncWarning').hidden = false; throw e; } };
 
 function actions(o) {
   const k = ME.staff.role === 'kitchen', a = [];
-  const b = (s, label, cls = '') => a.push(`<button class="btn ${cls}" data-o="${o.id}" data-s="${s}">${label}</button>`);
+  const b = (s, label, cls = '') => a.push(`<button class="btn ${cls}" data-o="${esc(o.id)}" data-s="${s}">${label}</button>`);
   if (!k && o.status === 'submitted') { b('accepted', 'قبول', 'ok'); b('cancelled', 'إلغاء', 'bad'); }
   if (o.status === 'accepted') { b('preparing', 'بدأ التحضير', k ? 'ok' : 'sec'); if (!k) { b('served', 'اتقدّم', 'ok'); b('cancelled', 'إلغاء', 'bad'); } }
   if (o.status === 'preparing') { b('ready', 'جاهز', 'ok'); }
@@ -170,7 +191,7 @@ function actions(o) {
   const due = !o.paid && (!o.table_label || (ME.restaurant.pay_first && o.status === 'submitted'));
   if (!k && due && o.status !== 'cancelled') {
     if (ME.restaurant.pay_first && o.status === 'submitted') a.shift(); // مفيش قبول من غير دفع
-    a.push(`<b style="width:100%">استلمت ${egp(o.due_piasters)}:</b>` + payMethods().map(([m, l]) => `<button class="btn ok" data-o="${o.id}" data-pay="${m}">${l}</button>`).join(''));
+    a.push(`<b style="width:100%">استلمت ${egp(o.due_piasters)}:</b>` + payMethods().map(([m, l]) => `<button class="btn ok" data-o="${esc(o.id)}" data-pay="${m}">${l}</button>`).join(''));
   }
   return a.length ? `<div class="acts">${a.join('')}</div>` : '';
 }
@@ -183,13 +204,28 @@ function renderOrders() {
   el.innerHTML = live.length ? live.map(orderCard).join('') : '<p style="text-align:center;color:var(--muted);padding:30px">مفيش طلبات دلوقتي</p>';
   el.onclick = statusClick;
 }
+function recoveryPrompt(kind, id) {
+  openSessionId = null; ++tableLoadSeq; // polling must not replace the recovery screen
+  open_(`<h2>تحقّق من نتيجة العملية</h2><p class="warn">ممكن العملية تكون تمت والرد ما وصلش. لا تحصّل المبلغ مرة تانية قبل التحقق.</p><p class="err" id="recoveryMsg"></p><button class="btn full" id="checkReceipt">تحقّق من الفاتورة</button><button class="btn sec full" id="doneRecovery">إغلاق</button>`);
+  $('#doneRecovery').onclick = close_;
+  $('#checkReceipt').onclick = async () => {
+    $('#checkReceipt').disabled = true;
+    try {
+      const r = await api(`/${kind}/${encodeURIComponent(id)}/receipt`);
+      if (r.receipt) { $('#recoveryMsg').textContent = 'تم العثور على الفاتورة المسجلة. يمكن إعادة طباعتها دون تحصيل جديد.'; printReceipt({receipt:r.receipt,loyalty:null}); }
+      else if (kind === 'sessions' && r.state === 'closed') $('#recoveryMsg').textContent = 'الجلسة مقفولة ولا توجد فاتورة جلسة؛ راجع الفواتير الفردية إن وُجدت.';
+      else $('#recoveryMsg').textContent = 'لم تظهر فاتورة حتى الآن. النتيجة غير مؤكدة لو الطلب ما زال قيد التنفيذ؛ انتظر وأعد التحقق قبل أي تحصيل.';
+    } catch { $('#recoveryMsg').textContent = 'تعذّر التحقق. لا تحصّل مرة أخرى؛ افحص الاتصال وأعد التحقق.'; }
+    $('#checkReceipt').disabled = false;
+  };
+}
 async function statusClick(e) {
   const b = e.target.closest('[data-o]'); if (!b) return; b.disabled = true;
   try {
     if (b.dataset.pay) printReceipt(await api(`/orders/${b.dataset.o}/pay`, 'POST', { payment_method: b.dataset.pay }));
     else await api(`/orders/${b.dataset.o}`, 'PATCH', { status: b.dataset.s });
     await refresh(); if (openSessionId && $('#sheet').style.display === 'block') openTable(openSessionId, true); }
-  catch (er) { alert(say(ecode(er))); b.disabled = false; }
+  catch (er) { if (b.dataset.pay && (uncertain(er) || er.code === 'order_already_paid' || er.code === 'session_closed')) recoveryPrompt('orders', b.dataset.o); else alert(say(ecode(er))); b.disabled = false; }
 }
 
 const ALL_PAY = [['cash', 'كاش'], ['card', 'كارت'], ['wallet', 'محفظة / إنستاباي']];
@@ -208,7 +244,7 @@ function renderCounter() {
   const due = total + service + Math.round((total + service) * R.tax_bps / 10000); // نفس حسبة الفاتورة
   $('#counter').innerHTML = `${cart.map((l, i) => `<div class="row"><span>${n2(l.qty)}× ${esc(l.name)} <small class="opts">${esc(l.extra)}</small></span><span>${egp(l.unit * l.qty)} <button data-rm="${i}" style="color:var(--bad)">شيل</button></span></div>`).join('')}
     ${cart.length ? `<div class="row"><b>المطلوب${due > total ? ' (شامل الخدمة والضريبة)' : ''}</b><b>${egp(due)}</b></div><div class="acts"><b style="width:100%">استلمت الدفع:</b>${payMethods().map(([m, l]) => `<button class="btn ok" data-co="${m}">${l}</button>`).join('')}</div><div class="sep"></div>` : ''}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${menu.map((i) => `<button class="btn sec" data-add="${i.id}" ${i.is_available ? '' : 'disabled'}>${esc(i.name)}<br><small>${egp(i.price_piasters)}</small></button>`).join('')}</div>`;
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${menu.map((i) => `<button class="btn sec" data-add="${esc(i.id)}" ${i.is_available ? '' : 'disabled'}>${esc(i.name)}<br><small>${egp(i.price_piasters)}</small></button>`).join('')}</div>`;
 }
 function addLine(it, ids) {
   const picked = it.option_groups.flatMap((g) => g.options).filter((o) => ids.includes(o.id));
@@ -223,7 +259,7 @@ $('#counter').onclick = async (e) => {
   if (b.dataset.add) {
     const it = menu.find((i) => i.id === b.dataset.add);
     if (!it.option_groups.length) return addLine(it, []);
-    open_(`<h2>${esc(it.name)}</h2>${it.option_groups.map((g) => `<p><b>${esc(g.name)}</b></p>${g.options.map((o) => `<label class="row"><span>${esc(o.name)}</span><input style="width:auto;margin:0" type="${g.max_select === 1 ? 'radio' : 'checkbox'}" name="g${g.id}" value="${o.id}"></label>`).join('')}`).join('')}<p class="err" id="oe"></p><button class="btn full" id="oa">ضيف</button>`);
+    open_(`<h2>${esc(it.name)}</h2>${it.option_groups.map((g) => `<p><b>${esc(g.name)}</b></p>${g.options.map((o) => `<label class="row"><span>${esc(o.name)}</span><input style="width:auto;margin:0" type="${g.max_select === 1 ? 'radio' : 'checkbox'}" name="g${esc(g.id)}" value="${esc(o.id)}"></label>`).join('')}`).join('')}<p class="err" id="oe"></p><button class="btn full" id="oa">ضيف</button>`);
     $('#sheetBody').onclick = null;
     $('#oa').onclick = () => {
       const ids = [...document.querySelectorAll('#sheetBody input:checked')].map((x) => x.value);
@@ -234,11 +270,13 @@ $('#counter').onclick = async (e) => {
   }
   if (b.dataset.co) {
     b.disabled = true; key ||= rid();
+    let pendingOrder = null;
     try {
       const { order } = await api('/counter-orders', 'POST', { idempotency_key: key, items: cart.map(({ item_id, qty, option_ids }) => ({ item_id, qty, option_ids })) });
+      pendingOrder = order.id;
       const paid = await api(`/orders/${order.id}/pay`, 'POST', { payment_method: b.dataset.co });
-      cart = []; key = null; renderCounter(); await refresh(); printReceipt(paid);
-    } catch (er) { alert(say(ecode(er))); b.disabled = false; }
+      cart = []; key = null; renderCounter(); printReceipt(paid); await refresh();
+    } catch (er) { if (pendingOrder && (uncertain(er) || er.code === 'order_already_paid')) recoveryPrompt('orders', pendingOrder); else if (uncertain(er)) alert('نتيجة إنشاء الطلب غير مؤكدة. لا تعِد التحصيل؛ احتفظ بالشاشة وتحقق من الطلبات قبل المتابعة.'); else alert(say(ecode(er))); b.disabled = false; }
   }
 };
 
@@ -246,10 +284,21 @@ function open_(html) { $('#sheetBody').innerHTML = html; $('#sheet').style.displ
 function close_() { $('#sheet').style.display = 'none'; openSessionId = null; }
 $('#sheet').onclick = (e) => { if (e.target.id === 'sheet') close_(); };
 
-function openTable(sessionId, quiet) {
-  openSessionId = sessionId;
+async function openTable(sessionId, quiet) {
+  openSessionId = sessionId; const seq = ++tableLoadSeq;
   const t = floor.tables.find((x) => x.session_id === sessionId); if (!t) return close_();
-  const os = orders.filter((o) => o.session_id === sessionId && o.status !== 'cancelled');
+  if (!quiet) open_('<p>جارٍ تحميل حساب الترابيزة بالكامل...</p>');
+  let os;
+  try {
+    const result = await api(`/sessions/${sessionId}/orders`);
+    if (!Array.isArray(result.orders)) throw new Error('incomplete_orders');
+    os = result.orders;
+  } catch (e) {
+    if (openSessionId !== sessionId || seq !== tableLoadSeq) return;
+    open_('<p class="err">تعذّر تحميل الحساب كاملًا. لن يتم قفل الحساب. اقفل النافذة وحاول تاني.</p><button class="btn sec full" id="x">إغلاق</button>');
+    $('#x').onclick = close_; return;
+  }
+  if (openSessionId !== sessionId || seq !== tableLoadSeq) return;
   const calls = floor.calls.filter((c) => c.table_label === t.label);
   const custs = [...new Map(os.filter((o) => o.customer_id).map((o) => [o.customer_id, o.customer_name])).entries()];
   const draft = quiet ? { m: $('#pm')?.value, d: $('#dc')?.value, c: $('#cu')?.value } : {};
@@ -257,9 +306,9 @@ function openTable(sessionId, quiet) {
     <div class="big">${esc(t.join_code)}</div>
     ${t.code_locked ? '<div class="warn">محاولات كتير غلط على الكود، فاتلغى. اطلع كود جديد وادّيه للزبون.</div>' : '<p style="text-align:center;color:var(--muted)">الكود ده بيدخّل الزبون على الترابيزة</p>'}
     <div class="acts" style="justify-content:center"><button class="btn sec" id="nc">كود جديد</button><button class="btn sec" id="ps">اطبع ورقة الكود</button></div>
-    ${calls.map((c) => `<div class="warn">${c.kind === 'call_waiter' ? 'الزبون بينادي الجرسون' : 'الزبون عايز الحساب'} <button class="btn sec" data-c="${c.id}" style="padding:4px 10px">تمام</button></div>`).join('')}
+    ${calls.map((c) => `<div class="warn">${c.kind === 'call_waiter' ? 'الزبون بينادي الجرسون' : 'الزبون عايز الحساب'} <button class="btn sec" data-c="${esc(c.id)}" style="padding:4px 10px">تمام</button></div>`).join('')}
     <div class="sep"></div>${os.length ? os.map(orderCard).join('') : '<p style="color:var(--muted)">مفيش طلبات لسه.</p>'}
-    <div class="sep"></div><div class="row"><b>الحساب لحد دلوقتي</b><b>${egp(os.reduce((s, o) => s + (o.paid ? 0 : o.subtotal_piasters), 0))}</b></div>
+    <div class="sep"></div><div class="row"><b>المجموع قبل الخدمة والضريبة والخصم</b><b>${egp(os.reduce((s, o) => s + (o.paid ? 0 : o.subtotal_piasters), 0))}</b></div>
     <select id="pm">${payMethods().map(([m,l]) => `<option value="${m}">${l}</option>`).join('')}</select>
     <input id="dc" inputmode="decimal" placeholder="خصم بالجنيه (اختياري)">
     ${custs.length > 1 ? `<select id="cu">${custs.map(([id, nm]) => `<option value="${id}">الزيارة تتحسب لـ ${esc(nm)}</option>`).join('')}</select>` : ''}
@@ -275,8 +324,8 @@ function openTable(sessionId, quiet) {
     if (Number.isNaN(d) || d < 0) { $('#be').textContent = 'الخصم غلط.'; return; }
     $('#cl').disabled = true;
     try { const r = await api(`/sessions/${sessionId}/close`, 'POST', { payment_method: $('#pm').value, discount_piasters: d, ...($('#cu') ? { customer_id: $('#cu').value } : {}) });
-      close_(); await refresh(); if (r.receipt) printReceipt(r); }
-    catch (er) { $('#be').textContent = say(ecode(er)); $('#cl').disabled = false; }
+      close_(); if (r.receipt) printReceipt(r); await refresh(); }
+    catch (er) { if (uncertain(er) || er.code === 'session_already_closed') recoveryPrompt('sessions', sessionId); else { $('#be').textContent = say(ecode(er)); $('#cl').disabled = false; } }
   };
 }
 
@@ -292,6 +341,6 @@ function printReceipt({ receipt: r, loyalty }) {
 }
 boot();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a69ffbad5ac1134e',t:'MTc5NzI4MDQwMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a69ffbad5ac1134e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+
+</body>
 </html>

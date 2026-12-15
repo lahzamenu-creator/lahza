@@ -69,6 +69,16 @@ h1,section h2,#hi h2,#sheet h2{font-family:"El Messiri","Readex Pro",sans-serif}
 .item img{border-radius:42px 42px 12px 12px}
 #hi{margin:16px;padding:16px;background:var(--card);border-radius:18px;border:1px solid var(--line)}
 [hidden]{display:none!important}body{max-width:640px;margin-inline:auto}
+
+/* Social links use restaurant colours, remain usable without external icons. */
+#foot .social-list{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px auto}
+#foot .social-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:0;padding:9px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:.84rem;font-weight:500;text-decoration:none;transition:transform .15s,border-color .15s}
+#foot .social-link:hover{border-color:var(--brand);transform:translateY(-2px)}
+#foot .social-link svg{width:19px;height:19px;flex:none;color:var(--brand)}
+@media(prefers-reduced-motion:reduce){#foot .social-link{transition:none}}
+
+
+#langButton{position:absolute;inset-inline-end:16px;top:calc(12px + env(safe-area-inset-top));z-index:6;background:#ffffff24;color:white;border:1px solid #ffffff70;border-radius:999px;padding:5px 14px;font-size:.85rem}header{position:relative}
 </style>
 </head>
 <body>
@@ -88,17 +98,34 @@ const token = location.pathname.split('/').filter(Boolean).pop();
 const API = `/api/t/${token}`;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const egp = (p) => `${(p / 100).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
+// Old records may predate server-side URL validation. Do not render executable
+// schemes or protocol-relative URLs, even when the attribute itself is escaped.
+function safeHttps(v) {
+  if(typeof v !== 'string' || v !== v.trim() || /[\u0000-\u0020\u007f\\]/.test(v) || !v.startsWith('https://')) return false;
+  try { const u=new URL(v); return u.protocol==='https:' && !!u.hostname && !u.username && !u.password; } catch { return false; }
+}
+function safeImage(v) { return typeof v==='string' && (/^\/uploads\/[A-Za-z0-9._\/-]+$/.test(v) || safeHttps(v)); }
+
+
+let language = 'ar'; try { if (localStorage.getItem('lahza_menu_language') === 'en') language = 'en'; } catch {}
+const tr = (ar,en) => language === 'en' ? en : ar;
+const locale = () => language === 'en' ? 'en' : 'ar-EG';
+const itemName = (item) => language === 'en' && item?.name_en?.trim() ? item.name_en : (item?.name || '');
+const egp = (p) => `${(p / 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} ${tr('ج.م','EGP')}`;
+function setLanguage(value) { language = value; try { localStorage.setItem('lahza_menu_language', value); } catch {} document.documentElement.lang = value; document.documentElement.dir = value === 'ar' ? 'rtl' : 'ltr'; }
+setLanguage(language);
 const STATUS = { submitted: 'اتبعت للكاشير', accepted: 'اتأكد', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'اتلغى' };
+const STATUS_EN = {submitted:'Sent to cashier',accepted:'Confirmed',preparing:'Preparing',ready:'Ready',served:'Served',cancelled:'Cancelled'};
 const ERR = {
   wrong_code: 'الكود غلط. اتأكد منه مع الكاشير.', too_many_attempts: 'محاولات كتير. استنى ٥ دقايق.',
   table_closed: 'الترابيزة اتقفلت. كلّم الكاشير.', join_required: 'دخّل كود الترابيزة الأول.',
   item_unavailable: 'صنف في طلبك خلص. شيله وجرّب تاني.', option_unavailable: 'إضافة في طلبك خلصت.',
   restaurant_unavailable: 'المنيو مش متاح دلوقتي.', table_not_found: 'الكود ده مش شغال. اسأل الكاشير.',
 };
-const say = (e) => ERR[e] || 'حصلت مشكلة في الاتصال. جرّب تاني.';
+const ERR_EN = { wrong_code:'Incorrect code. Please ask the cashier.', too_many_attempts:'Too many attempts. Wait five minutes.', table_closed:'This table is closed. Please contact the cashier.', join_required:'Enter your table code first.', item_unavailable:'An item is unavailable. Remove it and try again.', option_unavailable:'An option is unavailable.', restaurant_unavailable:'The menu is unavailable right now.', table_not_found:'This code is unavailable. Please ask the cashier.' };
+const say = (e) => (language === 'en' ? ERR_EN[e] : ERR[e]) || tr('حصلت مشكلة في الاتصال. جرّب تاني.','Connection problem. Please try again.');
 
-let D, cart = [], idem = null, pollT = null;
+let D, cart = [], idem = null, pollT = null, menuObserver = null, latestOrders = null;
 const store = { get: (k) => { try { return JSON.parse(sessionStorage.getItem(token + k)); } catch { return null; } },
   set: (k, v) => { try { sessionStorage.setItem(token + k, JSON.stringify(v)); } catch {} } };
 
@@ -115,9 +142,12 @@ async function load() {
   document.title = R.name;
   document.documentElement.style.setProperty('--brand', R.color_primary);
   document.documentElement.style.setProperty('--accent', R.color_accent);
-  $('#top').innerHTML = `${R.logo_path ? `<img src="${esc(R.logo_path)}" alt="">` : ''}<h1>${esc(R.name)}</h1><p>ترابيزة ${esc(D.table.label)}</p>`;
+  renderHeader();
   cart = store.get('cart') || []; idem = store.get('idem');
   renderGate(); renderMenu(); renderBar(); renderFoot();
+  $('#mine h2').textContent = tr('طلباتك','Your orders');
+  document.querySelector('[data-call="call_waiter"]').textContent = tr('نادي الجرسون','Call waiter');
+  document.querySelector('[data-call="request_bill"]').textContent = tr('اطلب الحساب','Request bill');
   renderHi(); welcome();
   // تنبيه غير معطّل للمنيو؛ فشله لا يمنع العميل من التصفح.
   if (!D.table.open && D.restaurant.table_ordering) {
@@ -125,6 +155,23 @@ async function load() {
     waitForTable(Date.now() + 15 * 60 * 1000);
   }
   if (D.table.joined) poll();
+}
+
+
+function renderHeader() {
+  const R = D.restaurant;
+  $('#top').innerHTML = `<button id="langButton" type="button" aria-label="${tr('Switch to English','التبديل إلى العربية')}">${tr('English','العربية')}</button>${safeImage(R.logo_path) ? `<img src="${esc(R.logo_path)}" alt="">` : ''}<h1>${esc(R.name)}</h1><p>${tr('ترابيزة','Table')} ${esc(D.table.label)}</p>`;
+  $('#langButton').onclick = changeLanguage;
+}
+function changeLanguage() {
+  const priorCode = $('#code')?.value || '';
+  setLanguage(language === 'ar' ? 'en' : 'ar');
+  renderHeader(); renderGate(); if ($('#code')) $('#code').value = priorCode; renderMenu(); renderBar(); renderFoot(); renderHi();
+  $('#mine h2').textContent = tr('طلباتك','Your orders');
+  const waiter = document.querySelector('[data-call="call_waiter"]'), bill = document.querySelector('[data-call="request_bill"]');
+  waiter.textContent = waiter.disabled ? tr('الجرسون جاي','Waiter requested') : tr('نادي الجرسون','Call waiter');
+  bill.textContent = bill.disabled ? tr('الحساب جاي','Bill requested') : tr('اطلب الحساب','Request bill');
+  if (latestOrders) renderOrders(latestOrders);
 }
 
 // بعد فتح الكاشير للترابيزة يظهر حقل الكود من غير ما العميل يحدّث الصفحة.
@@ -153,16 +200,16 @@ function lastLines() {
       picked.push(...on);
     }
     if (picked.length !== l.options.length) return [];
-    return [{ item_id: it.id, qty: l.qty, option_ids: picked.map((o) => o.id), name: it.name, extra: picked.map((o) => o.name).join('، '), unit: it.price_piasters + picked.reduce((s, o) => s + o.price_delta_piasters, 0) }];
+    return [{ item_id: it.id, qty: l.qty, option_ids: picked.map((o) => o.id), name: itemName(it), extra: picked.map((o) => o.name).join('، '), unit: it.price_piasters + picked.reduce((s, o) => s + o.price_delta_piasters, 0) }];
   });
 }
 
 function renderHi() {
   const h = $('#hi'), name = local.get('nick'), lines = lastLines(), L = D.loyalty;
   h.hidden = !name && !lines.length && !L;
-  h.innerHTML = `<h2>${lines.length ? 'نورتنا تاني' : 'أهلاً'}${name ? ` يا ${esc(name)}` : ''}</h2>
-    ${L ? `<p>${L.reward ? 'ليك هدية مستنياك' : `زياراتك: ${L.visits.toLocaleString('ar-EG')} من ${D.restaurant.loyalty_visits.toLocaleString('ar-EG')}`}</p>` : ''}
-    ${lines.length ? `<p style="color:var(--muted)">آخر مرة: ${lines.map((l) => esc(l.name)).join('، ')}</p>${D.restaurant.table_ordering ? '<button class="btn full" id="again">اطلب تاني</button>' : ''}` : ''}`;
+  h.innerHTML = `<h2>${lines.length ? tr('نورتنا تاني','Welcome back') : tr('أهلاً','Welcome')}${name ? ` ${esc(name)}` : ''}</h2>
+    ${L ? `<p>${L.reward ? tr('ليك هدية مستنياك','You have a reward waiting') : `${tr('زياراتك','Visits')}: ${L.visits.toLocaleString(locale())} / ${D.restaurant.loyalty_visits.toLocaleString(locale())}`}</p>` : ''}
+    ${lines.length ? `<p style="color:var(--muted)">${tr('آخر مرة','Last time')}: ${lines.map((l) => esc(l.name)).join('، ')}</p>${D.restaurant.table_ordering ? `<button class="btn full" id="again">${tr('اطلب تاني','Order again')}</button>` : ''}` : ''}`;
   if ($('#again')) $('#again').onclick = () => { cart.push(...lines); idem = null; save(); renderBar(); openCart(); };
 }
 
@@ -170,11 +217,12 @@ function welcome() {
   const gift = () => {
     if (!D.loyalty?.reward || store.get('gift')) return;
     store.set('gift', 1);
-    show('<h2>مبروك، ليك هدية</h2><p>ورّي الشاشة دي للكاشير وانت بتطلب.</p><button class="btn full" id="ok">تمام</button>');
+    show(`<h2>${tr('مبروك، ليك هدية','You have a reward')}</h2><p>${tr('ورّي الشاشة دي للكاشير وانت بتطلب.','Show this screen to the cashier when ordering.')}</p><button class="btn full" id="ok">${tr('تمام','OK')}</button>`);
     $('#ok').onclick = hide;
   };
   if (local.get('nick') !== null || D.last_order.length) return gift();
-  show(`<h2>أهلاً بيك في ${esc(D.restaurant.name)}</h2><p>نناديك بإيه؟</p><input class="field" id="wn" maxlength="40" autocomplete="given-name"><button class="btn full" id="go">شوف المنيو</button>`);
+  show(`<button class="btn ghost" id="welcomeLang" type="button">${tr("English","العربية")}</button><h2>${tr("أهلاً بيك في","Welcome to")} ${esc(D.restaurant.name)}</h2><p>${tr("نناديك بإيه؟","What should we call you?")}</p><input class="field" id="wn" maxlength="40" autocomplete="given-name"><button class="btn full" id="go">${tr("شوف المنيو","View menu")}</button>`);
+  $('#welcomeLang').onclick = () => { const typedName = $('#wn').value; changeLanguage(); welcome(); if ($('#wn')) $('#wn').value = typedName; };
   $('#go').onclick = () => { local.set('nick', $('#wn').value.trim()); hide(); renderHi(); gift(); };
 }
 
@@ -184,9 +232,9 @@ function renderGate() {
   if (T.joined || !D.restaurant.table_ordering) { g.hidden = true; return; }
   g.hidden = false;
   g.innerHTML = !T.open
-    ? '<h2>الترابيزة لسه مش مفتوحة</h2><p>تقدر تتفرج على المنيو. عشان تطلب، اطلب من الكاشير يفتح الترابيزة ويديك الكود.</p>'
-    : `<h2>دخّل كود الترابيزة</h2><p>الكود ٤ أرقام، هتلاقيه مع الكاشير.</p>
-       <div class="code"><input id="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" aria-label="كود الترابيزة"><button class="btn" id="joinB">دخول</button></div><p class="err" id="joinE"></p>`;
+    ? `<h2>${tr('الترابيزة لسه مش مفتوحة','This table is not open yet')}</h2><p>${tr('تقدر تتفرج على المنيو. عشان تطلب، اطلب من الكاشير يفتح الترابيزة ويديك الكود.','You can browse the menu. Ask the cashier to open your table and give you the code before ordering.')}</p>`
+    : `<h2>${tr("دخّل كود الترابيزة","Enter your table code")}</h2><p>${tr("الكود ٤ أرقام، هتلاقيه مع الكاشير.","Ask the cashier for the four-digit code.")}</p>
+       <div class="code"><input id="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" aria-label="${tr('كود الترابيزة','Table code')}"><button class="btn" id="joinB">${tr("دخول","Join")}</button></div><p class="err" id="joinE"></p>`;
   const b = $('#joinB'); if (!b) return;
   const input = $('#code');
   const join = async () => {
@@ -201,14 +249,15 @@ function renderGate() {
 }
 
 function renderMenu() {
-  $('#tabs').innerHTML = D.menu.map((k, i) => `<button data-k="${k.id}" class="${i ? '' : 'on'}">${esc(k.name)}</button>`).join('');
-  $('#menu').innerHTML = D.menu.map((k) => `<section id="k${k.id}"><h2>${esc(k.name)}</h2>${k.items.map((it) => `
-    <button class="item ${it.is_available ? '' : 'out'}" data-i="${it.id}" ${it.is_available ? '' : 'disabled'}>
-      ${it.image_path ? `<img src="${esc(it.image_path)}" alt="" loading="lazy">` : `<span class="ph" style="flex:none" aria-hidden="true">${esc(it.name[0])}</span>`}
-      <span><b>${esc(it.name)}</b>${it.description ? `<small>${esc(it.description)}</small>` : ''}
-      <span class="price">${egp(it.price_piasters)}</span>${it.is_available ? '' : '<span class="tag">خلص النهارده</span>'}</span>
+  $('#tabs').innerHTML = D.menu.map((k, i) => `<button data-k="${esc(k.id)}" class="${i ? '' : 'on'}">${esc(k.name)}</button>`).join('');
+  $('#menu').innerHTML = D.menu.map((k) => `<section id="k${esc(k.id)}"><h2>${esc(k.name)}</h2>${k.items.map((it) => `
+    <button class="item ${it.is_available ? '' : 'out'}" data-i="${esc(it.id)}" ${it.is_available ? '' : 'disabled'}>
+      ${safeImage(it.image_path) ? `<img src="${esc(it.image_path)}" alt="" loading="lazy">` : `<span class="ph" style="flex:none" aria-hidden="true">${esc(itemName(it)[0] || '?')}</span>`}
+      <span><b>${esc(itemName(it))}</b>${it.description ? `<small>${esc(it.description)}</small>` : ''}
+      <span class="price">${egp(it.price_piasters)}</span>${it.is_available ? '' : `<span class="tag">${tr('خلص النهارده','Sold out')}</span>`}</span>
     </button>`).join('')}</section>`).join('');
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) {
+  if (menuObserver) menuObserver.disconnect();
+  const io = menuObserver = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) {
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', 'k' + b.dataset.k === e.target.id)); } }), { rootMargin: '-80px 0px -70% 0px' });
   document.querySelectorAll('#menu section').forEach((x) => io.observe(x));
   $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
@@ -222,17 +271,17 @@ const findItem = (id) => D.menu.flatMap((k) => k.items).find((i) => i.id === id)
 function openItem(id) {
   const it = findItem(id); let qty = 1;
   const canOrder = D.table.joined;
-  show(`<h3>${esc(it.name)}</h3>${it.description ? `<p style="color:var(--muted)">${esc(it.description)}</p>` : ''}
-    ${it.option_groups.map((g) => `<fieldset data-g="${g.id}" data-min="${g.min_select}" data-max="${g.max_select}">
-      <legend>${esc(g.name)} <small>${g.min_select ? 'مطلوب' : 'اختياري'}${g.max_select > 1 ? ` · لحد ${g.max_select}` : ''}</small></legend>
-      ${g.options.map((o) => `<label class="opt"><input type="${g.max_select === 1 ? 'radio' : 'checkbox'}" name="g${g.id}" value="${o.id}" ${o.is_available ? '' : 'disabled'}>
-        <span>${esc(o.name)}${o.is_available ? '' : ' (خلص)'}</span>${o.price_delta_piasters ? `<small>+${egp(o.price_delta_piasters)}</small>` : ''}</label>`).join('')}
+  show(`<h3>${esc(itemName(it))}</h3>${it.description ? `<p style="color:var(--muted)">${esc(it.description)}</p>` : ''}
+    ${it.option_groups.map((g) => `<fieldset data-g="${esc(g.id)}" data-min="${esc(g.min_select)}" data-max="${esc(g.max_select)}">
+      <legend>${esc(g.name)} <small>${g.min_select ? tr('مطلوب','Required') : tr('اختياري','Optional')}${g.max_select > 1 ? ` · ${tr("لحد","up to")} ${esc(g.max_select)}` : ''}</small></legend>
+      ${g.options.map((o) => `<label class="opt"><input type="${g.max_select === 1 ? 'radio' : 'checkbox'}" name="g${esc(g.id)}" value="${esc(o.id)}" ${o.is_available ? '' : 'disabled'}>
+        <span>${esc(o.name)}${o.is_available ? '' : tr(' (خلص)',' (Sold out)')}</span>${o.price_delta_piasters ? `<small>+${egp(o.price_delta_piasters)}</small>` : ''}</label>`).join('')}
     </fieldset>`).join('')}
-    ${canOrder ? `<div class="qty"><button id="mn" aria-label="أقل">−</button><b id="q">١</b><button id="pl" aria-label="أكتر">+</button></div>
-    <p class="err" id="optE"></p><button class="btn full" id="add">ضيف للطلب</button>`
-    : '<p class="err">عشان تطلب، دخّل كود الترابيزة الأول.</p>'}`);
+    ${canOrder ? `<div class="qty"><button id="mn" aria-label="${tr('أقل','Decrease')}">−</button><b id="q">${(1).toLocaleString(locale())}</b><button id="pl" aria-label="${tr('أكتر','Increase')}">+</button></div>
+    <p class="err" id="optE"></p><button class="btn full" id="add">${tr("ضيف للطلب","Add to order")}</button>`
+    : `<p class="err">${tr('عشان تطلب، دخّل كود الترابيزة الأول.','Enter the table code before ordering.')}</p>`}`);
   if (!canOrder) return;
-  const setQ = (n) => { qty = Math.min(20, Math.max(1, n)); $('#q').textContent = qty.toLocaleString('ar-EG'); };
+  const setQ = (n) => { qty = Math.min(20, Math.max(1, n)); $('#q').textContent = qty.toLocaleString(locale()); };
   $('#mn').onclick = () => setQ(qty - 1); $('#pl').onclick = () => setQ(qty + 1);
   $('#add').onclick = () => {
     const opts = []; let bad = null;
@@ -241,10 +290,10 @@ function openItem(id) {
       if (on.length < +f.dataset.min || on.length > +f.dataset.max) bad = f.querySelector('legend').firstChild.textContent.trim();
       opts.push(...on);
     });
-    if (bad) { $('#optE').textContent = `اختار من "${bad}"`; return; }
+    if (bad) { $('#optE').textContent = `${tr("اختار من","Choose from")} "${bad}"`; return; }
     const unit = it.price_piasters + it.option_groups.flatMap((g) => g.options).filter((o) => opts.includes(o.id)).reduce((s, o) => s + o.price_delta_piasters, 0);
     const names = it.option_groups.flatMap((g) => g.options).filter((o) => opts.includes(o.id)).map((o) => o.name);
-    cart.push({ item_id: it.id, qty, option_ids: opts, name: it.name, extra: names.join('، '), unit });
+    cart.push({ item_id: it.id, qty, option_ids: opts, name: itemName(it), extra: names.join('، '), unit });
     idem = null; save(); hide(); renderBar(); suggest(it.id);
   };
 }
@@ -253,7 +302,7 @@ function openItem(id) {
 function suggest(justAdded) {
   const list = D.menu.flatMap((k) => k.items).filter((i) => i.is_featured && i.is_available && i.id !== justAdded && !cart.some((l) => l.item_id === i.id)).slice(0, 3);
   if (!list.length) return;
-  show(`<h2>تكمّل طلبك بإيه؟</h2>${list.map((i) => `<button class="item" data-sg="${i.id}"><span><b>${esc(i.name)}</b><span class="price">${egp(i.price_piasters)}</span></span></button>`).join('')}<button class="btn ghost full" id="no">لا، كده تمام</button>`);
+  show(`<h2>${tr("تكمّل طلبك بإيه؟","Add something else?")}</h2>${list.map((i) => `<button class="item" data-sg="${esc(i.id)}"><span><b>${esc(itemName(i))}</b><span class="price">${egp(i.price_piasters)}</span></span></button>`).join('')}<button class="btn ghost full" id="no">${tr("لا، كده تمام","No thanks")}</button>`);
   $('#no').onclick = hide;
   document.querySelectorAll('[data-sg]').forEach((b) => b.onclick = () => openItem(b.dataset.sg));
 }
@@ -264,27 +313,33 @@ const total = () => cart.reduce((s, l) => s + l.unit * l.qty, 0);
 function renderBar() {
   const b = $('#bar'); const n = cart.reduce((s, l) => s + l.qty, 0);
   b.style.display = n ? 'flex' : 'none';
-  $('#barN').textContent = `شوف طلبك (${n.toLocaleString('ar-EG')})`; $('#barT').textContent = egp(total());
+  $('#barN').textContent = `${tr("شوف طلبك","View order")} (${n.toLocaleString(locale())})`; $('#barT').textContent = egp(total());
   b.onclick = openCart;
 }
 
 function openCart() {
-  show(`<h3>طلبك</h3>${cart.map((l, i) => `<div class="row"><span>${l.qty.toLocaleString('ar-EG')}× ${esc(l.name)}${l.extra ? `<br><small style="color:var(--muted)">${esc(l.extra)}</small>` : ''}</span>
-    <span>${egp(l.unit * l.qty)}<br><button data-rm="${i}" style="color:#B91C1C;font-size:.85rem">شيل</button></span></div>`).join('')}
-    <div class="row"><b>الإجمالي</b><b>${egp(total())}</b></div>
-    <p style="color:var(--muted);font-size:.92rem;margin-top:10px">معاك حد لسه ماطلبش؟ ضيف طلبه هنا، أو يطلب من موبايله بنفس كود الترابيزة.</p>
-    <textarea id="note" rows="2" maxlength="300" placeholder="ملاحظة للمطبخ (اختياري)"></textarea>
-    <p class="err" id="sendE"></p><button class="btn full" id="send">ابعت الطلب</button>`);
+  show(`<h3>${tr("طلبك","Your order")}</h3>${cart.map((l, i) => `<div class="row"><span>${l.qty.toLocaleString(locale())}× ${esc(itemName(findItem(l.item_id) || l))}${l.extra ? `<br><small style="color:var(--muted)">${esc(l.extra)}</small>` : ''}</span>
+    <span>${egp(l.unit * l.qty)}<br><button data-rm="${i}" style="color:#B91C1C;font-size:.85rem">${tr("شيل","Remove")}</button></span></div>`).join('')}
+    <div class="row"><b>${tr("الإجمالي","Total")}</b><b>${egp(total())}</b></div>
+    <p style="color:var(--muted);font-size:.92rem;margin-top:10px">${tr("معاك حد لسه ماطلبش؟ ضيف طلبه هنا، أو يطلب من موبايله بنفس كود الترابيزة.","Add another person’s order here, or they can order from their phone using the same table code.")}</p>
+    <textarea id="note" rows="2" maxlength="300" placeholder="${tr('ملاحظة للمطبخ (اختياري)','Kitchen note (optional)')}"></textarea>
+    <p class="err" id="sendE"></p><button class="btn full" id="send">${tr("ابعت الطلب","Send order")}</button>`);
   $('#sheetBody').onclick = (e) => { const r = e.target.dataset.rm; if (r === undefined) return;
     cart.splice(+r, 1); idem = null; save(); renderBar(); cart.length ? openCart() : hide(); };
   $('#send').onclick = async () => {
-    const b = $('#send'); b.disabled = true; b.textContent = 'بيتبعت…';
+    const b = $('#send'); b.disabled = true; b.textContent = tr('بيتبعت…','Sending…');
     idem ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''); save(); // نفس المفتاح لو اتبعت تاني بعد فشل النت
     try {
       await api('/orders', { idempotency_key: idem, note: $('#note').value, items: cart.map(({ item_id, qty, option_ids }) => ({ item_id, qty, option_ids })) });
       cart = []; idem = null; save(); hide(); renderBar(); poll(true); loyaltyPrompt();
-    } catch (e) { $('#sendE').textContent = say(e); b.disabled = false; b.textContent = 'ابعت الطلب'; }
+    } catch (e) { $('#sendE').textContent = say(e); b.disabled = false; b.textContent = tr('ابعت الطلب','Send order'); }
   };
+}
+
+function renderOrders(orders) {
+  $('#mine').style.display = orders.length ? 'block' : 'none';
+      $('#orders').innerHTML = orders.slice().reverse().map((o) => `<div class="order"><span class="st">${D.restaurant.pay_first && o.status === 'submitted' && !o.paid ? `${tr("ادفع","Pay")} ${egp(o.due_piasters)} ${tr("للكاشير عشان يتحضّر","to the cashier before preparation")}` : (language === "en" ? STATUS_EN[o.status] : STATUS[o.status])}</span>
+        ${o.items.map((i) => `<div>${i.qty.toLocaleString(locale())}× ${esc(i.name)}</div>`).join('')}</div>`).join('');
 }
 
 async function poll(now) {
@@ -292,9 +347,7 @@ async function poll(now) {
   if (!document.hidden || now) {
     try {
       const { orders } = await api('/session');
-      $('#mine').style.display = orders.length ? 'block' : 'none';
-      $('#orders').innerHTML = orders.slice().reverse().map((o) => `<div class="order"><span class="st">${D.restaurant.pay_first && o.status === 'submitted' && !o.paid ? `ادفع ${egp(o.due_piasters)} للكاشير عشان يتحضّر` : STATUS[o.status]}</span>
-        ${o.items.map((i) => `<div>${i.qty.toLocaleString('ar-EG')}× ${esc(i.name)}</div>`).join('')}</div>`).join('');
+      latestOrders = orders; renderOrders(orders);
     } catch (e) { if (e === 'table_closed' || e === 'join_required') { D.table.joined = false; D.table.open = e !== 'table_closed'; renderGate(); return; } }
   }
   pollT = setTimeout(poll, 6000);
@@ -303,27 +356,42 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && D?
 
 document.querySelectorAll('[data-call]').forEach((b) => b.onclick = async () => {
   b.disabled = true;
-  try { await api('/calls', { kind: b.dataset.call }); b.textContent = b.dataset.call === 'call_waiter' ? 'الجرسون جاي' : 'الحساب جاي'; }
+  try { await api('/calls', { kind: b.dataset.call }); b.textContent = b.dataset.call === 'call_waiter' ? tr('الجرسون جاي','Waiter requested') : tr('الحساب جاي','Bill requested'); }
   catch (e) { alert(say(e)); b.disabled = false; }
 });
 
 function loyaltyPrompt() {
   const R = D.restaurant; if (!R.loyalty_enabled || D.customer.registered) return;
   const L = $('#loyal'); L.style.display = 'block';
-  L.innerHTML = `<b>هدية كل ${R.loyalty_visits.toLocaleString('ar-EG')} زيارات</b><p style="color:var(--muted);font-size:.92rem">سجّل رقمك، وبعد كل زيارة بتقرّب من هديتك.</p>
-    <input class="field" id="nick" maxlength="40" placeholder="نناديك بإيه؟" value="${esc(local.get('nick') || '')}"><input class="field" id="ph" inputmode="tel" maxlength="11" placeholder="رقم الموبايل" style="direction:ltr;text-align:right">
-    <label class="opt" style="border:0"><input type="checkbox" id="offers"><span>ابعتولي العروض</span></label>
-    <p class="err" id="lE"></p><button class="btn full" id="reg">سجّل</button>`;
+  L.innerHTML = `<b>${tr("هدية كل","A reward every")} ${R.loyalty_visits.toLocaleString(locale())} ${tr("زيارات","visits")}</b><p style="color:var(--muted);font-size:.92rem">${tr("سجّل رقمك، وبعد كل زيارة بتقرّب من هديتك.","Register your number to collect visits towards your reward.")}</p>
+    <input class="field" id="nick" maxlength="40" placeholder="${tr('نناديك بإيه؟','Your name')}" value="${esc(local.get('nick') || '')}"><input class="field" id="ph" inputmode="tel" maxlength="11" placeholder="${tr('رقم الموبايل','Mobile number')}" style="direction:ltr;text-align:right">
+    <label class="opt" style="border:0"><input type="checkbox" id="offers"><span>${tr("ابعتولي العروض","Send me offers")}</span></label>
+    <p class="err" id="lE"></p><button class="btn full" id="reg">${tr("سجّل","Register")}</button>`;
   $('#reg').onclick = async () => {
     try { await api('/customer', { nickname: $('#nick').value, phone: $('#ph').value.trim(), accepts_offers: $('#offers').checked });
-      D.customer.registered = true; L.innerHTML = `<b>اتسجلت. أهلاً ${esc($('#nick')?.value || '')}!</b>`; }
-    catch (e) { $('#lE').textContent = e === 'invalid_field' ? 'اتأكد من الاسم ورقم الموبايل (١١ رقم).' : say(e); }
+      D.customer.registered = true; L.innerHTML = `<b>${tr("اتسجلت. أهلاً","Registered. Welcome")} ${esc($('#nick')?.value || '')}!</b>`; }
+    catch (e) { $('#lE').textContent = e === 'invalid_field' ? tr('اتأكد من الاسم ورقم الموبايل (١١ رقم).','Check your name and 11-digit phone number.') : say(e); }
   };
 }
 
+// Fixed SVGs only; URLs are validated again before inserting into the page.
+const SOCIAL_ICONS = {
+  instagram_url:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',
+  facebook_url:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-1.56 19.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.23.19 2.23.19v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 12 2z"/></svg>',
+  tiktok_url:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.8 2c.2 2.1 1.4 3.4 3.4 3.5v3.1a7.5 7.5 0 0 1-3.4-1v6.6c0 4.1-2.4 6.3-5.9 6.3a5.2 5.2 0 1 1 1-10.3v3.2a2.1 2.1 0 1 0 1.7 2V2h3.2z"/></svg>',
+  maps_url:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>'
+};
+function safeSocialUrl(value) {
+  if (!safeHttps(value)) return null;
+  return new URL(value).href;
+}
 function renderFoot() {
-  const R = D.restaurant, L = [['instagram_url', 'إنستجرام'], ['facebook_url', 'فيسبوك'], ['tiktok_url', 'تيك توك'], ['maps_url', 'قيّمنا على جوجل']];
-  $('#foot').innerHTML = L.filter(([k]) => R[k]).map(([k, n]) => `<a href="${esc(R[k])}" target="_blank" rel="noopener">${n}</a>`).join('');
+  const R = D.restaurant, links = [['instagram_url', tr('إنستجرام','Instagram')], ['facebook_url', tr('فيسبوك','Facebook')], ['tiktok_url', tr('تيك توك','TikTok')], ['maps_url', tr('قيّمنا على جوجل','Rate us on Google')]];
+  const rendered = links.map(([key, label]) => {
+    const url = safeSocialUrl(R[key]);
+    return url ? `<a class="social-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${SOCIAL_ICONS[key]}<span>${label}</span></a>` : '';
+  }).join('');
+  $('#foot').innerHTML = rendered ? `<div class="social-list">${rendered}</div>` : '';
 }
 
 function show(html) { $('#sheetBody').onclick = null; $('#sheetBody').innerHTML = html; $('#sheet').style.display = 'block'; }

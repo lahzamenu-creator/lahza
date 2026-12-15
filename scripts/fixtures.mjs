@@ -1,15 +1,15 @@
 // بناء مطعم تجريبي كامل (منيو + موظفين). بيستخدمه سكريبت الـ seed والاختبارات.
 import { hashSecret } from '../lib/passwords.mjs';
-import { withPlatform, withTenant } from '../lib/db.mjs';
+import { withTenant } from '../lib/db.mjs';
 
 export async function createDemoTenant({
   slug, name, tables = 6, managerSecret, cashierPin, kitchenPin,
   colors = ['#4C1D95', '#EC4899'], tax_bps = 0, service_bps = 0, loyalty = true, pay_first = false,
+  createFixtureTenant,
 }) {
+  if(typeof createFixtureTenant!=='function')throw new Error('Explicit fixture-only provisioning adapter required');
   const managerHash = await hashSecret(managerSecret);
-  const id = (await withPlatform((c) => c.query(
-    'SELECT app.create_tenant($1,$2,$3,$4,$5,$6,$7,$8) AS id',
-    [slug, name, tables, 'manager', 'المدير', managerHash, colors[0], colors[1]]))).rows[0].id;
+  const id = (await createFixtureTenant([slug, name, tables, 'manager', 'المدير', managerHash, colors[0], colors[1]])).rows[0].id;
 
   const [cashierHash, kitchenHash] = await Promise.all([hashSecret(cashierPin), hashSecret(kitchenPin)]);
 

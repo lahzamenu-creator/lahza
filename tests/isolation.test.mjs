@@ -4,9 +4,10 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
-import { pgConfig, requireSafeEnv } from '../lib/pg-config.mjs';
+import { pgConfig } from '../lib/pg-config.mjs';
+import { requireDisposableDb } from '../lib/disposable-db.mjs';
 
-requireSafeEnv();
+requireDisposableDb(process.env,['ADMIN_DATABASE_URL','APP_DATABASE_URL','PLATFORM_DATABASE_URL']);
 
 const admin    = new pg.Pool({ ...pgConfig(process.env.ADMIN_DATABASE_URL, 'ADMIN_DATABASE_URL'), max: 2 });
 const app      = new pg.Pool({ ...pgConfig(process.env.APP_DATABASE_URL, 'APP_DATABASE_URL'), max: 6 });
@@ -41,7 +42,7 @@ async function noTenant(fn) {
 
 async function createTenant(tag, tables = 3) {
   const slug = `t-${run}-${tag}`;
-  const { rows } = await platform.query(
+  const { rows } = await admin.query(
     'SELECT app.create_tenant($1,$2,$3,$4,$5,$6) AS id',
     [slug, `Test ${tag}`, tables, 'manager', 'المدير', HASH]);
   created.push(rows[0].id);
@@ -84,15 +85,17 @@ test('create_tenant بيعمل المطعم كامل: إعدادات واشتر�
 });
 
 test('create_tenant بيرفض slug متكرر أو محجوز أو عدد ترابيزات غلط، ومابيسيبش بواقي', async () => {
-  await assert.rejects(platform.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6)', [`t-${run}-a`, 'x', 2, 'manager', 'x', HASH]), e => code(e) === '23505');
-  await assert.rejects(platform.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6)', ['admin', 'x', 2, 'manager', 'x', HASH]), e => code(e) === '23514');
-  await assert.rejects(platform.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6)', [`t-${run}-z`, 'x', 0, 'manager', 'x', HASH]), e => code(e) === '22023');
+  await assert.rejects(admin.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6)', [`t-${run}-a`, 'x', 2, 'manager', 'x', HASH]), e => code(e) === '23505');
+  await assert.rejects(admin.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6)', ['admin', 'x', 2, 'manager', 'x', HASH]), e => code(e) === '23514');
+  await assert.rejects(admin.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6)', [`t-${run}-z`, 'x', 0, 'manager', 'x', HASH]), e => code(e) === '22023');
   const n = await admin.query('SELECT count(*)::int AS n FROM app.tenants WHERE slug = $1', [`t-${run}-z`]);
   assert.equal(n.rows[0].n, 0);
 });
 
-test('رول التطبيق مايقدرش ينشئ مطعم', async () => {
-  await assert.rejects(noTenant(c => c.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6)', [`t-${run}-x`, 'x', 1, 'manager', 'x', HASH])), e => code(e) === '42501');
+test('رولا التطبيق والمنصة مايقدروش ينشئوا مطعم', async () => {
+  const sql='SELECT app.create_tenant($1,$2,$3,$4,$5,$6)',args=[`t-${run}-x`, 'x', 1, 'manager', 'x', HASH];
+  await assert.rejects(noTenant(c => c.query(sql,args)), e => code(e) === '42501');
+  await assert.rejects(platform.query(sql,args), e => code(e) === '42501');
 });
 
 // ───────────────────────── العزل
@@ -258,7 +261,7 @@ test('رول المنصة مايقدرش يقرا داتا المطاعم (ال�
 
 // ───────────────────────── حارس للمستقبل
 test('كل جدول في app متغطي: RLS + FORCE + policy، أو جدول منصة معروف', async () => {
-  const PLATFORM = new Set(['tenants', 'subscriptions', 'platform_admins', 'schema_migrations']);
+  const PLATFORM = new Set(['tenants', 'subscriptions', 'platform_admins', 'schema_migrations', 'owner_venues', 'owner_signup_progress', 'platform_subscription_audit', 'owner_recovery_limits', 'public_request_limits']);
   const { rows } = await admin.query(`
     SELECT c.relname AS name, c.relrowsecurity AS rls, c.relforcerowsecurity AS forced,
            EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attname='tenant_id' AND NOT a.attisdropped) AS has_tenant,
@@ -271,6 +274,15 @@ test('كل جدول في app متغطي: RLS + FORCE + policy، أو جدول م
     assert.ok(t.has_tenant, `${t.name}: جدول جديد من غير tenant_id ومش في قائمة المنصة`);
     assert.ok(t.forced, `${t.name}: FORCE RLS مش شغال`);
     assert.ok(t.policies >= 1, `${t.name}: مفيش policy`);
+  }
+});
+
+test('سجلات التسجيل والتدقيق غير متاحة مباشرة لأدوار التطبيق أو المنصة أو التسجيل', async () => {
+  for (const table of ['owner_venues','owner_signup_progress','platform_subscription_audit','owner_recovery_limits']) {
+    for (const role of ['lahza_app','lahza_platform','lahza_onboarding']) {
+      const r=await admin.query('SELECT has_table_privilege($1,$2,$3) AS allowed',[role,'app.'+table,'SELECT,INSERT,UPDATE,DELETE']);
+      assert.equal(r.rows[0].allowed,false,`${role} ${table}`);
+    }
   }
 });
 

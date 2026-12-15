@@ -3,13 +3,14 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
-import { pgConfig, requireSafeEnv } from '../lib/pg-config.mjs';
+import { pgConfig } from '../lib/pg-config.mjs';
+import { requireDisposableDb } from '../lib/disposable-db.mjs';
 import { handle } from '../lib/router.mjs';
 import { closeDb, withTenant } from '../lib/db.mjs';
 import { createDemoTenant } from '../scripts/fixtures.mjs';
 import { hashSecret } from '../lib/passwords.mjs';
 
-requireSafeEnv();
+requireDisposableDb(process.env,['ADMIN_DATABASE_URL','APP_DATABASE_URL','PLATFORM_DATABASE_URL']);
 process.env.SESSION_SECRET ||= randomBytes(32).toString('hex');
 
 const admin = new pg.Pool({ ...pgConfig(process.env.ADMIN_DATABASE_URL, 'ADMIN_DATABASE_URL'), max: 1 });
@@ -55,9 +56,11 @@ async function seatedCustomer(t, cashier, tableIdx = 0) {
 }
 
 before(async () => {
-  const base = { managerSecret: 'Manager-pass-1', cashierPin: '482913', kitchenPin: '736154' };
+  const base = { managerSecret: 'Manager-pass-1', cashierPin: '482913', kitchenPin: '736154', createFixtureTenant: params=>admin.query('SELECT app.create_tenant($1,$2,$3,$4,$5,$6,$7,$8) AS id',params) };
   A = { ...(await createDemoTenant({ ...base, slug: `t-${run}-a`, name: 'مطعم A', tables: 4 })), ...base };
   B = { ...(await createDemoTenant({ ...base, slug: `t-${run}-b`, name: 'مطعم B', tables: 5, tax_bps: 1400, service_bps: 1200 })), ...base };
+  // Explicitly enable the payment methods exercised below; production defaults remain unchanged.
+  for(const tenant of [A,B]) await withTenant(tenant.id,c=>c.query('UPDATE app.tenant_settings SET pay_card=true, pay_wallet=true'));
   // موظف لاختبار القفل بس، عشان القفل مايأثرش على باقي الاختبارات
   const hash = await hashSecret('593017');
   await withTenant(A.id, (c) => c.query(
@@ -442,9 +445,16 @@ test('الدفع قبل التحضير: مفيش قبول من غير دفع، �
   const cashier = await staffLogin(B, 'cashier', B.cashierPin);
   const { cust, token } = await seatedCustomer(B, cashier, 0);
   const o = (await cust.post(`/api/t/${token}/orders`, { idempotency_key: idem(), items: [{ item_id: B.menu.tea, qty: 1 }] })).body.order;
+  const kitchen = await staffLogin(B, 'kitchen', B.kitchenPin);
+  const beforeKitchen = await kitchen.get(`/api/s/${B.slug}/orders`);
+  assert.equal(beforeKitchen.status,200);
+  assert.equal(beforeKitchen.body.orders.some(x=>x.id===o.id),false, 'غير المدفوع لا يرجع للمطبخ من السيرفر');
+  assert.equal((await cashier.get(`/api/s/${B.slug}/orders`)).body.orders.some(x=>x.id===o.id),true, 'الكاشير يشوفه للتحصيل');
   assert.equal((await cashier.patch(`/api/s/${B.slug}/orders/${o.id}`, { status: 'accepted' })).body.error, 'payment_required');
   const paidRes = await cashier.post(`/api/s/${B.slug}/orders/${o.id}/pay`, { payment_method: 'cash' });
   assert.equal(paidRes.status, 200);
+  assert.equal((await kitchen.get(`/api/s/${B.slug}/orders`)).body.orders.some(x=>x.id===o.id&&x.status==='accepted'),true);
+  assert.equal((await kitchen.get(`/api/s/${B.slug}/orders?since=2000-01-01T00%3A00%3A00Z`)).body.orders.some(x=>x.id===o.id),true);
   assert.equal(o.due_piasters, paidRes.body.receipt.total_piasters, 'المطلوب على الشاشة = الفاتورة');
   const after = (await cust.get(`/api/t/${token}/session`)).body.orders.find((x) => x.id === o.id);
   assert.deepEqual([after.status, after.paid], ['accepted', true]);
@@ -454,18 +464,20 @@ test('الدفع قبل التحضير: مفيش قبول من غير دفع، �
   await withTenant(B.id, (c) => c.query('UPDATE app.tenant_settings SET pay_first = false'));
 });
 
-test('المنصة: من غير دخول مرفوض، والأدمن يعمل مطعم بكاشير شغال', async () => {
+test('المنصة: إلغاء إنشاء المطعم القديم حتى للأدمن', async () => {
   const b = browser();
   assert.equal((await b.get('/api/p/tenants')).status, 401);
+  assert.equal((await b.post('/api/p/tenants', {})).status, 410);
   await admin.query('INSERT INTO app.platform_admins (login, secret_hash) VALUES ($1,$2)', [`adm-${run}`, await hashSecret('Admin-pass-123456')]);
   try {
     assert.equal((await b.post('/api/p/login', { login: `adm-${run}`, secret: 'x' })).status, 401);
     assert.equal((await b.post('/api/p/login', { login: `adm-${run}`, secret: 'Admin-pass-123456' })).status, 200);
     const r = await b.post('/api/p/tenants', { slug: `t-${run}-new`, name: 'جديد', tables: 2 });
-    assert.equal(r.status, 201, JSON.stringify(r.body));
-    assert.equal(r.body.tables.length, 2);
-    await staffLogin({ slug: r.body.slug }, 'cashier', r.body.cashier_pin);
-    assert.equal((await b.post('/api/p/tenants', { slug: `t-${run}-new`, name: 'x', tables: 1 })).status, 409);
+    assert.equal(r.status, 410);
+    assert.equal(r.body.error, 'platform_creation_removed');
+    assert.equal((await admin.query('SELECT 1 FROM app.tenants WHERE slug=$1', [`t-${run}-new`])).rowCount, 0);
+    for(const key of ['manager_password','cashier_pin','kitchen_pin','tables']) assert.equal(key in r.body,false);
+    assert.equal((await b.get('/api/p/tenants')).status, 200);
   } finally {
     await admin.query('DELETE FROM app.platform_admins WHERE login = $1', [`adm-${run}`]);
   }
@@ -537,4 +549,161 @@ test('الاسم الإنجليزي الاختياري محفوظ ومعزول �
   assert.equal((await b.patch(`/api/s/${B.slug}/items/${id}`,{name_en:'Other'})).status,404);
   const menu=await browser().get(`/api/t/${A.tables[0].token}`);assert.equal(menu.status,200);assert.equal(menu.body.menu.flatMap(c=>c.items).find(i=>i.id===id).name_en,'Coffee');
   const empty=await a.patch(`/api/s/${A.slug}/items/${id}`,{name_en:''});assert.equal(empty.body.item.name_en,'');
+});
+
+test('إدارة الموظفين للمدير فقط مع عزل المطاعم وتغيير PIN', async () => {
+  const hash=await hashSecret('Staff-manage-123');
+  for(const tenant of [A,B]) await withTenant(tenant.id,c=>c.query("INSERT INTO app.staff_users (tenant_id,role,display_name,login,secret_hash) VALUES ($1,'manager','مدير','staff-management-test',$2)",[tenant.id,hash]));
+  const a=await staffLogin(A,'staff-management-test','Staff-manage-123'), b=await staffLogin(B,'staff-management-test','Staff-manage-123');
+  const cashier=await staffLogin(A,'cashier',A.cashierPin);
+  const path=`/api/s/${A.slug}/manager-staff`;
+  assert.equal((await browser().get(path)).status,401);
+  assert.equal((await cashier.get(path)).status,403);
+  const list=await a.get(path);assert.equal(list.status,200);
+  assert.ok(list.body.staff.every(x=>['cashier','kitchen'].includes(x.role) && !('secret_hash' in x)));
+  const target=list.body.staff.find(x=>x.login==='cashier');assert.ok(target);
+  assert.equal((await b.post(`/api/s/${B.slug}/manager-staff/${target.id}/pin`,{})).status,404);
+  const changed=await a.patch(`${path}/${target.id}`,{display_name:'كاشير جديد',login:'cashier-new'});assert.equal(changed.status,200);assert.equal(changed.body.staff.login,'cashier-new');
+  const reset=await a.post(`${path}/${target.id}/pin`,{});assert.equal(reset.status,200);assert.match(reset.body.temporary_pin,/^[0-9]{6}$/);assert.notEqual(reset.body.temporary_pin,A.cashierPin);
+  assert.equal((await cashier.get(`/api/s/${A.slug}/me`)).status,401);
+  const newLogin=browser(), logged=await newLogin.post(`/api/s/${A.slug}/login`,{login:'cashier-new',secret:reset.body.temporary_pin});assert.equal(logged.status,200);assert.equal(logged.body.must_change_secret,true);
+});
+
+test('محاولات دخول متزامنة للحساب نفسه لا تتجاوز قفل المحاولات', async () => {
+  const name='burst-login',pin='284739',hash=await hashSecret(pin);
+  await withTenant(A.id,c=>c.query("INSERT INTO app.staff_users (tenant_id,role,display_name,login,secret_hash) VALUES ($1,'cashier','اختبار',$2,$3)",[A.id,name,hash]));
+  const attempts=await Promise.all(Array.from({length:12},()=>browser().post(`/api/s/${A.slug}/login`,{login:name,secret:'999999'})));
+  assert(attempts.every(x=>[401,429].includes(x.status)));
+  assert(attempts.some(x=>x.status===429),'رفض محاولات متزامنة بدون انتظار جميعها');
+  for(let i=0;i<5;i++)await browser().post(`/api/s/${A.slug}/login`,{login:name,secret:'999999'});
+  assert.equal((await browser().post(`/api/s/${A.slug}/login`,{login:name,secret:pin})).status,429);
+});
+
+test('رفع الصور وربطها بمكانها فقط مع رفض روابط خارجية وكاشير', async()=>{
+  const {rm}=await import('node:fs/promises');
+  const h=await hashSecret('Assets-test-pass-42');
+  for(const t of [A,B])await withTenant(t.id,c=>c.query("INSERT INTO app.staff_users(tenant_id,role,display_name,login,secret_hash) VALUES($1,'manager','صور','assets-manager',$2)",[t.id,h]));
+  const awaitHash=await hashSecret('826315');
+  await withTenant(A.id,c=>c.query("INSERT INTO app.staff_users(tenant_id,role,display_name,login,secret_hash) VALUES($1,'cashier','صور','assets-cashier',$2)",[A.id,awaitHash]));
+  const a=await staffLogin(A,'assets-manager','Assets-test-pass-42'),b=await staffLogin(B,'assets-manager','Assets-test-pass-42'),cashier=await staffLogin(A,'assets-cashier','826315');
+  const image='iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAAFUlEQVR4nGNMqfrPQAgwEVQx7BUBAC25Ae3AICyWAAAAAElFTkSuQmCC';
+  const upload=(who,t,kind)=>who.post(`/api/s/${t.slug}/upload`,{kind,filename:'.png',content_type:'image/png',data_base64:image});
+  let logo,item;
+  try {
+    assert.equal((await upload(cashier,A,'logo')).status,403);
+    const l=await upload(a,A,'logo'),i=await upload(a,A,'item');assert.equal(l.status,201);assert.equal(i.status,201);logo=l.body.url;item=i.body.url;
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{logo_path:logo})).status,200);
+    assert.equal((await a.patch(`/api/s/${A.slug}/items/${A.menu.tea}`,{image_path:item})).status,200);
+    const menu=await browser().get(`/api/t/${A.tables[0].token}`);assert.equal(menu.body.restaurant.logo_path,logo);assert.equal(menu.body.menu.flatMap(x=>x.items).find(x=>x.id===A.menu.tea).image_path,item);
+    assert.equal((await b.patch(`/api/s/${B.slug}/settings`,{logo_path:logo})).status,422);
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{logo_path:'https://evil.test/pixel'})).status,422);
+    assert.equal((await a.patch(`/api/s/${A.slug}/items/${A.menu.tea}`,{image_path:logo})).status,422);
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{instagram_url:'https://instagram.com/lahza'})).status,200);
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{instagram_url:'https://user:secret@evil.test'})).status,422);
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{logo_path:null})).status,200);
+    assert.equal((await a.patch(`/api/s/${A.slug}/items/${A.menu.tea}`,{image_path:null})).status,200);
+  }finally {for(const url of [logo,item])if(url?.startsWith(`/uploads/${A.id}/`))await rm('public'+url,{force:true})}
+});
+
+test('محاولات تغيير الرقم السري محكومة ومتزامنة والجلسات القديمة تتوقف',async()=>{
+ const name='change-guard',old='829471',next='493827';const hash=await hashSecret(old);
+ await withTenant(A.id,c=>c.query("INSERT INTO app.staff_users(tenant_id,role,display_name,login,secret_hash) VALUES($1,'cashier','اختبار تغيير',$2,$3)",[A.id,name,hash]));
+ const a=await staffLogin(A,name,old),b=await staffLogin(A,name,old),path=`/api/s/${A.slug}/secret`;
+ const attempts=await Promise.all(Array.from({length:12},()=>a.post(path,{current:'111111',next})));
+ assert(attempts.every(r=>[403,429].includes(r.status)));assert(attempts.some(r=>r.status===429));
+ for(let i=0;i<5;i++)await a.post(path,{current:'111111',next});
+ assert.equal((await a.post(path,{current:old,next})).status,429);
+ // Simulate expiry without waiting 15 minutes; a different staff account is unaffected.
+ await withTenant(A.id,c=>c.query("UPDATE app.login_attempts SET locked_until=now()-interval '1 second' WHERE tenant_id=$1",[A.id]));
+ assert.equal((await a.post(path,{current:old,next})).status,200);
+ assert.equal((await b.get(`/api/s/${A.slug}/me`)).status,401);
+ assert.equal((await a.get(`/api/s/${A.slug}/me`)).status,200);
+});
+
+test('محاولات كود الترابيزة المتزامنة لنفس الضيف لا تتخطى الحد',async()=>{
+ const name='join-guard',pin='826315',hash=await hashSecret(pin);
+ await withTenant(A.id,c=>c.query("INSERT INTO app.staff_users(tenant_id,role,display_name,login,secret_hash) VALUES($1,'cashier','اختبار ترابيزة',$2,$3)",[A.id,name,hash]));
+ const cashier=await staffLogin(A,name,pin),t=A.tables[3];const opened=await cashier.post(`/api/s/${A.slug}/tables/${t.id}/open`);assert.equal(opened.status,201);const right=opened.body.session.join_code,wrong=right==='0000'?'1111':'0000';
+ const g=browser();g.jar.set('lz_g',randomBytes(16).toString('hex'));const path=`/api/t/${t.token}/join`;
+ const rs=await Promise.all(Array.from({length:14},()=>g.post(path,{code:wrong})));
+ assert.equal(rs.filter(r=>r.status===403).length,5);assert.equal(rs.filter(r=>r.status===429).length,9);
+ assert.equal((await g.post(path,{code:right})).status,429);
+ assert.equal((await browser().post(path,{code:right})).status,200);
+ const session=(await withTenant(A.id,c=>c.query("SELECT failed_joins,code_locked FROM app.table_sessions WHERE table_id=$1 AND status='open'",[t.id]))).rows[0];assert.equal(session.failed_joins,5);assert.equal(session.code_locked,false);
+});
+
+test('دخول أدمن المنصة المتزامن لا يتخطى قفل المحاولات',async()=>{
+ const name=`burst-admin-${run}`,secret='admin-burst-pass-123';await admin.query('INSERT INTO app.platform_admins(login,secret_hash) VALUES($1,$2)',[name,await hashSecret(secret)]);
+ try{const path='/api/p/login';const results=await Promise.all(Array.from({length:12},()=>browser().post(path,{login:name,secret:'wrong'})));assert(results.every(r=>[401,429].includes(r.status)));assert(results.some(r=>r.status===429));for(let i=0;i<5;i++)await browser().post(path,{login:name,secret:'wrong'});assert.equal((await browser().post(path,{login:name,secret})).status,429)}finally{await admin.query('DELETE FROM app.platform_admins WHERE login=$1',[name])}
+});
+
+test('مصفوفة صلاحيات الأدوار وجلسات المنصة والموظفين منفصلة',async()=>{
+ const defs=[['manager','matrix-manager','Matrix-manager-pass-24'],['cashier','matrix-cashier','827415'],['kitchen','matrix-kitchen','927416']];
+ for(const [role,login,secret] of defs)await withTenant(A.id,async c=>c.query('INSERT INTO app.staff_users(tenant_id,role,display_name,login,secret_hash) VALUES($1,$2,$3,$4,$5)',[A.id,role,'اختبار صلاحيات',login,await hashSecret(secret)]));
+ const [m,c,k]=await Promise.all(defs.map(x=>staffLogin(A,x[1],x[2]))),anon=browser(),base=`/api/s/${A.slug}`;
+ for(const path of ['/settings','/manager-staff','/manager-tables','/menu-admin','/dashboard']){
+  assert.equal((await m.get(base+path)).status,200,path+' manager');assert.equal((await c.get(base+path)).status,403,path+' cashier');assert.equal((await k.get(base+path)).status,403,path+' kitchen');assert.equal((await anon.get(base+path)).status,401,path+' anon');
+ }
+ for(const user of [m,c])assert.equal((await user.get(base+'/floor')).status,200);
+ assert.equal((await k.get(base+'/floor')).status,403);
+ for(const user of [m,c,k])assert.equal((await user.get(base+'/orders')).status,200);
+ assert.equal((await k.post(base+`/tables/${A.tables[0].id}/open`)).status,403);
+ const adminName=`matrix-admin-${run}`;await admin.query('INSERT INTO app.platform_admins(login,secret_hash) VALUES($1,$2)',[adminName,await hashSecret('Matrix-admin-pass-24')]);
+ try{const p=browser();assert.equal((await p.post('/api/p/login',{login:adminName,secret:'Matrix-admin-pass-24'})).status,200);assert.equal((await p.get('/api/p/clients')).status,200);assert.equal((await m.get('/api/p/clients')).status,401);assert.equal((await p.get(base+'/settings')).status,401);
+ const forged=new Request('http://localhost/api/p/clients',{headers:{authorization:'Bearer fake-owner-access-token'}});assert.equal((await handle(forged)).status,401);
+ }finally{await admin.query('DELETE FROM app.platform_admins WHERE login=$1',[adminName])}
+});
+
+test('قائمة المطبخ المدفوعة وتصفح كل طلبات الكاشير بعد ٣٠٠',async()=>{
+ const hash=await hashSecret('736482');for(const [role,name] of [['cashier','queue-cashier'],['kitchen','queue-kitchen']])await withTenant(A.id,c=>c.query('INSERT INTO app.staff_users(tenant_id,role,display_name,login,secret_hash) VALUES($1,$2,$3,$4,$5)',[A.id,role,'اختبار قائمة',name,hash]));
+ const c=await staffLogin(A,'queue-cashier','736482'),k=await staffLogin(A,'queue-kitchen','736482'),base=`/api/s/${A.slug}`;
+ try{
+  await withTenant(A.id,async db=>{await db.query('UPDATE app.tenant_settings SET pay_first=true');await db.query("INSERT INTO app.orders(tenant_id,channel,guest_key,idempotency_key,status,note,subtotal_piasters,created_at) SELECT $1,'counter','synthetic-guest-12345',lpad(i::text,8,'0'),'submitted','queue-test-pending',0,'2000-01-01'::timestamptz FROM generate_series(1,301) AS i",[A.id]);await db.query("INSERT INTO app.orders(tenant_id,channel,guest_key,idempotency_key,status,note,subtotal_piasters,created_at) VALUES($1,'counter','synthetic-guest-12345','sentinel1','accepted','queue-test-ready',0,'2001-01-01'::timestamptz)",[A.id])});
+  const klist=await k.get(base+'/orders');assert.equal(klist.status,200);assert(klist.body.orders.some(o=>o.note==='queue-test-ready'));assert(!klist.body.orders.some(o=>o.note==='queue-test-pending'));
+  const a=await c.get(base+'/orders'),b=await c.get(base+'/orders');assert.equal(a.status,200);assert.equal(a.body.orders.length,300);assert(a.body.next);assert.deepEqual(a.body.orders.map(o=>o.id),b.body.orders.map(o=>o.id));assert.deepEqual(a.body.orders.map(o=>o.id),a.body.orders.map(o=>o.id).sort());
+  const next=await c.get(base+'/orders?after='+encodeURIComponent(a.body.next));assert.equal(next.status,200);assert.equal(next.body.orders.filter(o=>o.note?.startsWith('queue-test-')).length,2);assert.equal(next.body.next,null);assert(next.body.orders.some(o=>o.note==='queue-test-ready'));assert.equal(new Set([...a.body.orders,...next.body.orders].filter(o=>o.note?.startsWith('queue-test-')).map(o=>o.id)).size,302);
+  assert.equal((await c.get(base+'/orders?after=bad!')).status,422);
+  const changed=await c.get(base+'/orders?since=1999-01-01T00%3A00%3A00Z');assert(changed.body.next);const changed2=await c.get(base+'/orders?since=1999-01-01T00%3A00%3A00Z&after='+encodeURIComponent(changed.body.next));assert.equal(changed2.body.orders.filter(o=>o.note?.startsWith('queue-test-')).length,2);
+  await admin.query("UPDATE app.orders SET status='served' WHERE tenant_id=$1 AND id=$2",[A.id,next.body.orders[0].id]);const refreshed=await c.get(base+'/orders?after='+encodeURIComponent(a.body.next));assert.equal(refreshed.body.orders.filter(o=>o.note?.startsWith('queue-test-')).length,1);
+ }finally{await admin.query("DELETE FROM app.orders WHERE tenant_id=$1 AND note LIKE 'queue-test-%'",[A.id]);await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET pay_first=false'))}
+});
+test('فاتورة ٧٥١ طلب تشمل المقدّم والخدمة والضريبة بدون تكرار',async()=>{
+ const cashier=await staffLogin(A,'queue-cashier','736482');await seatedCustomer(A,cashier,3);const floor=await cashier.get(`/api/s/${A.slug}/floor`),id=floor.body.tables.find(t=>t.id===A.tables[3].id).session_id,base=`/api/s/${A.slug}`;
+ try{
+  await withTenant(A.id,async c=>{await c.query('UPDATE app.tenant_settings SET tax_bps=1400,service_bps=1200');await c.query("INSERT INTO app.orders(tenant_id,channel,session_id,guest_key,idempotency_key,status,note,subtotal_piasters) SELECT $1,'table',$2,'session-burst-guest',lpad(i::text,8,'0'),CASE WHEN i<=400 THEN 'served' ELSE 'accepted' END,'session-limit-test',100 FROM generate_series(1,751)i",[A.id,id]);await c.query("INSERT INTO app.order_items(tenant_id,order_id,name_snapshot,unit_price_piasters,quantity,line_total_piasters,line_no) SELECT tenant_id,id,'اختبار',100,1,100,1 FROM app.orders WHERE session_id=$1 AND note='session-limit-test'",[id])});
+  const preview=await cashier.get(`${base}/sessions/${id}/orders`);assert.equal(preview.status,200);assert.equal(preview.body.orders.filter(o=>o.note==='session-limit-test').length,751);assert.equal(preview.body.orders.filter(o=>o.status==='served'&&o.note==='session-limit-test').length,400);
+  const [one,two]=await Promise.all([cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash',discount_piasters:100}),cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash',discount_piasters:100})]);const ok=[one,two].find(r=>r.status===200),fail=[one,two].find(r=>r.status===409);assert(ok);assert(fail);assert.equal(ok.body.receipt.subtotal_piasters,75100);assert.equal(ok.body.receipt.discount_piasters,100);assert.equal(ok.body.receipt.service_piasters,9000);assert.equal(ok.body.receipt.tax_piasters,11760);assert.equal(ok.body.receipt.total_piasters,95760);assert.equal(ok.body.receipt.snapshot.lines.length,751);assert.equal((await withTenant(A.id,c=>c.query('SELECT count(*) AS n FROM app.receipts WHERE session_id=$1',[id]))).rows[0].n,1);
+  const order=preview.body.orders.find(o=>o.status==='accepted');assert.equal((await cashier.post(`${base}/orders/${order.id}/pay`,{payment_method:'cash'})).body.error,'session_closed');assert.equal((await cashier.patch(`${base}/orders/${order.id}`,{status:'cancelled'})).body.error,'session_closed');
+ }finally{await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET tax_bps=0,service_bps=0'))}
+});
+test('٧٥١ طلب بثلاث صفحات مع تساوي الوقت وعزل المطاعم وتحديث الحالة',async()=>{
+ const cashier=await staffLogin(A,'queue-cashier','736482'),other=await staffLogin(B,'cashier',B.cashierPin),base=`/api/s/${A.slug}/orders`;
+ try{await withTenant(A.id,c=>c.query("INSERT INTO app.orders(tenant_id,channel,guest_key,idempotency_key,status,note,subtotal_piasters,created_at) SELECT $1,'counter','bulk-guest-123456789',lpad(i::text,8,'0'),'accepted','bulk-751-test',100,'1998-01-01 00:00:00.123456+00'::timestamptz FROM generate_series(1,751)i",[A.id]));
+ let path=base,all=[],pages=0;do{const r=await cashier.get(path);assert.equal(r.status,200);all.push(...r.body.orders);pages++;path=r.body.next?base+'?after='+encodeURIComponent(r.body.next):null;assert(pages<10)}while(path);
+ const bulk=all.filter(o=>o.note==='bulk-751-test');assert.equal(bulk.length,751);assert.equal(new Set(bulk.map(o=>o.id)).size,751);assert(pages>=3);assert.deepEqual(bulk.map(o=>o.id),bulk.map(o=>o.id).sort());assert(!(await other.get(`/api/s/${B.slug}/orders`)).body.orders.some(o=>o.note==='bulk-751-test'));
+ const target=bulk[740].id;await admin.query("UPDATE app.orders SET status='served' WHERE tenant_id=$1 AND id=$2",[A.id,target]);let next=base,updated=[];do{const r=await cashier.get(next);updated.push(...r.body.orders);next=r.body.next?base+'?after='+encodeURIComponent(r.body.next):null}while(next);assert(!updated.some(o=>o.id===target));assert.equal(updated.filter(o=>o.note==='bulk-751-test').length,750);
+ }finally{await admin.query("DELETE FROM app.orders WHERE tenant_id=$1 AND note='bulk-751-test'",[A.id])}
+});
+test('أكثر من ٣٠٠٠ طلب يفشل بأمان دون إصدار فاتورة أو إغلاق',async()=>{
+ const cashier=await staffLogin(A,'queue-cashier','736482');await seatedCustomer(A,cashier,3);const floor=await cashier.get(`/api/s/${A.slug}/floor`),id=floor.body.tables.find(t=>t.id===A.tables[3].id).session_id,base=`/api/s/${A.slug}/sessions/${id}`;
+ try{await withTenant(A.id,c=>c.query("INSERT INTO app.orders(tenant_id,channel,session_id,guest_key,idempotency_key,status,note,subtotal_piasters) SELECT $1,'table',$2,'cap-guest-123456789',lpad(i::text,8,'0'),'served','over-3000-test',100 FROM generate_series(1,3001)i",[A.id,id]));const preview=await cashier.get(base+'/orders');assert.equal(preview.status,409);assert.equal(preview.body.error,'session_order_limit');const close=await cashier.post(base+'/close',{payment_method:'cash'});assert.equal(close.status,409);assert.equal(close.body.error,'session_order_limit');assert.equal((await withTenant(A.id,c=>c.query('SELECT status FROM app.table_sessions WHERE id=$1',[id]))).rows[0].status,'open');assert.equal((await withTenant(A.id,c=>c.query('SELECT count(*) AS n FROM app.receipts WHERE session_id=$1',[id]))).rows[0].n,0)}finally{await admin.query("DELETE FROM app.orders WHERE tenant_id=$1 AND note='over-3000-test'",[A.id])}
+});
+test('الطلب المتزامن مع غلق الجلسة لا يسجل بعد الغلق ولا يخرج من الحساب بلا تنبيه',async()=>{
+ const cashier=await staffLogin(A,'queue-cashier','736482');
+ for(let i=0;i<8;i++){
+  const {cust,token}=await seatedCustomer(A,cashier,3);const floor=await cashier.get(`/api/s/${A.slug}/floor`),id=floor.body.tables.find(t=>t.id===A.tables[3].id).session_id;
+  const [placed,closed]=await Promise.all([cust.post(`/api/t/${token}/orders`,{idempotency_key:idem(),items:[{item_id:A.menu.tea,qty:1}]}),cashier.post(`/api/s/${A.slug}/sessions/${id}/close`,{payment_method:'cash'})]);
+  if(placed.status===201){assert.equal(closed.status,409);assert.equal(closed.body.error,'pending_orders');assert.equal((await cashier.patch(`/api/s/${A.slug}/orders/${placed.body.order.id}`,{status:'accepted'})).status,200);assert.equal((await cashier.post(`/api/s/${A.slug}/sessions/${id}/close`,{payment_method:'cash'})).status,200)}else{assert.equal(closed.status,200);assert.equal(placed.status,409);assert.equal(placed.body.error,'table_closed')}
+ }
+});
+test('استعادة إيصال بعد فقد رد الدفع أو القفل لا تعيد التحصيل ومحميّة بالصلاحيات',async()=>{
+ const cashier=await staffLogin(A,'queue-cashier','736482'),kitchen=await staffLogin(A,'queue-kitchen','736482'),other=await staffLogin(B,'cashier',B.cashierPin),base=`/api/s/${A.slug}`;
+ await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET pay_first=true'));
+ try{
+  const {cust,token}=await seatedCustomer(A,cashier,3);let floor=await cashier.get(base+'/floor'),id=floor.body.tables.find(t=>t.id===A.tables[3].id).session_id;
+  const placed=await cust.post(`/api/t/${token}/orders`,{idempotency_key:idem(),items:[{item_id:A.menu.tea,qty:1}]});const order=placed.body.order;const before=await cashier.get(`${base}/orders/${order.id}/receipt`);assert.equal(before.body.state,'unconfirmed');assert.equal(before.body.receipt,null);
+  const lost=await cashier.post(`${base}/orders/${order.id}/pay`,{payment_method:'cash'});assert.equal(lost.status,200);const found=await cashier.get(`${base}/orders/${order.id}/receipt`);assert.equal(found.status,200);assert.equal(found.body.receipt.id,lost.body.receipt.id);assert.equal((await cashier.post(`${base}/orders/${order.id}/pay`,{payment_method:'cash'})).body.error,'order_already_paid');assert.equal((await kitchen.get(`${base}/orders/${order.id}/receipt`)).status,403);assert.equal((await other.get(`/api/s/${B.slug}/orders/${order.id}/receipt`)).status,404);
+  const close=await cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash'});assert.equal(close.status,200);const state=await cashier.get(`${base}/sessions/${id}/receipt`);assert.equal(state.body.state,'closed');assert.equal(state.body.receipt,null);
+  await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET pay_first=false'));const c2=await seatedCustomer(A,cashier,3);floor=await cashier.get(base+'/floor');id=floor.body.tables.find(t=>t.id===A.tables[3].id).session_id;const placed2=await c2.cust.post(`/api/t/${c2.token}/orders`,{idempotency_key:idem(),items:[{item_id:A.menu.tea,qty:1}]});await cashier.patch(`${base}/orders/${placed2.body.order.id}`,{status:'accepted'});const lostClose=await cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash'});assert.equal(lostClose.status,200);const recovered=await cashier.get(`${base}/sessions/${id}/receipt`);assert.equal(recovered.body.receipt.id,lostClose.body.receipt.id);assert.equal((await cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash'})).body.error,'session_already_closed');assert.equal((await kitchen.get(`${base}/sessions/${id}/receipt`)).status,403);
+ }finally{await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET pay_first=false'))}
 });

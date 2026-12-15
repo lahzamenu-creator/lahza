@@ -99,6 +99,8 @@ a.link{color:var(--brand);text-decoration:underline}
 .report-list .row{border:1px solid #e1eaf1;padding:14px;border-radius:12px;margin:8px 0;background:#fcfdfd}.report-list .row .meta{color:#637b91;line-height:1.8}.report-slowest .row{border:1px solid #f4d88d;background:#fffaf0;border-radius:12px;padding:14px}.report-ui .note{background:#fffbef}
 @media(min-width:1000px){.report-ui .stats{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
+
+.subscription-alert{display:block;width:fit-content;max-width:min(420px,calc(100% - 24px));margin:10px auto;padding:8px 12px;border:1px solid #fecaca;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:.85rem;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
@@ -132,6 +134,7 @@ a.link{color:var(--brand);text-decoration:underline}
       <button class="btn sec" id="out" style="padding:8px 10px">خروج</button>
     </div>
   </div>
+  <p id="subscriptionAlert" class="subscription-alert" role="status" aria-live="polite" hidden></p>
   <div id="tabs"></div>
   <main id="main"></main>
 </div>
@@ -189,6 +192,18 @@ let TAB = 'settings';
 function staffLink() { return `/s/${encodeURIComponent(slug)}`; }
 $('#staffLink').href = staffLink();
 
+let subscriptionTimer = null;
+async function refreshSubscriptionNotice() {
+  const banner = $('#subscriptionAlert');
+  try {
+    const data = await api('/subscription-notice');
+    const n = data.notice;
+    if (!n) { banner.hidden = true; banner.textContent = ''; return; }
+    banner.textContent = n.expired ? 'انتهى الاشتراك — تواصل مع إدارة المنصة للتجديد' : `الاشتراك هينتهي خلال ${n2(n.days_remaining)} يوم — تواصل مع إدارة المنصة للتجديد`;
+    banner.hidden = false;
+  } catch { /* Do not block the manager dashboard if the notice endpoint is unavailable. */ }
+}
+
 async function boot() {
   try { ME = await api('/me'); } catch { show('login'); return; }
   if (ME.staff.role !== 'manager') {
@@ -206,6 +221,9 @@ async function boot() {
   $('#who').textContent = ME.staff.display_name + ' · مدير';
   $('#goStaff').href = staffLink();
   show('app');
+  $('#subscriptionAlert').hidden = true;
+  refreshSubscriptionNotice();
+  if (!subscriptionTimer) subscriptionTimer = setInterval(() => { if (!document.hidden && !$('#app').hidden) refreshSubscriptionNotice(); }, 300000);
   setupTabs();
   await loadTab();
 }
@@ -256,7 +274,39 @@ async function loadTab() {
   if (TAB === 'dashboard') return renderDashboard();
   if (TAB === 'menu') return renderMenu();
   if (TAB === 'tables') return renderTables();
+  if (TAB === 'staff') return renderStaff();
   main.innerHTML = `<div class="card"><h2>قريبًا</h2><p class="muted">الجزء ده لسه بيتبني. هنكمّله في الخطوة الجاية.</p></div>`;
+}
+
+// إدارة بيانات دخول الكاشير والمطبخ بواسطة مدير المطعم فقط.
+async function renderStaff() {
+  const main = $('#main');
+  main.innerHTML = '<div class="card">بيحمّل بيانات الموظفين...</div>';
+  try {
+    const data = await api('/manager-staff');
+    if (TAB !== 'staff') return;
+    main.innerHTML = `<div class="card"><h2>الموظفين</h2><p class="muted">تقدر تعدّل اسم المستخدم أو تصدر رقم سري مؤقت جديد للكاشير والمطبخ. الرقم القديم مش بيظهر تاني.</p><p id="staffError" class="err" role="alert"></p><div id="temporaryPin" class="note" role="status" hidden></div>
+      ${data.staff.length ? data.staff.map(x=>`<div class="row"><div><b>${esc(x.display_name)}</b><div class="meta">${x.role==='cashier'?'كاشير':'مطبخ'} · ${esc(x.login)} ${x.active?'':'· غير نشط'}</div></div><div class="actions"><button type="button" class="btn sec sm" data-edit-staff="${esc(x.id)}">تعديل</button><button type="button" class="btn sec sm" data-reset-pin="${esc(x.id)}" ${x.active?'':'disabled'}>رقم سري جديد</button></div></div>`).join(''):'<p class="muted">مفيش حسابات كاشير أو مطبخ.</p>'}</div>
+      <div class="card"><h2>تغيير كلمة مرور المدير</h2><form id="managerSecretForm"><div class="field"><label for="managerCurrent">كلمة المرور الحالية</label><input type="password" id="managerCurrent" autocomplete="current-password" required></div><div class="field"><label for="managerNext">كلمة المرور الجديدة</label><input type="password" id="managerNext" autocomplete="new-password" minlength="8" maxlength="128" required></div><button class="btn sm" type="submit">تغيير كلمة المرور</button><p id="managerSecretMessage" role="status" class="muted"></p></form></div>`;
+    main.querySelectorAll('[data-edit-staff]').forEach(button=>button.onclick=async()=>{
+      const user=data.staff.find(x=>x.id===button.dataset.editStaff);if(!user)return;
+      const display=prompt('الاسم الظاهر',user.display_name);if(display===null)return;
+      const login=prompt('اسم المستخدم بحروف إنجليزية صغيرة وأرقام',user.login);if(login===null)return;
+      button.disabled=true;$('#staffError').textContent='';
+      try{await api('/manager-staff/'+encodeURIComponent(user.id),'PATCH',{display_name:display.trim(),login:login.trim()});await renderStaff()}
+      catch(error){if($('#staffError'))$('#staffError').textContent=error?.code==='conflict'?'اسم المستخدم مستخدم بالفعل':say(error)}finally{button.disabled=false}
+    });
+    main.querySelectorAll('[data-reset-pin]').forEach(button=>button.onclick=async()=>{
+      const user=data.staff.find(x=>x.id===button.dataset.resetPin);if(!user||!confirm('إصدار رقم سري جديد هيلغي الرقم القديم وجلسات الموظف الحالية. متأكد؟'))return;
+      button.disabled=true;$('#staffError').textContent='';
+      try{const out=await api('/manager-staff/'+encodeURIComponent(user.id)+'/pin','POST',{});if(TAB!=='staff'||!$('#temporaryPin'))return;const box=$('#temporaryPin');box.textContent='احفظ الرقم دلوقتي لأنه مش هيظهر تاني — اسم المستخدم: '+out.login+' — الرقم المؤقت: '+out.temporary_pin+' — الموظف لازم يغيّره عند الدخول';box.hidden=false}
+      catch(error){if($('#staffError'))$('#staffError').textContent=say(error)}finally{button.disabled=false}
+    });
+    $('#managerSecretForm').onsubmit=async e=>{e.preventDefault();const button=e.currentTarget.querySelector('button');button.disabled=true;const msg=$('#managerSecretMessage');msg.textContent='';
+      try{await api('/secret','POST',{current:$('#managerCurrent').value,next:$('#managerNext').value});$('#managerCurrent').value='';$('#managerNext').value='';msg.textContent='اتغيرت كلمة المرور';}
+      catch(error){msg.textContent=say(error)}finally{button.disabled=false}
+    };
+  } catch(error) { if(TAB==='staff') main.innerHTML=`<div class="card"><p class="err">${esc(say(error))}</p><button class="btn sec" id="retryStaff">إعادة المحاولة</button></div>`;if($('#retryStaff'))$('#retryStaff').onclick=renderStaff; }
 }
 
 // الترابيزات: QR بيتولد محليًا في المتصفح من غير إرسال الرابط لخدمة خارجية.
@@ -1073,7 +1123,7 @@ function renderGroups(itemId) {
 
 function renderGroupBox(itemId, g) {
   return `
-    <div class="groupBox" id="g-${g.id}">
+    <div class="groupBox" id="g-${esc(g.id)}">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
         <div>
           <b>${esc(g.name)}</b>
@@ -1084,7 +1134,7 @@ function renderGroupBox(itemId, g) {
           <button class="btn sec sm" data-gact="delGroup" data-gid="${esc(g.id)}">حذف المجموعة</button>
         </div>
       </div>
-      <div id="gEdit-${g.id}"></div>
+      <div id="gEdit-${esc(g.id)}"></div>
       <div style="margin-top:8px">
         ${(g.options||[]).map(o => `
           <div class="optRow">
@@ -1099,11 +1149,11 @@ function renderGroupBox(itemId, g) {
               <button class="btn sec sm" data-gact="delOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">حذف</button>
             </div>
           </div>
-          <div id="oEdit-${o.id}"></div>
+          <div id="oEdit-${esc(o.id)}"></div>
         `).join('') || `<p class="muted" style="padding:8px 0">مفيش اختيارات جوه المجموعة دي.</p>`}
       </div>
       <div class="hr"></div>
-      <div id="newOpt-${g.id}"></div>
+      <div id="newOpt-${esc(g.id)}"></div>
       <button class="btn sec sm" data-gact="showNewOpt" data-gid="${esc(g.id)}">+ اختيار</button>
     </div>`;
 }
