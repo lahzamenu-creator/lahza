@@ -52,6 +52,7 @@ tests/fixtures/too-many-frames.gif
 tests/http-hardening.test.mjs
 tests/initial-credentials.test.mjs
 tests/isolation.test.mjs
+tests/landing-signup.test.mjs
 tests/loyalty.test.mjs
 tests/owner-auth.test.mjs
 tests/owner-db-config.test.mjs
