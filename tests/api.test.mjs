@@ -588,10 +588,19 @@ test('رفع الصور وربطها بمكانها فقط مع رفض رواب�
   const a=await staffLogin(A,'assets-manager','Assets-test-pass-42'),b=await staffLogin(B,'assets-manager','Assets-test-pass-42'),cashier=await staffLogin(A,'assets-cashier','826315');
   const image='iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAAFUlEQVR4nGNMqfrPQAgwEVQx7BUBAC25Ae3AICyWAAAAAElFTkSuQmCC';
   const upload=(who,t,kind)=>who.post(`/api/s/${t.slug}/upload`,{kind,filename:'.png',content_type:'image/png',data_base64:image});
-  let logo,item;
+  let logo,item,cover;
   try {
     assert.equal((await upload(cashier,A,'logo')).status,403);
     const l=await upload(a,A,'logo'),i=await upload(a,A,'item');assert.equal(l.status,201);assert.equal(i.status,201);logo=l.body.url;item=i.body.url;
+    const cv=await upload(a,A,'cover');assert.equal(cv.status,201);cover=cv.body.url;
+    assert.equal((await upload(cashier,A,'cover')).status,403);
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{cover_path:cover})).status,200);
+    assert.equal((await b.patch(`/api/s/${B.slug}/settings`,{cover_path:cover})).status,422);
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{cover_path:'https://evil.test/x'})).status,422);
+    assert.equal((await browser().get(`/api/t/${A.tables[0].token}`)).body.restaurant.cover_path,cover);
+    assert.equal((await browser().get(`/api/t/${B.tables[0].token}`)).body.restaurant.cover_path,null);
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{cover_path:null})).status,200);
+    assert.equal((await browser().get(`/api/t/${A.tables[0].token}`)).body.restaurant.cover_path,null);
     assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{logo_path:logo})).status,200);
     assert.equal((await a.patch(`/api/s/${A.slug}/items/${A.menu.tea}`,{image_path:item})).status,200);
     const menu=await browser().get(`/api/t/${A.tables[0].token}`);assert.equal(menu.body.restaurant.logo_path,logo);assert.equal(menu.body.menu.flatMap(x=>x.items).find(x=>x.id===A.menu.tea).image_path,item);
@@ -602,7 +611,7 @@ test('رفع الصور وربطها بمكانها فقط مع رفض رواب�
     assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{instagram_url:'https://user:secret@evil.test'})).status,422);
     assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{logo_path:null})).status,200);
     assert.equal((await a.patch(`/api/s/${A.slug}/items/${A.menu.tea}`,{image_path:null})).status,200);
-  }finally {for(const url of [logo,item])if(url?.startsWith(`/uploads/${A.id}/`))await rm('public'+url,{force:true})}
+  }finally {for(const url of [logo,item,cover])if(url?.startsWith(`/uploads/${A.id}/`))await rm('public'+url,{force:true})}
 });
 
 test('محاولات تغيير الرقم السري محكومة ومتزامنة والجلسات القديمة تتوقف',async()=>{
