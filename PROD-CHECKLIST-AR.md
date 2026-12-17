@@ -10,8 +10,8 @@
 - [ ] آخر commit على `main` = النسخة اللي اتجرّبت.
 - [ ] `.env` مش متفعّل في الريبو (`.gitignore` بيستبعده).
 - [ ] مفيش أي secret في الكود أو التوثيق (`git log -p | grep -i "secret\|password"` راجعه).
-- [ ] `npm run migrate` شغّال على الداتابيز الجديدة وبيطبع 25.
-- [ ] `npm test` بيعدّي (200) على داتابيز محلية.
+- [ ] `npm run migrate` شغّال على الداتابيز الجديدة وبيطبع **26**.
+- [ ] `npm test` بيعدّي (**207** اختبار: 198 عدّي + 9 متخطّى) على داتابيز محلية.
 
 ## ٢) الداتابيز (Supabase)
 - [ ] مشروع **جديد** (مش staging) — region مطابق لـ Vercel (Frankfurt).
@@ -21,20 +21,21 @@
 - [ ] `PLATFORM_DATABASE_URL` (lahza_platform) — على جهازك + Vercel (لو عايز `/admin`).
 - [ ] كل الروابط فيها `?sslmode=require`.
 - [ ] `ALTER ROLE lahza_app / lahza_platform / lahza_onboarding WITH LOGIN PASSWORD '...'` اتعمل (بعد الـ migrations).
-- [ ] `select count(*) from app.schema_migrations;` = **25**.
+- [ ] `select count(*) from app.schema_migrations;` = **26**.
 - [ ] `REVOKE ALL ON SCHEMA app FROM PUBLIC;` متأكد إنه متنفّذ (مigrations بتعمله).
 - [ ] RLS مفعّل: `select count(*) from pg_tables where schemaname='app' and rowsecurity;` > 0.
 - [ ] **Snapshot/backup** متظبطة (Supabase Pro daily backup) + صدّرت نسخة قبل أول عميل.
 
 ## ٣) SSL / TLS
 - [ ] روابط الداتابيز `sslmode=require` (الكود بيقبل `require` أو `verify-full` بس).
-- [ ] `prod-ca-2021.crt` موجود في الريبو و`vercel.json` فيه `includeFiles` (الكود بيحمّله تلقائيًا للاتصالات البعيدة).
-- [ ] لو بتستخدم CA بديلة، `PG_SSL_CA_FILE` بيشاور للمسار المتاح داخل function؛ وإلا اتركه غير مضبوط لاستخدام شهادة Supabase المضمّنة.
+- [ ] `prod-ca-2021.crt` موجود في الريبو و`vercel.json` فيه `includeFiles` (متحذفش الملف).
+- [ ] لو بتستخدم pinning: `PG_SSL_CA_FILE` = مسار الملف (محليًا) / متسیبش على Vercel.
 - [ ] رابط الموقع على `https` (Vercel بيدي SSL تلقائي) + `X-Frame-Options: DENY` موجود في `vercel.json`.
 - [ ] اتأكدت إن `www`/الدومين لو موجود بيروح على `https` (redirect من `http`).
 
 ## ٤) Vercel
-- [ ] مشروع **جديد** (مش `lahza` القديم اللي مربوط بريبو تاني).
+- [ ] المشروع الصح = **اللي بيخدم `lahza-three.vercel.app`** (مش مشروع `lahza` القديم اللي بيخدم `lahza-pi.vercel.app` ومربوط بريبو `mohamed1data/---Lahza` — **متعدّلش**). تقرير التحقق: `VERCEL-TARGET-AR.md`.
+- [ ] الـ Git repo = `lahzamenu-creator/lahza` · Production branch = `main` · Automatic deployments = مفعّل.
 - [ ] Framework: **Other** · Build Command: **فاضي** · Output: **public** · Node: **24.x** · Region: **fra1**.
 - [ ] متغيّرات Production كاملة:
   - [ ] `LAHZA_ENV=production`
@@ -44,9 +45,6 @@
   - [ ] `PUBLIC_RATE_LIMIT_MODE=vercel-direct` ⚠️
   - [ ] `PUBLIC_RATE_LIMIT_HMAC_KEY` (hex 64+) ⚠️
   - [ ] `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` · `SUPABASE_STORAGE_BUCKET` ⚠️
-  - [ ] لو هتستخدم تسجيل المالك: `OWNER_ONBOARDING_ENABLED=true` · `OWNER_DATABASE_URL` · `LAHZA_AUTH_URL` · `LAHZA_AUTH_PUBLIC_KEY`؛ فعّل Confirm email واجعل قوالب Confirm signup وMagic link/OTP وReset password ترسل `{{ .Token }}` كـ OTP.
-  - [ ] اختبر تسجيلًا من بريد فعلي ثم استعادة كلمة مرور حساب المالك بكود OTP وتسجيل الدخول بالكلمة الجديدة قبل استقبال العملاء.
-  - [ ] لو هتستخدم استرجاع كلمة المدير داخل المطعم: بالإضافة للسابق `OWNER_RECOVERY_ENABLED=true` واختبار مسار الاستعادة والبريد (ميزة منفصلة عن كلمة مرور حساب المالك).
 - [ ] `ADMIN_DATABASE_URL` **مش** موجود على Vercel.
 - [ ] الـ deployment status = READY، والـ logs مفيشأخطاء.
 
@@ -57,8 +55,7 @@
 
 ## ٦) جرّب المطعم كامل (10 دقايق)
 - [ ] `/` بيفتح + زرار "سجّل مطعمك".
-- [ ] `/admin` بيفتح وبتعمل login؛ اللوحة تعرض العملاء لكنها **لا تنشئ مطاعم**.
-- [ ] اختبر مسار إنشاء المطعم المعتمد: تسجيل المالك في `/signup.html` بعد تفعيل وإعداد Supabase Auth/OTP، أو مسار provisioning موثق آخر. من غير مسار ناجح لا تستقبل عميلًا حقيقيًا.
+- [ ] `/admin` بيفتح وبتعمل login + إنشاء مطعم.
 - [ ] `/m/<slug>` → أول دخول بيطلب تغيير الباسورد → بعد التغيير بيفتح.
 - [ ] `/s/<slug>` → دخول الكاشير بالـ PIN.
 - [ ] `/t/<token>` → المنيو بيظهر + "ادخل الترابيزة" شغال (ده اختبار `PUBLIC_RATE_LIMIT_*`).
