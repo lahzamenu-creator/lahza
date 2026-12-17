@@ -9,7 +9,7 @@ import { handle } from '../lib/router.mjs';
 import { closeDb, withTenant } from '../lib/db.mjs';
 import { createDemoTenant } from '../scripts/fixtures.mjs';
 import { hashSecret } from '../lib/passwords.mjs';
-import { parseMenuText, parseJsonLoose, normalizeMenu, toPiasters, normalizeDigits } from '../lib/ai-menu.mjs';
+import { parseMenuText, parseJsonLoose, normalizeMenu, toPiasters, normalizeDigits, providerChain, PROVIDERS } from '../lib/ai-menu.mjs';
 
 requireDisposableDb(process.env, ['ADMIN_DATABASE_URL', 'APP_DATABASE_URL', 'PLATFORM_DATABASE_URL']);
 process.env.SESSION_SECRET ||= randomBytes(32).toString('hex');
@@ -101,6 +101,39 @@ test('رد الموديل بيتقرا حتى لو فيه كلام حواليه 
   const menu = normalizeMenu(parsed);
   assert.equal(menu[0].name, 'مشروبات');
   assert.equal(menu[0].items[0].price_piasters, 2500);
+});
+
+// ─────────────────────────── المزوّدين
+
+test('ترتيب المزوّدين: النص يبدأ بـ Groq، والصور لـ Gemini بس', () => {
+  const saved = { ...process.env };
+  process.env.GROQ_API_KEY = 'x'; process.env.GEMINI_API_KEY = 'y'; process.env.OPENROUTER_API_KEY = 'z';
+  delete process.env.AI_MENU_PROVIDER;
+  const text = providerChain({ hasImage: false }).map(p => p.name);
+  const image = providerChain({ hasImage: true }).map(p => p.name);
+  assert.equal(text[0], 'groq', 'النص يبدأ بـ Groq (سريع وأوزان مفتوحة)');
+  assert.deepEqual(image, ['gemini'], 'الصور بتروح لـ Gemini هو اللي بيقراها');
+  // مزوّد معيّن بالـ env بيتحترم
+  process.env.AI_MENU_PROVIDER = 'openrouter';
+  assert.deepEqual(providerChain({ hasImage: false }).map(p => p.name), ['openrouter']);
+  // مزوّد مفيش مفتاح له بيتشال من السلسلة
+  delete process.env.OPENROUTER_API_KEY;
+  process.env.AI_MENU_PROVIDER = 'auto';
+  assert.ok(!providerChain({ hasImage: false }).some(p => p.name === 'openrouter'));
+  Object.assign(process.env, saved);
+});
+
+test('كل مزوّد بيعلن موديلات متاحة وكلها بأوزان مفتوحة/مجانية', () => {
+  const gemini = PROVIDERS.find(p => p.name === 'gemini');
+  const groq = PROVIDERS.find(p => p.name === 'groq');
+  const openrouter = PROVIDERS.find(p => p.name === 'openrouter');
+  assert.ok(gemini.models().length, 'Gemini لازم يعلن موديل');
+  assert.ok(groq.models().length, 'Groq لازم يعلن موديل');
+  assert.ok(openrouter.models().length, 'OpenRouter لازم يعلن موديل');
+  // الموديلات الافتراضية لازم تكون موجودة فعلاً في حساباتنا
+  assert.ok(gemini.models()[0].startsWith('gemini-'), gemini.models()[0]);
+  assert.ok(/gpt-oss|qwen/i.test(groq.models()[0]), groq.models()[0]);
+  assert.ok(openrouter.models()[0].endsWith(':free'), openrouter.models()[0]);
 });
 
 // ─────────────────────────── المسودة والمراجعة
@@ -215,4 +248,8 @@ test('مدخلات فاضية أو صورة مش مسموحة بترفض', async
   assert.equal((await manager.post(`/api/s/${A.slug}/menu-imports`, {
     image: { mime: 'image/png', data: '' },
   })).status, 422);
+  // صورة أكبر من الحد المسموح (base64) بترفض
+  assert.equal((await manager.post(`/api/s/${A.slug}/menu-imports`, {
+    image: { mime: 'image/png', data: 'A'.repeat(6 * 1024 * 1024) },
+  })).status, 413);
 });

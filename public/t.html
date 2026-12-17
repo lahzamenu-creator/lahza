@@ -13,10 +13,9 @@ body{font:16px/1.6 "Readex Pro",system-ui,sans-serif;color:var(--ink);background
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-header{background:var(--brand);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 20px 18px}
-header img{width:56px;height:56px;border-radius:14px;object-fit:cover;background:#fff;margin-bottom:10px}
-header h1{font-size:1.7rem;line-height:1.2;font-weight:700}
-header p{opacity:.85;font-size:.95rem}
+header{background:var(--brand);color:#fff;text-align:center;padding:calc(20px + env(safe-area-inset-top)) 20px 18px;background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--accent) 55%,var(--brand)),var(--brand) 70%)}
+header img{object-fit:cover;background:#fff}
+header h1{line-height:1.25;font-weight:700}
 .modes{display:flex;gap:6px;margin:14px 16px 0;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .modes button{flex:1;padding:10px 8px;border-radius:10px;font-size:.95rem;font-weight:500}
 .modes button.on{background:var(--brand);color:#fff}
@@ -32,18 +31,7 @@ header p{opacity:.85;font-size:.95rem}
 .btn{background:var(--brand);color:#fff;padding:12px 18px;border-radius:12px;font-weight:500}
 .btn[disabled]{opacity:.5}
 .btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);scrollbar-width:none}
-nav button{white-space:nowrap;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:.92rem}
-nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-section{padding:8px 16px 4px;scroll-margin-top:60px}
-section h2{font-size:1.15rem;margin:14px 0 6px}
-.item{display:flex;gap:12px;width:100%;text-align:start;padding:14px 0;border-bottom:1px solid var(--line)}
-.item>span{flex:1;min-width:0}.item img{width:84px;height:84px;border-radius:12px;object-fit:cover;flex:none}
-.item b{display:block;font-weight:500}
-.item small{display:block;color:var(--muted);font-size:.88rem;line-height:1.5}
-.price{font-weight:700;margin-top:4px;display:block}
-.item.out{opacity:.45}
-.tag{font-size:.78rem;color:var(--warn);font-weight:500}
+nav{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch}
 #bar{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom));display:none;justify-content:space-between;align-items:center;background:var(--accent);color:#fff;padding:14px 18px;border-radius:16px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 #sheet{position:fixed;inset:0;z-index:20;display:none;background:rgba(0,0,0,.4)}
 #sheet>div{position:absolute;inset:auto 0 0;max-height:88vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
@@ -69,15 +57,14 @@ textarea,.field{width:100%;padding:10px;border:1px solid var(--line);border-radi
 footer{text-align:center;padding:24px 16px;color:var(--muted);font-size:.9rem}
 footer a{color:var(--ink);margin:0 8px}
 @media (prefers-reduced-motion:no-preference){#sheet>div{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
-header{text-align:center;padding-block:calc(40px + env(safe-area-inset-top)) 34px;border-radius:0 0 50% 50%/0 0 28px 28px;background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--accent) 55%,var(--brand)),var(--brand) 70%)}
-header img{width:84px;height:84px;border-radius:50%}
-h1,section h2,#hi h2,#sheet h2{font-family:"El Messiri","Readex Pro",sans-serif}header h1{font-size:2.3rem}section h2{font-size:1.45rem}
-.item .ph{flex:none;width:84px;height:84px;border-radius:42px 42px 12px 12px;display:grid;place-items:center;background:color-mix(in srgb,var(--brand) 10%,#fff);color:var(--brand);font:700 2rem "El Messiri",sans-serif}
-.item img{border-radius:42px 42px 12px 12px}
-#hi{margin:16px;padding:16px;background:var(--card);border-radius:18px;border:1px solid var(--line)}
+h1,section h2,#hi h2,#sheet h2{font-family:"El Messiri","Readex Pro",sans-serif}
+#hi{margin:12px 14px 2px;padding:12px 14px;background:var(--card);border-radius:16px;border:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#hi h2{margin:0;font-size:1.15rem;flex:1;min-width:0}
+#hi p{margin:0;color:var(--muted);font-size:.86rem}
+#hi .btn{margin:0}
 [hidden]{display:none!important}body{max-width:640px;margin-inline:auto}
 
-/* Social links use restaurant colours, remain usable without external icons. */
+/*Social links use restaurant colours, remain usable without external icons. */
 #foot .social-list{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px auto}
 #foot .social-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:0;padding:9px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:.84rem;font-weight:500;text-decoration:none;transition:transform .15s,border-color .15s}
 #foot .social-link:hover{border-color:var(--brand);transform:translateY(-2px)}
@@ -89,6 +76,48 @@ h1,section h2,#hi h2,#sheet h2{font-family:"El Messiri","Readex Pro",sans-serif}
 header.has-cover{overflow:hidden;isolation:isolate}
 header .cover-photo{position:absolute;inset:0;width:100%;height:100%;border-radius:0;object-fit:cover;margin:0;background:none;z-index:-2}
 header.has-cover::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,18,26,.48),rgba(12,18,26,.78));z-index:-1}
+
+/* ══════════ منيو المطعم — شكل "قائمة مطعم" فخم ومتناسق مع هوية المطعم ══════════ */
+/* هيدر عريض بانحناء ناعم + صورة غلاف أو تدرّج من لون المطعم */
+header{padding-block:calc(34px + env(safe-area-inset-top)) 30px;border-radius:0 0 34px 34px}
+header h1{font-size:1.95rem;letter-spacing:-.01em}
+header p{opacity:.9;font-size:.92rem;margin-top:4px}
+header img{width:72px;height:72px;border-radius:22px;margin-bottom:12px;border:2px solid rgba(255,255,255,.35)}
+
+/* شرائح الأقسام: بتتحركوبتتلوّن زي الهيدر */
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{white-space:nowrap;padding:7px 15px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:.88rem;font-weight:500;color:var(--ink);transition:background .18s,color .18s,border-color .18s,transform .18s}
+nav button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 6px 14px -8px color-mix(in srgb,var(--brand) 80%,transparent)}
+
+/* إيموجي القسم: بيتشتق من اسم القسم (اختياري وبيتحمل مع كل مطعم) */
+.catEmoji{font-size:.95rem;line-height:1}
+
+/* الأقسام: عنوان بحجم واضح + عدد الأصناف */
+section{padding:4px 14px 10px;scroll-margin-top:64px}
+section h2{font-size:1.3rem;margin:18px 0 2px;letter-spacing:-.01em}
+section h2 .cnt{display:inline-block;margin-inline-start:8px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--brand) 7%,var(--bg));color:var(--muted);font-family:"Readex Pro",sans-serif;font-size:.74rem;font-weight:500;vertical-align:middle;letter-spacing:0}
+
+/* كارت الصنف: صورة + تفاصيل + سعر في مربع مميز */
+.menuList{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.item{display:flex;gap:12px;width:100%;align-items:center;text-align:start;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;transition:border-color .18s,transform .18s,box-shadow .18s}
+.item:hover:not(:disabled){border-color:color-mix(in srgb,var(--brand) 30%,var(--line));transform:translateY(-1px);box-shadow:0 10px 24px -18px rgba(0,0,0,.5)}
+.item .info{flex:1;min-width:0}
+.item .side{flex:none;display:flex;align-items:center;gap:8px}
+.item .side .price{margin-top:0}
+.item>.addBtn{flex:none}
+.item img{width:92px;height:92px;border-radius:16px;object-fit:cover;flex:none}
+.item b{display:block;font-weight:700;font-size:1.02rem;line-height:1.35}
+.item small{display:block;color:var(--muted);font-size:.83rem;line-height:1.5;margin-top:2px}
+/* السعر في مربع مميز زي قوائم المطاعم */
+.price{display:inline-flex;align-items:center;gap:4px;margin-top:7px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--brand) 8%,var(--bg));color:var(--brand);font-weight:700;font-size:.88rem}
+.item .ph{flex:none;width:92px;height:92px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--brand) 9%,#fff);color:var(--brand);font:700 2rem "El Messiri",sans-serif}
+.item .addBtn{flex:none;align-self:center;width:34px;height:34px;border-radius:11px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:1.25rem;line-height:1;font-weight:500;box-shadow:0 6px 14px -8px color-mix(in srgb,var(--brand) 90%,transparent)}
+.addBtn:hover{filter:brightness(1.1)}
+.addBtn:active{transform:scale(.94)}
+.item.out{opacity:.5}
+.tag{font-size:.76rem;color:var(--warn);font-weight:600;margin-top:6px;display:block}
+
 </style>
 </head>
 <body>
@@ -123,6 +152,38 @@ const tr = (ar,en) => language === 'en' ? en : ar;
 const locale = () => language === 'en' ? 'en' : 'ar-EG';
 const itemName = (item) => language === 'en' && item?.name_en?.trim() ? item.name_en : (item?.name || '');
 const egp = (p) => `${(p / 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} ${tr('ج.م','EGP')}`;
+const n2 = (n) => Number(n).toLocaleString(locale());
+
+// إيموجي القسم: تاخد من اسم القسم لو كان معروف، وإلا ترجع فاضي (كل مطعم بياخدaliases بتاعته)
+const CAT_EMOJI = [
+  [/مقبلات|مقبل|سلطة|ورق عنب|حمص|متبل|mezze|appetizer|salad/i, '🥗'],
+  [/مشاوي|مشوي|كباب|grill|bbq|barbecue/i, '🍢'],
+  [/برجر|burg/i, '🍔'],
+  [/بيتزا|pizza/i, '🍕'],
+  [/ساندوتش|سندوتش|sandwich|توست|panini/i, '🥪'],
+  [/حلويات|حلو|كيك|تشيز|dessert|sweet|cake/i, '🍰'],
+  [/شاي|chai|\btea\b/i, '🍵'],
+  [/قهوة|كافي|coffee|latte|espresso|cappuccino/i, '☕'],
+  [/عصير|juice/i, '🧃'],
+  [/سموذي|smoothie/i, '🥤'],
+  [/مشروبات باردة|باردة|cold drinks/i, '🥤'],
+  [/مشروبات|drinks?/i, '🥤'],
+  [/فواكه|فاكهة|fruit/i, '🍓'],
+  [/شوربة|سوپ|soup/i, '🍲'],
+  [/رز|أرز|arroz|rice/i, '🍚'],
+  [/سمك|fish/i, '🐟'],
+  [/دجاج|فراخ|chicken/i, '🍗'],
+  [/لحم|beef|meat|steak/i, '🥩'],
+  [/زبادي|يوغurt|yogurt/i, '🥛'],
+  [/خبز|عيش|bread/i, '🫓'],
+  [/أطباق رئيسية|الرئيسية|main dishes?|mains?/i, '🍽️'],
+  [/سhorba|power/i, '🥘'],
+];
+const catEmoji = (name) => {
+  const t = String(name || '');
+  for (const [re, em] of CAT_EMOJI) if (re.test(t)) return `<span class="catEmoji" aria-hidden="true">${em}</span>`;
+  return '';
+};
 function setLanguage(value) { language = value; try { localStorage.setItem('lahza_menu_language', value); } catch {} document.documentElement.lang = value; document.documentElement.dir = value === 'ar' ? 'rtl' : 'ltr'; }
 setLanguage(language);
 const STATUS = { submitted: 'اتبعت للكاشير', accepted: 'اتأكد', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'اتلغى' };
@@ -282,13 +343,14 @@ function renderGate() {
 }
 
 function renderMenu() {
-  $('#tabs').innerHTML = D.menu.map((k, i) => `<button data-k="${esc(k.id)}" class="${i ? '' : 'on'}">${esc(k.name)}</button>`).join('');
-  $('#menu').innerHTML = D.menu.map((k) => `<section id="k${esc(k.id)}"><h2>${esc(k.name)}</h2>${k.items.map((it) => `
+  $('#tabs').innerHTML = D.menu.map((k, i) => `<button data-k="${esc(k.id)}" class="${i ? '' : 'on'}">${catEmoji(k.name)} ${esc(k.name)}</button>`).join('');
+  $('#menu').innerHTML = D.menu.map((k) => `<section id="k${esc(k.id)}"><h2>${catEmoji(k.name)} ${esc(k.name)}<span class="cnt">${n2(k.items.length)} ${tr('صنف','items')}</span></h2><div class="menuList">${k.items.map((it) => `
     <button class="item ${it.is_available ? '' : 'out'}" data-i="${esc(it.id)}" ${it.is_available ? '' : 'disabled'}>
-      ${safeImage(it.image_path) ? `<img src="${esc(it.image_path)}" alt="" loading="lazy">` : `<span class="ph" style="flex:none" aria-hidden="true">${esc(itemName(it)[0] || '?')}</span>`}
-      <span><b>${esc(itemName(it))}</b>${it.description ? `<small>${esc(it.description)}</small>` : ''}
-      <span class="price">${egp(it.price_piasters)}</span>${it.is_available ? '' : `<span class="tag">${tr('خلص النهارده','Sold out')}</span>`}</span>
-    </button>`).join('')}</section>`).join('');
+      ${safeImage(it.image_path) ? `<img src="${esc(it.image_path)}" alt="" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(itemName(it)[0] || '?')}</span>`}
+      <span class="info"><b>${esc(itemName(it))}</b>${it.description ? `<small>${esc(it.description)}</small>` : ''}
+      ${it.is_available ? '' : `<span class="tag">${tr('خلص النهارده','Sold out')}</span>`}</span>
+      <span class="side"><span class="price">${egp(it.price_piasters)}</span>${it.is_available ? `<span class="addBtn" data-add="${esc(it.id)}" role="button" tabindex="0" aria-label="${tr('ضيف للطلب','Add to order')}">+</span>` : ''}</span>
+    </button>`).join('')}</div></section>`).join('');
   if (menuObserver) menuObserver.disconnect();
   const io = menuObserver = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) {
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', 'k' + b.dataset.k === e.target.id)); } }), { rootMargin: '-80px 0px -70% 0px' });
@@ -296,10 +358,30 @@ function renderMenu() {
   $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
     document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
     document.getElementById('k' + b.dataset.k).scrollIntoView({ behavior: 'smooth' }); };
-  $('#menu').onclick = (e) => { const b = e.target.closest('.item'); if (b && !b.disabled) openItem(b.dataset.i); };
+  // زرار + السريع: الصنف من غير إضافات بيتضاف على طول، ومن غيرها بيفتح صفحة الاختيارات
+  $('#menu').onclick = (e) => {
+    const add = e.target.closest('[data-add]');
+    if (add) { e.stopPropagation(); quickAdd(add.dataset.add); return; }
+    const b = e.target.closest('.item'); if (b && !b.disabled) openItem(b.dataset.i);
+  };
+  $('#menu').onkeydown = (e) => {
+    const add = e.target.closest('[data-add]');
+    if (add && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); quickAdd(add.dataset.add); }
+  };
 }
 
 const findItem = (id) => D.menu.flatMap((k) => k.items).find((i) => i.id === id);
+
+// إضافة سريعة: لو الصنف مالهوش إضافات، بيتضاف للسلة على طول. لو عنده إضافات، بتفتح الصفحة.
+function quickAdd(id) {
+  const it = findItem(id); if (!it) return;
+  if (!isPickup() && !D.table.joined) { openItem(id); return; }
+  if (it.option_groups.length) { openItem(id); return; }
+  cart.push({ item_id: it.id, qty: 1, option_ids: [], name: itemName(it), extra: '', unit: it.price_piasters });
+  idem = null; save(); renderBar();
+  const btn = Array.from(document.querySelectorAll('[data-add]')).find(b => b.dataset.add === id);
+  if (btn) { btn.textContent = '✓'; setTimeout(() => { btn.textContent = '+'; }, 900); }
+}
 
 function openItem(id) {
   const it = findItem(id); let qty = 1;

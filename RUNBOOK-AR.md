@@ -9,11 +9,11 @@
 
 | البند | الحالة |
 |---|---|
-| الكود | جاهز ومتحقَّق: **26 migration** · **213 اختبار** (204 عدّي + 9 متخطّاة، **0 فشل**) · **9/9** اختبارات تسجيل |
+| الكود | جاهز ومتحقَّق: **27 migration** · **226 اختبار** (217 عدّي + 9 متخطّاة، **0 فشل**) · **9/9** اختبارات تسجيل |
 | الفرع المحلي | `main` = آخر commit محليًا (فوق base **`dc22bb2`** اللي هو آخر commit مدفوع على `mo-lahza`) |
 | الإنتاج الحالي | `https://lahza-three.vercel.app/` شغّال على **نسخة الطلب الذاتي** (`t.html` = 35,728 بايت · `staff.html` = 31,289 · مسار `/takeaway` شغّال) — **بس من غير تصميم الملخص الجديد** (لسه فيه `period-buttons` القديمة) |
-| الجديد (غير منشور) | 3 commits فوق `dc22bb2`: تصميم شريط الفترة في لوحة المدير + ربط `lib/pg-ca.mjs` بشهادة TLS + إصلاح واجهة التسجيل (اختبار `owner-signup-ui` كان فاشل على `dc22bb2` نفسه) |
-| الملفات الجاهزة | `/home/user/lahza-prod-hardened.zip` · `/home/user/lahza-ci-and-takeaway.patch` (**3 commits فوق `dc22bb2`** — اتحقّق إنهم بيترapplyوا نضيف على clone نضيف بـ `git am` وبنفس شجرة الـ tree بالظبط) |
+| الجديد (غير منشور) | 8 commits فوق `dc22bb2`: تصميم شريط الفترة في لوحة المدير + ربط `lib/pg-ca.mjs` بشهادة TLS + إصلاح واجهة التسجيل (اختبار `owner-signup-ui` كان فاشل على `dc22bb2` نفسه) + **تصميم لوحة المدير الجديد** + **تصميم المنيو للعميل** + **الترابيزات بالعدد مع QR (عرض/نسخ/تحميل)** + **استيراد المنيو بالذكاء الاصطناعي** |
+| الملفات الجاهزة | `/home/user/lahza-prod-hardened.zip` · `/home/user/lahza-ci-and-takeaway.patch` (**8 commits فوق `dc22bb2`** — اتحقّق إنهم بيترapplyوا نضيف على clone نضيف بـ `git am` وبنفس شجرة الـ tree بالظبط) |
 | Vercel | **مفيش وصول للـ API** لمشروع الإنتاج من الـ connector (المشروع `prj_7lgaKEWwPPKJ4k6hkha8A7tw9OSy` → 404). الإعدادات بتتعمل من الداشبورد (خطوة 9) |
 
 > ✅ اتأكدت إن production شغّال صح دلوقتي: الـ DB متوصل (`/api/t/<token>` بيرجع 404 من غير 500)، و`/api/owner/session` بيرجع 401 صح، و`/api/signup/config` بيرجع 200 بـ Supabase `gjsumlcuqltsgdixllru`، و`POST /api/t/<token>/takeaway` بيوصل الـ DB (404 من غير 500).
@@ -46,7 +46,7 @@
    # .env فيه ADMIN_DATABASE_URL (دور postgres) + ?sslmode=require
    npm install
    npm run migrate
-   # لازم يطبع 26 migration
+   # لازم يطبع 27 migration
    psql "$ADMIN_DATABASE_URL" -c "select count(*) from app.schema_migrations;"   # = 26
    ```
 7. **الأدوار والصلاحيات (بعد الـ migrations — الترتيب ده إجباري)**:
@@ -63,6 +63,8 @@
    - `PG_SSL_CA_FILE` = **اختياري دلوقتي**: لو سيبته فاضي الكود بيستخدم شهادة Supabase المدمجة (`prod-ca-2021.crt`) تلقائيًا لأجهزة Supabase. لو ظبته على Vercel لازم يبقى `/var/task/prod-ca-2021.crt` — **متسيبهاش على مسار من جهازك** (لو المسار غلط الاتصال هيفشل)
    - `OWNER_RECOVERY_ENABLED=true` ← **أنت قولت إنك هتضيفه بنفسك بعد ما أخلص**
    - `ADMIN_DATABASE_URL` **متحطّش** على Vercel
+   - **مفاتيح المنيو بالذكاء الاصطناعي** (اختيارية): `GEMINI_API_KEY` و `GROQ_API_KEY` و `OPENROUTER_API_KEY`.
+     القيم الجاهزة في ملف **`lahza-vercel-env.txt`** (بجانب الكود) — انسخها سطر سطر.
 10. **Vercel — إعدادات المشروع** (من الداشبورد، لأن الـ API مش موصول):
 
     | الإعداد | القيمة المطلوبة |

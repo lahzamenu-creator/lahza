@@ -89,6 +89,20 @@ test('المدير يدير ترابيزات مطعمه فقط، والاسم ل
   assert.equal((await cashier.post(path, { label: 'ممنوع' })).status, 403);
   assert.equal((await browser().get(path)).status, 401);
   assert.equal((await a.post(path, { label: '   ' })).status, 422);
+  // الإضافة بالعدد: أرقام تلقائية متسلسلة من غير أسماء، وبتتخطّى الأرقام المأخوذة
+  const bulk = await a.post(path, { count: 3 });
+  assert.equal(bulk.status, 201);
+  assert.equal(bulk.body.tables.length, 3);
+  const bulkLabels = bulk.body.tables.map(t => t.label);
+  assert.equal(new Set(bulkLabels).size, 3);
+  assert.deepEqual(bulkLabels, [...bulkLabels].sort((x, y) => Number(x) - Number(y)));
+  assert.ok(bulkLabels.every(l => /^\d+$/.test(l)));
+  assert.equal((await a.post(path, { count: 0 })).status, 422);
+  assert.equal((await a.post(path, { count: 61 })).status, 422);
+  // الترقيم ما بيعيدش رقم مستخدم في نفس المطعم
+  const bulkAgain = await a.post(path, { count: 2 });
+  assert.equal(bulkAgain.status, 201);
+  assert.ok(!bulkAgain.body.tables.some(t => bulkLabels.includes(t.label)));
   const created = await a.post(path, { label: 'حديقة ١' });
   assert.equal(created.status, 201);
   assert.equal(created.body.table.label, 'حديقة ١');

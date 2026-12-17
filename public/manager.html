@@ -23,8 +23,34 @@ button{cursor:pointer;border:0;background:none}
 input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 textarea{resize:vertical;min-height:72px}
 .err{color:var(--bad);font-size:.9rem;min-height:1.2em;margin-top:8px}.okmsg{color:var(--ok);font-size:.9rem;min-height:1.2em;margin-top:8px}
-#top{background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
-#top b{font-size:1.05rem;display:block}#top small{opacity:.85;font-size:.8rem}
+#top{background:var(--brand);color:#fff;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
+#top b{font-size:1rem;display:block}#top small{opacity:.85;font-size:.78rem}
+/* هوية المدير: شيك + "المدير" + الاسم بخط فخم */
+.whoBox{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.whoTick{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font-size:.82rem;font-weight:700;color:#fff}
+.whoText{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#top b{font-family:"Readex Pro",system-ui,sans-serif;font-weight:700;letter-spacing:-.015em;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#who{display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden;font-size:.76rem;opacity:.85}
+#who b{font-weight:700;font-size:.82rem;color:#fff;opacity:1}
+#who span{overflow:hidden;text-overflow:ellipsis}
+.topActions{display:flex;gap:5px;align-items:center;flex:0 0 auto}
+.topRest{display:none}
+.topActions .btn{white-space:nowrap;line-height:1.2}
+.goArrow{opacity:.7;margin-inline-start:2px;font-size:.9em}
+.btn.out{background:#DC2626;color:#fff;border:1px solid #B91C1C}
+.btn.out:hover{background:#B91C1C}
+#top .btn.sec{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.24)}
+#top .btn.sec:hover{background:rgba(255,255,255,.2)}
+/* شاشة الترحيب قبل اللوحة */
+#welcome{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--bg);padding:24px;text-align:center}
+#welcome[hidden]{display:none!important}
+.welcomeCard{max-width:340px;animation:welcomeIn .5s cubic-bezier(.2,.9,.3,1.2)}
+.welcomeEmoji{font-size:3.2rem;line-height:1;margin-bottom:10px;animation:welcomeWave 1.6s ease-in-out .3s 2}
+.welcomeCard h1{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
+.welcomeCard p{color:var(--muted);font-size:.95rem}
+@keyframes welcomeIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes welcomeWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(12deg)}}
+@media(prefers-reduced-motion:reduce){#welcome *{animation:none!important}}
 #tabs{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 #tabs button{flex:0 0 auto;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:500;white-space:nowrap}
 #tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -47,6 +73,24 @@ main{padding:0 12px;max-width:860px;margin:0 auto}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .note{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;padding:10px 12px;border-radius:12px;font-size:.88rem;margin-top:10px}
 .danger{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;padding:10px 12px;border-radius:12px;font-size:.88rem;margin-top:10px}
+/* تنبيه قابل للإغلاق: ✕ يقفله، و(!) يفتحه تاني — والكلام مخفي طول ما يكون مقفول */
+.dismissible{position:relative;padding-inline-end:34px}
+.dismissible .noteX{position:absolute;top:6px;inset-inline-end:6px;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:.95rem;line-height:1;color:#92400E;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.06)}
+.danger .noteX{color:#991B1B}
+.dismissible .noteX:hover{background:#fff}
+.dismissible[hidden]{display:none!important}
+.noteReopen{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;margin-top:8px;font-size:.8rem;font-weight:700;background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;vertical-align:middle}
+.noteReopen.danger{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.noteReopen:hover{background:#fff}
+/* الشرح المختصر: (!) يفتح الكلام بدل ما يبقى معلّق على طول */
+.hintToggle{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:.72rem;font-weight:700;display:inline-grid;place-items:center;vertical-align:middle;margin-inline-start:5px}
+.hintToggle:hover{background:#F5F5F4;color:var(--ink)}
+.hintBody{color:var(--muted);font-size:.82rem;line-height:1.6;margin:6px 0 0}
+.periodHintRow{display:flex;align-items:flex-start;gap:4px}
+.periodHintRow .period-bar{flex:1 1 auto;min-width:0}
+.hintBody[hidden]{display:none!important}
+.cardHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cardHead h2{margin:0}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .stat b{font-size:1.4rem;display:block}
 .stat span{color:var(--muted);font-size:.85rem}
@@ -77,17 +121,60 @@ a.link{color:var(--brand);text-decoration:underline}
 .smallInput{padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .price{font-weight:500}
 .topbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-@media screen { #qrPrintArea { display:none } }
-@media print {
- body > *:not(#qrPrintArea) { display:none !important }
- body { background:white; padding:0 }
- #qrPrintArea { display:block; color:#000; text-align:center }
- .qr-sheet { break-after:page; page-break-after:always; padding:12mm; }
- .qr-sheet:last-child { break-after:auto; page-break-after:auto }
- .qr-sheet svg { width:60mm; height:60mm; max-width:90%; }
- .qr-sheet h2 { font-size:20pt; margin:8mm 0 }
- .qr-sheet p { overflow-wrap:anywhere; font-size:9pt; direction:ltr }
+/* ── تنبيه أزرق عابر (٣ ثواني) ── */
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;
+  background:#1D4ED8;color:#fff;padding:12px 18px;border-radius:14px;font-size:.92rem;font-weight:600;
+  box-shadow:0 18px 40px -16px rgba(29,78,216,.85);animation:toastIn .25s ease-out;max-width:calc(100% - 32px);text-align:center}
+#toast[hidden]{display:none!important}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ── استيراد المنيو بالذكاء الاصطناعي ── */
+.aiTabs{display:flex;gap:6px;margin:12px 0 10px}
+.aiTabs button{flex:1;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:.88rem;font-weight:500}
+.aiTabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.aiBox{border:1px dashed var(--line);border-radius:14px;padding:14px;background:#FCFCFB}
+.aiBox textarea{min-height:130px;font-size:.92rem}
+.aiBox input[type=file]{font-size:.86rem;padding:9px}
+.aiBox .btn{margin-top:10px}
+.aiReview{border:1px solid #BFDBFE;background:#F5F9FF;border-radius:16px;padding:14px;margin-bottom:12px}
+.aiReview h3{font-size:1rem;margin-bottom:2px}
+.aiEngine{display:inline-block;margin-inline-start:6px;padding:2px 9px;border-radius:999px;background:#DBEAFE;color:#1D4ED8;font-size:.74rem;font-weight:600;white-space:nowrap}
+.aiCat{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;margin-top:10px}
+.aiCatHead{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.aiCatHead input{flex:1;font-weight:700}
+.aiItem{display:grid;grid-template-columns:1fr 78px 32px;gap:6px;align-items:center;margin-top:6px}
+.aiItem .aiName{grid-column:1;min-width:0;font-size:.92rem;padding:9px 10px}
+.aiItem .aiPrice{grid-column:2;font-size:.92rem;padding:9px 8px;text-align:center}
+.aiItem .aiDel{grid-column:3;width:32px;height:32px}
+.aiDesc{grid-column:1 / -1;font-size:.86rem;padding:8px 10px}
+@media (min-width:620px){
+  .aiItem{grid-template-columns:1fr 96px 32px}
 }
+
+/* ── كود QR للترابيزات: عرض / نسخ / تحميل (من غير طباعة) ── */
+.qrRow{display:flex;flex-direction:column;gap:9px;padding:11px 0;border-bottom:1px solid var(--line)}
+.qrRow:last-child{border-bottom:0}
+.qrTitle{min-width:0}
+.qrTitle b{display:block}
+.qrRow .meta{color:var(--muted);font-size:.85rem;margin-top:1px}
+.qrActs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+@media (min-width:620px){.qrRow{flex-direction:row;align-items:center;justify-content:space-between;gap:14px}}
+.qrGroup{display:flex;align-items:center;gap:6px}
+.qrView{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 14px;font-size:.85rem;font-weight:600;line-height:1.3;white-space:nowrap}
+.qrView:hover{border-color:var(--brand);color:var(--brand)}
+.qrIcon{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);display:grid;place-items:center;padding:0}
+.qrIcon:hover{border-color:var(--brand);color:var(--brand)}
+.qrIcon svg{width:16px;height:16px;display:block}
+#qrModal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(12,16,22,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#qrModal[hidden]{display:none!important}
+.qrModalCard{width:min(340px,100%);max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.55)}
+.qrModalCard h3{margin:0 0 2px;font-size:1.12rem}
+.qrModalCard .qrSub{color:var(--muted);font-size:.82rem}
+.qrFrame{background:#fff;border-radius:16px;padding:14px;margin:12px 0 8px;display:grid;place-items:center}
+.qrFrame svg{width:100%;max-width:210px;height:auto;display:block}
+.qrLink{font-size:.76rem;color:var(--muted);word-break:break-all;direction:ltr;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.qrModalActions{display:flex;gap:8px;margin-top:14px}
+.qrModalActions .btn{flex:1;font-size:.9rem;padding:10px 12px}
 
 /* ===== تقرير المدير: شريط فترة واحدة قابل للتمرير + تدرّج هادئ بألوان الهوية ===== */
 #main:has(.report-ui){max-width:1080px}
@@ -117,6 +204,7 @@ a.link{color:var(--brand);text-decoration:underline}
 @media(min-width:1000px){.report-ui .stats{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
 
+[hidden]{display:none!important}
 .subscription-alert{display:block;width:fit-content;max-width:min(420px,calc(100% - 24px));margin:10px auto;padding:8px 12px;border:1px solid #fecaca;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:.85rem;font-weight:700;text-align:center}
 </style>
 </head>
@@ -142,13 +230,17 @@ a.link{color:var(--brand);text-decoration:underline}
 
 <div id="app" hidden>
   <div id="top">
-    <div>
-      <b id="rn"></b>
-      <small id="who"></small>
+    <div class="whoBox">
+      <span class="whoTick" aria-hidden="true">✓</span>
+      <span class="whoText">
+        <b id="rn"></b>
+        <small id="who"></small>
+      </span>
     </div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <a id="goStaff" class="btn sec" href="#" style="padding:8px 10px;text-decoration:none">شاشة التشغيل</a>
-      <button class="btn sec" id="out" style="padding:8px 10px">خروج</button>
+    <div class="topRest"></div>
+    <div class="topActions">
+      <a id="goStaff" class="btn sec sm" href="#">نقطة البيع <span class="goArrow" aria-hidden="true">←</span></a>
+      <button class="btn out sm" id="out">خروج</button>
     </div>
   </div>
   <p id="subscriptionAlert" class="subscription-alert" role="status" aria-live="polite" hidden></p>
@@ -156,7 +248,31 @@ a.link{color:var(--brand);text-decoration:underline}
   <main id="main"></main>
 </div>
 
-<div id="qrPrintArea" aria-hidden="true"></div>
+<div id="welcome" hidden>
+  <div class="welcomeCard">
+    <div class="welcomeEmoji" aria-hidden="true">👋</div>
+    <h1 id="welcomeTitle">أهلاً بيك يا مدير</h1>
+    <p id="welcomeName"></p>
+  </div>
+</div>
+
+<div id="toast" hidden role="status" aria-live="polite"></div>
+
+<div id="qrModal" hidden role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+  <div class="qrModalCard">
+    <h3 id="qrModalTitle">كود QR</h3>
+    <p class="qrSub" id="qrModalSub"></p>
+    <div class="qrFrame" id="qrFrame"></div>
+    <p class="qrLink" id="qrLink"></p>
+    <div class="qrModalActions">
+      <button type="button" class="btn sec" id="qrCopy">نسخ الرابط</button>
+      <button type="button" class="btn" id="qrDownload">تحميل صورة</button>
+    </div>
+    <div class="qrModalActions">
+      <button type="button" class="btn sec full" id="qrClose" style="margin:0">إغلاق</button>
+    </div>
+  </div>
+</div>
 <script src="/vendor/qrcode-generator-1.4.4.js"></script>
 <script>
 const slug = location.pathname.split('/').filter(Boolean).pop();
@@ -165,6 +281,21 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const n2 = (n) => Number(n).toLocaleString('ar-EG');
 const show = (id) => ['login','change','app'].forEach(x => { $('#'+x).hidden = x !== id; });
+// ترحيب قصير قبل ما اللوحة تفتح — بيدوس في أي مكان بيعدّي عليه
+function showWelcome() {
+  const welcome = $('#welcome');
+  welcome.hidden = false;
+  let done = false;
+  const dismiss = () => {
+    if (done) return;
+    done = true;
+    welcome.hidden = true;
+    clearTimeout(timer);
+    welcome.removeEventListener('click', dismiss);
+  };
+  const timer = setTimeout(dismiss, 1900);
+  welcome.addEventListener('click', dismiss);
+}
 
 const ERR = {
   invalid_credentials: 'البيانات غلط.',
@@ -202,6 +333,175 @@ async function api(path, method='GET', body) {
   return j;
 }
 
+// ── التنبيهات القابلة للإغلاق ──
+// لما يقفل المدير التنبيه بيتشال من الشاشة، ويفضل مقفول لحد ما يعيد فتح الصفحة.
+// تحتها بيظهر زر (!) صغير يرجّع التنبيه لو احتاجه.
+const CLOSED_NOTICES = new Set();
+const noticeKey = (el) => el.dataset.notice || ('t' + Array.from(el.textContent).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7));
+function wireNotices(root) {
+  root.querySelectorAll('.note, .danger').forEach((el) => {
+    if (el.dataset.wired) return;
+    el.dataset.wired = '1';
+    const key = noticeKey(el);
+    el.classList.add('dismissible');
+    const close = document.createElement('button');
+    close.type = 'button'; close.className = 'noteX'; close.setAttribute('aria-label', 'إغلاق التنبيه'); close.textContent = '✕';
+    const reopen = document.createElement('button');
+    reopen.type = 'button'; reopen.className = 'noteReopen' + (el.classList.contains('danger') ? ' danger' : '');
+    reopen.setAttribute('aria-label', 'إظهار التنبيه'); reopen.textContent = '!'; reopen.hidden = true;
+    close.onclick = () => { CLOSED_NOTICES.add(key); el.hidden = true; reopen.hidden = false; };
+    reopen.onclick = () => { CLOSED_NOTICES.delete(key); el.hidden = false; reopen.hidden = true; };
+    el.append(close);
+    el.after(reopen);
+    if (CLOSED_NOTICES.has(key)) { el.hidden = true; reopen.hidden = false; }
+  });
+}
+// الشرح المختصر: زر (!) بيظهر الكلام بدل ما يبقى معلّق تحت العناوين
+function hint(key, text) {
+  return `<button type="button" class="hintToggle" data-hint="${esc(key)}" aria-expanded="false" aria-label="اعرف المزيد">!</button><p class="hintBody" data-hint-body="${esc(key)}" hidden>${text}</p>`;
+}
+document.addEventListener('click', (e) => {
+  const button = e.target.closest('.hintToggle');
+  if (!button) return;
+  const bodies = Array.from(document.querySelectorAll('.hintBody')).filter(b => b.dataset.hintBody === button.dataset.hint);
+  if (!bodies.length) return;
+  const open = bodies[0].hidden;
+  bodies.forEach(b => { b.hidden = !open; });
+  button.setAttribute('aria-expanded', String(open));
+  bodies.forEach(b => b.dispatchEvent(new Event('hint-toggle')));
+});
+function wireHints(root) {
+  root.querySelectorAll('.hintBody').forEach((body) => {
+    if (body.dataset.wired) return;
+    const key = body.dataset.hintBody;
+    const button = Array.from(document.querySelectorAll('.hintToggle')).find(b => b.dataset.hint === key);
+    if (!button) return;
+    body.dataset.wired = '1';
+    button.setAttribute('aria-expanded', String(!body.hidden));
+  });
+}
+const enhance = (root) => { wireNotices(root); wireHints(root); };
+
+// ── كود QR للترابيزات: عرض / نسخ / تحميل (من غير طباعة) ──
+const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+const ICON_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 19h16"/></svg>';
+let QR_CURRENT = null;   // الجدول اللي معروض دلوقتي
+
+const tableUrl = (t) => new URL('/t/' + t.token, location.origin).href;
+
+function qrSvg(url) {
+  if (typeof qrcode !== 'function') return null;
+  const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+  const holder = document.createElement('div');
+  holder.innerHTML = qr.createSvgTag({ scalable: true, margin: 8 });
+  return holder.firstElementChild;
+}
+
+// عرض كود QR في نافذة: صورة كبيرة + الرابط + زرارين نسخ/تحميل
+function openQr(table) {
+  if (!table) return;
+  const url = tableUrl(table);
+  const svg = qrSvg(url);
+  if (!svg) { $('#tableError').textContent = 'تعذر تحميل مولّد QR. حدّث الصفحة.'; return; }
+  QR_CURRENT = table;
+  $('#qrModalTitle').textContent = table.kind === 'pickup' ? 'كود نقطة الاستلام' : 'كود الترابيزة ' + table.label;
+  $('#qrModalSub').textContent = table.kind === 'pickup' ? 'امسحه بـ الكاميرا أو نزّل الصورة' : 'امسحه بـ الكاميرا أو نزّل الصورة وحطّه على الترابيزة';
+  const frame = $('#qrFrame'); frame.replaceChildren(svg);
+  $('#qrLink').textContent = url;
+  wireQrModal();
+  $('#qrModal').hidden = false;
+  $('#qrClose').focus();
+}
+
+function closeQr() { $('#qrModal').hidden = true; QR_CURRENT = null; }
+
+async function copyTableLink(table) {
+  if (!table) return;
+  const url = tableUrl(table);
+  const ok = await copyText(url);
+  const error = $('#tableError');
+  if (ok) { error.className = 'okmsg'; error.textContent = 'اتنسخ رابط الترابيزة.'; }
+  else { error.className = 'err'; error.textContent = 'مقدرناش ننسخ الرابط. انسخه يدوي: ' + url; }
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch { /* fallback below */ }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+    document.body.append(area); area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch { return false; }
+}
+
+// تحميل صورة كود QR (PNG) — عشان المدير ينزّلها على موبايله ويطبعها أو يبعتها
+async function downloadTableQr(table) {
+  if (!table) return;
+  const url = tableUrl(table);
+  const svg = qrSvg(url);
+  if (!svg) { $('#tableError').textContent = 'تعذر تحميل مولّد QR. حدّث الصفحة.'; return; }
+  const name = (table.kind === 'pickup' ? 'pickup-' : 'table-') + table.label;
+  const svgText = new XMLSerializer().serializeToString(svg);
+  const png = await svgToPng(svgText, 720);
+  if (png) { downloadBlob(png, name + '.png'); return; }
+  downloadBlob(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }), name + '.svg');
+}
+
+function downloadBlob(blob, filename) {
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href; a.download = filename;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 2000);
+}
+
+// ربط نافذة الـ QR (مرة واحدة)
+function wireQrModal() {
+  if ($('#qrModal').dataset.wired) return;
+  $('#qrModal').dataset.wired = '1';
+  $('#qrClose').onclick = closeQr;
+  $('#qrCopy').onclick = () => { if (QR_CURRENT) copyTableLink(QR_CURRENT); };
+  $('#qrDownload').onclick = () => { if (QR_CURRENT) downloadTableQr(QR_CURRENT); };
+  $('#qrModal').onclick = (e) => { if (e.target === $('#qrModal')) closeQr(); };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#qrModal').hidden) closeQr();
+  });
+}
+
+function svgToPng(svgText, size) {
+  return new Promise((resolve) => {
+    try {
+      const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+          ctx.drawImage(img, 0, 0, size, size);
+          canvas.toBlob((out) => { URL.revokeObjectURL(url); resolve(out); }, 'image/png');
+        } catch { URL.revokeObjectURL(url); resolve(null); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    } catch { resolve(null); }
+  });
+}
+// أي محتوى يتضاف في اللوحة بيتوصل أوتوماتيك (مراقب واحد بدل استدعاء في كل دالة رسم)
+new MutationObserver((records) => {
+  for (const record of records) for (const node of record.addedNodes) {
+    if (node.nodeType !== 1) continue;
+    enhance(node);
+    enhance(node.parentElement || document);
+  }
+}).observe(document.documentElement, { childList: true, subtree: true });
+
 let ME = null;
 let SETTINGS = null;
 let TAB = 'settings';
@@ -224,7 +524,7 @@ async function refreshSubscriptionNotice() {
 async function boot() {
   try { ME = await api('/me'); } catch { show('login'); return; }
   if (ME.staff.role !== 'manager') {
-    $('#le').textContent = 'الحساب ده مش مدير. استخدم شاشة التشغيل.';
+    $('#le').textContent = 'الحساب ده مش مدير. استخدم نقطة البيع.';
     show('login');
     return;
   }
@@ -234,9 +534,11 @@ async function boot() {
   document.documentElement.style.setProperty('--accent', r.color_accent);
   $('#lname').textContent = r.name;
   if (ME.staff.must_change_secret) { show('change'); return; }
-  $('#rn').textContent = r.name;
-  $('#who').textContent = ME.staff.display_name + ' · مدير';
+  $('#rn').textContent = ME.staff.display_name;
+  $('#who').innerHTML = `<b>المدير</b><span>${esc(r.name)}</span>`;
   $('#goStaff').href = staffLink();
+  $('#welcomeName').textContent = ME.staff.display_name + ' — ' + r.name;
+  showWelcome();
   show('app');
   $('#subscriptionAlert').hidden = true;
   refreshSubscriptionNotice();
@@ -250,7 +552,7 @@ $('#lb').onclick = async () => {
   const b = $('#lb'); b.disabled = true;
   try {
     const r = await api('/login', 'POST', { login: $('#lu').value.trim(), secret: $('#ls').value });
-    if (r.role !== 'manager') { $('#le').textContent = 'ده حساب ' + (r.role === 'cashier' ? 'كاشير' : 'مطبخ') + ' — استخدم شاشة التشغيل.'; return; }
+    if (r.role !== 'manager') { $('#le').textContent = 'ده حساب ' + (r.role === 'cashier' ? 'كاشير' : 'مطبخ') + ' — استخدم نقطة البيع.'; return; }
     $('#ls').value = '';
     await boot();
   } catch (e) { $('#le').textContent = say(e); }
@@ -274,7 +576,7 @@ function setupTabs() {
     ['settings', 'الإعدادات'],
     ['menu', 'المنيو'],
     ['tables', 'الترابيزات و QR'],
-    ['staff', 'الموظفين'],
+    ['staff', 'فريق العمل'],
   ];
   $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-t="${k}" class="${k===TAB?'on':''}">${l}</button>`).join('');
   $('#tabs').onclick = (e) => {
@@ -298,11 +600,11 @@ async function loadTab() {
 // إدارة بيانات دخول الكاشير والمطبخ بواسطة مدير المطعم فقط.
 async function renderStaff() {
   const main = $('#main');
-  main.innerHTML = '<div class="card">بيحمّل بيانات الموظفين...</div>';
+  main.innerHTML = '<div class="card">بيحمّل بيانات فريق العمل...</div>';
   try {
     const data = await api('/manager-staff');
     if (TAB !== 'staff') return;
-    main.innerHTML = `<div class="card"><h2>الموظفين</h2><p class="muted">تقدر تعدّل اسم المستخدم أو تصدر رقم سري مؤقت جديد للكاشير والمطبخ. الرقم القديم مش بيظهر تاني.</p><p id="staffError" class="err" role="alert"></p><div id="temporaryPin" class="note" role="status" hidden></div>
+    main.innerHTML = `<div class="card"><h2 class="cardHead">فريق العمل ${hint('staffHint','تقدر تعدّل اسم المستخدم أو تصدر رقم سري مؤقت جديد للكاشير والمطبخ. الرقم القديم مش بيظهر تاني.')}</h2><p id="staffError" class="err" role="alert"></p><div id="temporaryPin" class="note" role="status" hidden></div>
       ${data.staff.length ? data.staff.map(x=>`<div class="row"><div><b>${esc(x.display_name)}</b><div class="meta">${x.role==='cashier'?'كاشير':'مطبخ'} · ${esc(x.login)} ${x.active?'':'· غير نشط'}</div></div><div class="actions"><button type="button" class="btn sec sm" data-edit-staff="${esc(x.id)}">تعديل</button><button type="button" class="btn sec sm" data-reset-pin="${esc(x.id)}" ${x.active?'':'disabled'}>رقم سري جديد</button></div></div>`).join(''):'<p class="muted">مفيش حسابات كاشير أو مطبخ.</p>'}</div>
       <div class="card"><h2>تغيير كلمة مرور المدير</h2><form id="managerSecretForm"><div class="field"><label for="managerCurrent">كلمة المرور الحالية</label><input type="password" id="managerCurrent" autocomplete="current-password" required></div><div class="field"><label for="managerNext">كلمة المرور الجديدة</label><input type="password" id="managerNext" autocomplete="new-password" minlength="8" maxlength="128" required></div><button class="btn sm" type="submit">تغيير كلمة المرور</button><p id="managerSecretMessage" role="status" class="muted"></p></form></div>`;
     main.querySelectorAll('[data-edit-staff]').forEach(button=>button.onclick=async()=>{
@@ -335,26 +637,30 @@ async function renderTables() {
     if (TAB !== 'tables') return;
     const dining = tables.filter(t => t.kind !== 'pickup');
     const pickup = tables.filter(t => t.kind === 'pickup');
-    const card = (t) => `<div class="row"><div><b>${esc(t.label)}</b>
-      <div class="meta">${t.active ? 'مفعّلة' : 'غير مفعّلة'}${t.has_open_session ? ' · عليها جلسة مفتوحة' : ''}</div></div>
-      <div class="actions"><button type="button" class="btn sec sm" data-rename="${esc(t.id)}">تعديل الاسم</button><button type="button" class="btn sec sm" data-active="${esc(t.id)}">${t.active ? 'تعطيل' : 'تفعيل'}</button><button type="button" class="btn sec sm" data-print="${esc(t.id)}" ${t.active ? '' : 'disabled'}>طباعة QR</button><button type="button" class="btn sec sm" data-download="${esc(t.id)}" ${t.active ? '' : 'disabled'}>تحميل QR</button></div></div>`;
-    main.innerHTML = `<div class="card"><h2>الترابيزات</h2>
-      <p class="muted">ضيف ترابيزة أو عدّل اسمها. تغيير الاسم مش بيغيّر رابط الترابيزة.</p>
-      <form id="tableAdd"><div class="field"><label for="tableName">اسم أو رقم الترابيزة</label>
-      <input id="tableName" maxlength="20" required></div><button class="btn full" type="submit">إضافة ترابيزة</button></form>
+    const tableName = (t) => t.kind === 'pickup' ? esc(t.label) : (/^\d+$/.test(String(t.label)) ? 'ترابيزة ' + n2(t.label) : esc(t.label));
+    const card = (t) => `<div class="qrRow">
+      <div class="qrTitle"><b>${tableName(t)}</b>
+        <div class="meta">${t.active ? 'مفعّلة' : 'غير مفعّلة'}${t.has_open_session ? ' · عليها جلسة مفتوحة' : ''}</div></div>
+      <div class="qrActs">
+        <button type="button" class="qrView" data-qr="${esc(t.id)}">عرض</button>
+        <button type="button" class="qrIcon" data-copy="${esc(t.id)}" aria-label="نسخ رابط ${esc(t.label)}" title="نسخ الرابط">${ICON_COPY}</button>
+        <button type="button" class="qrIcon" data-dl="${esc(t.id)}" aria-label="تحميل صورة كود QR" title="تحميل صورة">${ICON_DOWN}</button>
+        <button type="button" class="btn sec sm" data-active="${esc(t.id)}">${t.active ? 'تعطيل' : 'تفعيل'}</button>
+      </div></div>`;
+    main.innerHTML = `<div class="card"><h2 class="cardHead">الترابيزات ${hint('tablesHint','اكتب عدد الترابيزات وهتترقّم لوحدها. كل ترابيزة ليها كود QR — اضغط «عرض» تشوفه، وتنسخ رابطه أو تنزّل صورته وتحطه على الترابيزة.')}</h2>
+      <form id="tableAdd"><div class="field"><label for="tableCount">عدد الترابيزات</label>
+      <input id="tableCount" type="number" inputmode="numeric" min="1" max="60" value="1" required></div><button class="btn full" type="submit">إضافة</button></form>
       <p id="tableError" class="err" role="alert"></p></div>
-      <div class="card"><h2>الترابيزات الحالية</h2>
+      <div class="card"><h2 class="cardHead">الترابيزات الحالية ${hint('tablesCount', dining.length ? 'عندك ' + n2(dining.length) + ' ترابيزة.' : 'لسه مفيش ترابيزات.')}</h2>
       ${dining.length ? dining.map(card).join('') : '<p class="muted">مفيش ترابيزات لسه.</p>'}
-      <div class="actions"><button class="btn sec" id="printAllTables" type="button">طباعة QR لكل الترابيزات المفعّلة</button></div><p class="note">قبل الطباعة اتأكد إنك فاتح الدومين النهائي؛ الروابط بتتكوّن من عنوان الموقع الحالي.</p></div>
-      <div class="card"><h2>نقطة الاستلام (تيك أواي)</h2>
-      <p class="muted">نقطة استلام واحدة أو أكتر. الـ QR بتاعها يتلزق على الكاونتر: العميل يسكنه، يطلب من غير كود، وياخد رقم استلام.</p>
+      <p class="note">كود QR بيتكوّن من عنوان الموقع الحالي؛ قبل ما تشاركه مع العملاء اتأكد إنك فاتح الدومين النهائي.</p></div>
+      <div class="card"><h2 class="cardHead">نقطة الاستلام (تيك أواي) ${hint('pickupHint','نقطة استلام واحدة أو أكتر. الـ QR بتاعها يتلزق على الكاونتر: العميل يسكنه، يطلب من غير كود، وياخد رقم استلام.')}</h2>
       <form id="pickupAdd"><div class="field"><label for="pickupName">اسم نقطة الاستلام</label>
       <input id="pickupName" maxlength="20" value="استلام من الفرع" required></div><button class="btn full" type="submit">إضافة نقطة استلام</button></form>
-      ${pickup.length ? pickup.map(card).join('') : '<p class="muted">مفيش نقاط استلام لسه.</p>'}
-      <div class="actions"><button class="btn sec" id="printAllPickup" type="button">طباعة QR لكل نقاط الاستلام</button></div></div>`;
+      ${pickup.length ? pickup.map(card).join('') : '<p class="muted">مفيش نقاط استلام لسه.</p>'}</div>`;
     $('#tableAdd').onsubmit = async (e) => {
       e.preventDefault(); const button = e.currentTarget.querySelector('button'); button.disabled = true;
-      try { await api('/manager-tables', 'POST', { label: $('#tableName').value.trim() }); await renderTables(); }
+      try { await api('/manager-tables', 'POST', { count: Number($('#tableCount').value) }); await renderTables(); }
       catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
     };
     $('#pickupAdd').onsubmit = async (e) => {
@@ -362,37 +668,9 @@ async function renderTables() {
       try { await api('/manager-tables', 'POST', { label: $('#pickupName').value.trim(), kind: 'pickup' }); await renderTables(); }
       catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
     };
-    const printTables = (selected) => {
-      if (!selected.length) { $('#tableError').textContent = 'مفيش ترابيزات مفعّلة للطباعة.'; return; }
-      if (typeof qrcode !== 'function') { $('#tableError').textContent = 'تعذر تحميل مولّد QR. حدّث الصفحة.'; return; }
-      const area = $('#qrPrintArea'); area.replaceChildren();
-      try {
-        selected.forEach(t => {
-          const url = new URL('/t/' + t.token, location.origin).href;
-          const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
-          const sheet = document.createElement('section'); sheet.className = 'qr-sheet';
-          const title = document.createElement('h2'); title.textContent = (t.kind === 'pickup' ? 'نقطة استلام: ' : 'ترابيزة ') + t.label;
-          const code = document.createElement('div'); code.innerHTML = qr.createSvgTag({ scalable: true, margin: 8 });
-          const link = document.createElement('p'); link.textContent = url;
-          sheet.append(title, code, link); area.append(sheet);
-        });
-        window.print();
-      } catch { $('#tableError').textContent = 'تعذرت طباعة QR. راجع الرابط وحاول تاني.'; }
-    };
-    $('#printAllTables').onclick = () => printTables(dining.filter(t => t.active));
-    $('#printAllPickup').onclick = () => printTables(pickup.filter(t => t.active));
-    main.querySelectorAll('[data-print]').forEach(button => button.onclick = () => printTables(tables.filter(t => t.id === button.dataset.print && t.active)));
-    main.querySelectorAll('[data-download]').forEach(button => button.onclick = () => {
-      try {
-        const t = tables.find(x => x.id === button.dataset.download && x.active);
-        if (!t || typeof qrcode !== 'function') throw new Error('qr');
-        const qr = qrcode(0, 'M'); qr.addData(new URL('/t/' + t.token, location.origin).href); qr.make();
-        const file = new Blob([qr.createSvgTag({ scalable: true, margin: 8 })], { type: 'image/svg+xml;charset=utf-8' });
-        const objectUrl = URL.createObjectURL(file); const a = document.createElement('a');
-        a.href = objectUrl; a.download = `lahza-${t.kind === 'pickup' ? 'pickup' : 'table'}-${t.id}.svg`; document.body.append(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
-      } catch { $('#tableError').textContent = 'تعذر تحميل QR. حاول تاني.'; }
-    });
+    main.querySelectorAll('[data-qr]').forEach(button => button.onclick = () => openQr(tables.find(t => t.id === button.dataset.qr)));
+    main.querySelectorAll('[data-copy]').forEach(button => button.onclick = () => copyTableLink(tables.find(t => t.id === button.dataset.copy)));
+    main.querySelectorAll('[data-dl]').forEach(button => button.onclick = () => downloadTableQr(tables.find(t => t.id === button.dataset.dl)));
     main.querySelectorAll('[data-active]').forEach(button => button.onclick = async () => {
       const table = tables.find(t => t.id === button.dataset.active);
       if (!table.active || confirm('تعطيل الترابيزة هيوقف رابطها ويخفيها من الكاشير. متأكد؟')) {
@@ -400,14 +678,6 @@ async function renderTables() {
         try { await api('/manager-tables/' + table.id + '/active', 'POST', { active: !table.active }); await renderTables(); }
         catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
       }
-    });
-    main.querySelectorAll('[data-rename]').forEach(button => button.onclick = async () => {
-      const table = tables.find(t => t.id === button.dataset.rename);
-      const label = prompt('اسم الترابيزة الجديد:', table.label);
-      if (label === null) return;
-      button.disabled = true;
-      try { await api('/manager-tables/' + table.id, 'PATCH', { label: label.trim() }); await renderTables(); }
-      catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
     });
   } catch (error) {
     if (TAB === 'tables') main.innerHTML = `<div class="card"><p class="err">${esc(say(error))}</p><button class="btn sec" id="retryTables">إعادة المحاولة</button></div>`;
@@ -450,21 +720,21 @@ async function renderDashboard() {
     const [data, page] = await Promise.all([api('/dashboard?' + query), api('/dashboard-orders?' + query)]);
     if (TAB !== 'dashboard' || generation !== dashGeneration) return;
     const s = data.summary;
-    main.innerHTML = `<div class="card report-ui"><div class="topbar"><div><h2>الفترة الزمنية للتقرير</h2><p class="report-caption">اختار الفترة لعرض ملخص الطلبات والفواتير بتوقيت القاهرة</p></div><div class="actions"><button type="button" class="btn sec sm" id="dashRefresh">تحديث ↻</button><button type="button" class="btn ok sm" id="dashExport">تصدير Excel</button><button type="button" class="btn sec sm" id="dashPdf">تقرير PDF</button></div></div>
+    main.innerHTML = `<div class="card report-ui"><div class="topbar"><div><h2 class="cardHead">الفترة الزمنية للتقرير ${hint('dashPeriod','اختار الفترة لعرض ملخص الطلبات والفواتير')}</h2></div><div class="actions"><button type="button" class="btn sec sm" id="dashRefresh">تحديث ↻</button><button type="button" class="btn ok sm" id="dashExport">تصدير Excel</button><button type="button" class="btn sec sm" id="dashPdf">تقرير PDF</button></div></div>
       <form id="dashFilter"><select id="dashPeriod" hidden><option value="today">النهارده</option><option value="yesterday">امبارح</option><option value="last_7_days">آخر ٧ أيام</option><option value="this_month">الشهر الحالي</option><option value="last_week">الأسبوع اللي فات</option><option value="last_month">الشهر اللي فات</option><option value="custom">فترة محددة</option></select>
-      <div class="period-bar"><button type="button" class="period-arrow" id="periodPrev" aria-label="الخيار السابق" title="الخيار السابق">›</button><div class="period-track" id="periodTrack" role="group" aria-label="الفترة الزمنية">${[['today','النهارده'],['yesterday','امبارح'],['last_7_days','آخر ٧ أيام'],['this_month','الشهر الحالي'],['last_week','الأسبوع اللي فات'],['last_month','الشهر اللي فات'],['custom','فترة محددة']].map(([v,label]) => `<button type="button" data-period="${v}" aria-pressed="${dashPeriod.period === v}">${label}</button>`).join('')}</div><button type="button" class="period-arrow" id="periodNext" aria-label="الخيار التالي" title="الخيار التالي">‹</button></div>
+      <div class="periodHintRow">${hint('dashHint','آخر ٧ أيام تشمل النهارده. الأسبوع اللي فات من الاثنين للأحد والشهر اللي فات شهر تقويمي كامل.')}<div class="period-bar"><button type="button" class="period-arrow" id="periodPrev" aria-label="الخيار السابق" title="الخيار السابق">›</button><div class="period-track" id="periodTrack" role="group" aria-label="الفترة الزمنية">${[['today','النهارده'],['yesterday','امبارح'],['last_7_days','آخر ٧ أيام'],['this_month','الشهر الحالي'],['last_week','الأسبوع اللي فات'],['last_month','الشهر اللي فات'],['custom','فترة محددة']].map(([v,label]) => `<button type="button" data-period="${v}" aria-pressed="${dashPeriod.period === v}">${label}</button>`).join('')}</div><button type="button" class="period-arrow" id="periodNext" aria-label="الخيار التالي" title="الخيار التالي">‹</button></div></div>
       <div id="dashDates" class="report-dates" hidden><label>من<input type="date" id="dashFrom" min="2000-01-01" max="2100-12-31"></label><label>إلى<input type="date" id="dashTo" min="2000-01-01" max="2100-12-31"></label><button type="submit" class="btn sec sm">عرض الفترة</button></div><p class="err" id="dashFilterError" role="alert"></p></form>
-      <p class="report-hint">آخر ٧ أيام تشمل النهارده. الأسبوع اللي فات من الاثنين للأحد والشهر اللي فات شهر تقويمي كامل.</p></div>
-      <div class="card report-ui"><div class="topbar"><h2>ملخص الفترة</h2><span class="pill">بتوقيت القاهرة</span></div><div class="stats">
+</div>
+      <div class="card report-ui"><div class="topbar"><h2 class="cardHead">ملخص الفترة ${hint('dashCollect','التحصيل حسب وقت الفاتورة، وممكن يشمل طلبات اتعملت قبل الفترة. شامل الخصم والخدمة والضريبة.')}</h2></div><div class="stats">
       <div class="stat highlight"><b>${dashMoneyHtml(s.collected_piasters)}</b><span>إجمالي الفواتير المحصلة</span></div>
       <div class="stat"><b>${n2(s.receipts_today)}</b><span>عدد الفواتير المحصلة</span></div>
       <div class="stat"><b>${n2(s.orders_today)}</b><span>طلبات الفترة (تشمل الملغي)</span></div>
       <div class="stat"><b>${n2(s.cancelled_today)}</b><span>طلبات ملغية</span></div>
       <div class="stat"><b>${n2(s.open_tables)}</b><span>جلسات ترابيزات مفتوحة الآن</span></div></div>
-      <p class="report-caption" style="margin-top:14px">التحصيل حسب وقت الفاتورة، وممكن يشمل طلبات اتعملت قبل الفترة. شامل الخصم والخدمة والضريبة.</p></div>
-      <div class="card report-ui report-slowest"><h2>أطول طلب لحد الجاهزية في الفترة</h2>${data.slowest ? dashOrder(data.slowest) : '<p class="muted">مفيش طلب مسجّل له وقت جاهزية في الفترة.</p>'}
-      <p class="note">المدة من استلام الطلب لحد الضغط على «جاهز»، وتشمل الانتظار والدفع لو موجود. الطلبات اللي اتقدمت من غير تسجيل «جاهز» والقديمة مش هنخمن مدتها.</p></div>
-      <div class="card report-ui report-list"><h2>طلبات الفترة</h2><p class="report-caption">طلبات الصالة والكاونتر والاستلام من الفرع للفترة المختارة</p><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات في الفترة.</p>'}</div>
+</div>
+      <div class="card report-ui report-slowest"><h2 class="cardHead">أطول طلب لحد الجاهزية في الفترة ${hint('dashSlow','المدة من استلام الطلب لحد الضغط على «جاهز»، وتشمل الانتظار والدفع لو موجود. الطلبات اللي اتقدمت من غير تسجيل «جاهز» والقديمة مش هنخمن مدتها.')}</h2>${data.slowest ? dashOrder(data.slowest) : '<p class="muted">مفيش طلب مسجّل له وقت جاهزية في الفترة.</p>'}
+      </div>
+      <div class="card report-ui report-list"><h2 class="cardHead">طلبات الفترة ${hint('dashList','طلبات الصالة والكاونتر والاستلام من الفرع للفترة المختارة')}</h2><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات في الفترة.</p>'}</div>
       <p class="err" id="dashError" role="alert"></p><button class="btn sec full" id="dashMore" ${page.has_more ? '' : 'hidden'}>عرض طلبات أقدم</button></div>`;
     $('#dashPeriod').value = dashPeriod.period;
     $('#dashFrom').value = dashPeriod.from; $('#dashTo').value = dashPeriod.to;
@@ -611,11 +881,11 @@ async function renderSettings() {
       </div>
     </div>
     <div class="field">
-      <label>صورة غلاف صفحة العميل</label>
+      <label class="cardHead">صورة غلاف صفحة العميل ${hint('coverHint','يفضل صورة أفقية؛ أقصى حجم 500KB. قد تُقص الأطراف على بعض الشاشات.')}</label>
       <div id="coverPrev" style="max-width:360px;aspect-ratio:2/1;border-radius:12px;overflow:hidden;background:#eee;display:flex;align-items:center;justify-content:center">${s.cover_path ? `<img src="${esc(s.cover_path)}" alt="معاينة الغلاف" style="width:100%;height:100%;object-fit:cover">` : 'الشكل الافتراضي'}</div>
       <input id="st_cover_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
       <div class="actions" style="margin-top:8px"><button class="btn sec" id="btnUploadCover" type="button">رفع الغلاف</button><button class="btn sec" id="btnRemoveCover" type="button">إزالة الغلاف</button></div>
-      <p class="muted">يفضل صورة أفقية؛ أقصى حجم 500KB. قد تُقص الأطراف على بعض الشاشات.</p>
+
     </div>
     <div class="grid two">
       <div class="field">
@@ -639,9 +909,9 @@ async function renderSettings() {
   </div>
 
   <div class="card">
-    <h2>الدفع</h2>
+    <h2 class="cardHead">الدفع ${hint('payHint','وسائل الدفع اللي الكاشير يقدر يسجلها (طريقة الدفع بتظهر للكاشير مش للعميل).')}</h2>
     <div class="row"><div><b>الدفع قبل التحضير (Pay-first)</b><div class="meta">لو مفعّل: الطلب مايتحضّرش إلا بعد ما الكاشير يستلم الدفع</div></div><label class="sw"><input type="checkbox" id="st_pay_first" ${s.pay_first?'checked':''}></label></div>
-    <p class="muted" style="margin:8px 0 4px">وسائل الدفع اللي الكاشير يقدر يسجلها (طريقة الدفع بتظهر للكاشير مش للعميل):</p>
+
     <div class="row"><div><b>كاش</b></div><label class="sw"><input type="checkbox" id="st_pay_cash" ${s.pay_cash?'checked':''}></label></div>
     <div class="row"><div><b>كارت</b></div><label class="sw"><input type="checkbox" id="st_pay_card" ${s.pay_card?'checked':''}></label></div>
     <div class="row"><div><b>محفظة / InstaPay</b></div><label class="sw"><input type="checkbox" id="st_pay_wallet" ${s.pay_wallet?'checked':''}></label></div>
@@ -666,9 +936,9 @@ async function renderSettings() {
         <input id="st_loyalty_visits" type="number" min="1" max="50" dir="ltr" value="${esc(String(s.loyalty_visits))}">
       </div>
       <div class="field">
-        <label>بداية يوم العمل (ساعة القاهرة)</label>
+        <label class="cardHead">بداية يوم العمل ${hint('dayStartHint','مفيد للكافيهات اللي بتقفل بعد نص الليل.')}</label>
         <input id="st_loyalty_day_starts_hour" type="number" min="0" max="12" dir="ltr" value="${esc(String(s.loyalty_day_starts_hour ?? 6))}">
-        <p class="muted" style="margin-top:4px">مفيد للكافيهات اللي بتقفل بعد نص الليل.</p>
+
       </div>
     </div>
   </div>
@@ -857,11 +1127,11 @@ async function renderMenu() {
   catch (e) { main.innerHTML = `<div class="card"><p class="err">${esc(say(e))}</p></div>`; return; }
 
   main.innerHTML = `
+    <div id="aiReview"></div>
     <div class="card">
       <div class="topbar">
         <div>
-          <h2 style="margin:0">المنيو</h2>
-          <p class="muted">أضف أقسام وأصناف وصور وأسعار وإضافات. التغييرات بتظهر للعميل بعد الحفظ.</p>
+          <h2 class="cardHead" style="margin:0">المنيو ${hint('menuHint','أضف أقسام وأصناف وصور وأسعار وإضافات. التغييرات بتظهر للعميل بعد الحفظ.')}</h2>
         </div>
         <div class="actions" style="margin-top:0">
           <button class="btn sec sm" id="btnReloadMenu">تحديث</button>
@@ -871,10 +1141,241 @@ async function renderMenu() {
       <div id="newCatBox"></div>
       <div id="cats"></div>
     </div>
+    <div class="card">
+      <h2 class="cardHead" style="margin:0">استيراد منيو بالذكاء الاصطناعي ${hint('aiHint','ارفع صورة المنيو أو الصق نصه.بنطلعهولك مسودة تراجعها وتعدّلها قبل ما تنشر — من غير موافقة المنيو ما بينزلش للعميل.')}</h2>
+      <p class="muted" style="margin-top:6px">النتيجة بتيجي مسودة. المنيو الحقيقي بينزل بعد ما تعتمدها بإيدك.</p>
+      <div class="aiTabs">
+        <button type="button" class="on" data-ai-tab="image">صورة المنيو</button>
+        <button type="button" data-ai-tab="text">نص المنيو</button>
+      </div>
+      <div class="aiBox" id="aiPaneImage">
+        <input type="file" id="aiFile" accept="image/*">
+        <button class="btn" id="aiAnalyzeFile" type="button">حلّل المنيو</button>
+      </div>
+      <div class="aiBox" id="aiPaneText" hidden>
+        <textarea id="aiText" placeholder="الصق هنا منيو المطعم… مثال:&#10;مشروبات ساخنة&#10;شاي — 25&#10;قهوة لاتيه — 65"></textarea>
+        <button class="btn" id="aiAnalyzeText" type="button">حلّل المنيو</button>
+      </div>
+      <p id="aiError" class="err" role="alert"></p>
+    </div>
   `;
   $('#btnReloadMenu').onclick = renderMenu;
   $('#btnAddCat').onclick = () => showNewCatForm();
   renderCats();
+  setupAiImport();
+}
+
+// ═══════════════ استيراد المنيو بالذكاء الاصطناعي (مسودة ← مراجعة ← اعتماد)
+// ═══════════════
+// المنيو ما بينزلش للعميل غير لما المدير يعتمد المسودة بإيده.
+let AI_DRAFT = null;   // المسودة اللي بنراجعها دلوقتي
+let AI_ENGINE = null;  // المحرك اللي عمل التحليل (Gemini / Groq / المحلل المحلي)
+
+function showToast(message, ms = 3000) {
+  const toast = $('#toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => { toast.hidden = true; }, ms);
+}
+
+function setupAiImport() {
+  const paneImage = $('#aiPaneImage'), paneText = $('#aiPaneText');
+  document.querySelectorAll('[data-ai-tab]').forEach((button) => button.onclick = () => {
+    document.querySelectorAll('[data-ai-tab]').forEach((b) => b.classList.toggle('on', b === button));
+    paneImage.hidden = button.dataset.aiTab !== 'image';
+    paneText.hidden = button.dataset.aiTab !== 'text';
+  });
+  $('#aiAnalyzeFile').onclick = () => analyzeFromFile();
+  $('#aiAnalyzeText').onclick = () => analyzeFromText();
+}
+
+const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result || ''));
+  reader.onerror = () => reject(new Error('read_failed'));
+  reader.readAsDataURL(file);
+});
+
+// نصغّر الصورة في المتصفح قبل الرفع: بتبقى أسرع، وبتبقى ضمن حد الطلب،
+// والموديل بيقراها أهدى. أقصى ضلع ١٦٠٠ بكسل.
+const MAX_IMAGE_EDGE = 1600;
+function shrinkImage(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      } catch { resolve(dataUrl); }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function analyzeFromFile() {
+  const file = $('#aiFile').files && $('#aiFile').files[0];
+  if (!file) { $('#aiError').textContent = 'اختار صورة المنيو الأول.'; return; }
+  $('#aiError').textContent = '';
+  const button = $('#aiAnalyzeFile');
+  button.disabled = true; button.textContent = 'بنحلّل…';
+  try {
+    const original = await readFileAsDataUrl(file);
+    const shrunk = await shrinkImage(original);
+    const comma = shrunk.indexOf(',');
+    const mime = (shrunk.slice(0, comma).match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+    const data = comma >= 0 ? shrunk.slice(comma + 1) : shrunk;
+    if (data.length > 5 * 1024 * 1024) { $('#aiError').textContent = 'الصورة كبيرة أوي. جرّب صورة أصغر.'; return; }
+    await runAnalyze({ image: { mime, data } });
+  } catch (error) {
+    $('#aiError').textContent = say(error);
+  } finally {
+    button.disabled = false; button.textContent = 'حلّل المنيو';
+  }
+}
+
+async function analyzeFromText() {
+  const text = $('#aiText').value.trim();
+  if (!text) { $('#aiError').textContent = 'الصق منيو الأول.'; return; }
+  $('#aiError').textContent = '';
+  const button = $('#aiAnalyzeText');
+  button.disabled = true; button.textContent = 'بنحلّل…';
+  try { await runAnalyze({ text }); }
+  catch (error) { $('#aiError').textContent = say(error); }
+  finally { button.disabled = false; button.textContent = 'حلّل المنيو'; }
+}
+
+async function runAnalyze(payload) {
+  const data = await api('/menu-imports', 'POST', payload);
+  AI_DRAFT = data.draft;
+  AI_ENGINE = data.engine || null;
+  renderAiReview();
+  showToast('راجع المنيو قبل الاعتماد', 3000);
+}
+
+function renderAiReview() {
+  const box = $('#aiReview');
+  if (!box) return;
+  const draft = AI_DRAFT;
+  if (!draft) { box.innerHTML = ''; return; }
+  const totalItems = draft.categories.reduce((n, c) => n + c.items.length, 0);
+  const engine = AI_ENGINE || draft.engine || '';
+  box.innerHTML = `<div class="aiReview">
+    <h3>مسودة مستوردة — راجعها قبل الاعتماد</h3>
+    <p class="muted">${n2(draft.categories.length)} قسم و${n2(totalItems)} صنف. عدّل اللي عايزه، وبعدين اعتمد.${engine ? ` <span class="aiEngine">تحليل: ${esc(engine)}</span>` : ''}</p>
+    <div id="aiCats"></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn ok" id="aiApprove" type="button">اعتماد المنيو</button>
+      <button class="btn sec" id="aiDiscard" type="button">إلغاء</button>
+    </div>
+  </div>`;
+
+  const catsBox = $('#aiCats');
+  catsBox.innerHTML = draft.categories.map((cat, ci) => `
+    <div class="aiCat" data-ci="${ci}">
+      <div class="aiCatHead">
+        <input class="aiCatName" value="${esc(cat.name)}" aria-label="اسم القسم">
+        <button class="btn sec sm" type="button" data-ai-del-cat="${ci}">حذف</button>
+      </div>
+      <div class="aiItems"></div>
+      <button class="btn sec sm" type="button" data-ai-add-item="${ci}" style="margin-top:8px">+ صنف</button>
+    </div>`).join('');
+
+  catsBox.querySelectorAll('.aiCat').forEach((el) => {
+    const ci = Number(el.dataset.ci);
+    renderAiItems(el.querySelector('.aiItems'), ci);
+  });
+  catsBox.querySelectorAll('[data-ai-del-cat]').forEach((button) => button.onclick = () => {
+    AI_DRAFT.categories.splice(Number(button.dataset.aiDelCat), 1);
+    renderAiReview();
+  });
+  catsBox.querySelectorAll('[data-ai-add-item]').forEach((button) => button.onclick = () => {
+    AI_DRAFT.categories[Number(button.dataset.aiAddItem)].items.push({ name: 'صنف جديد', description: '', price_piasters: 0 });
+    renderAiReview();
+  });
+  $('#aiApprove').onclick = approveAiDraft;
+  $('#aiDiscard').onclick = discardAiDraft;
+  // نوري المدير المسودة على طول — مايتلغاش عليه
+  const panel = box.querySelector('.aiReview');
+  if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderAiItems(host, ci) {
+  const items = AI_DRAFT.categories[ci].items;
+  host.innerHTML = items.map((item, ii) => `
+    <div class="aiItem" data-ii="${ii}">
+      <input class="aiName" value="${esc(item.name)}" aria-label="اسم الصنف" placeholder="اسم الصنف">
+      <input class="aiPrice" type="number" inputmode="decimal" min="0" step="0.5"
+             value="${item.price_piasters ? (item.price_piasters / 100) : ''}" aria-label="السعر بالجنيه" placeholder="السعر">
+      <button class="qrIcon aiDel" type="button" data-ai-del-item="${ii}" aria-label="حذف الصنف">✕</button>
+      <input class="aiDesc" value="${esc(item.description || '')}" aria-label="وصف الصنف" placeholder="وصف مختصر (اختياري)">
+    </div>`).join('');
+  host.querySelectorAll('[data-ai-del-item]').forEach((button) => button.onclick = () => {
+    AI_DRAFT.categories[ci].items.splice(Number(button.dataset.aiDelItem), 1);
+    renderAiReview();
+  });
+}
+
+// يجمع التعديلات من الشاشة ويرجّعها بشكل الـ API
+function collectAiDraft() {
+  const categories = [];
+  document.querySelectorAll('#aiCats .aiCat').forEach((el) => {
+    const ci = Number(el.dataset.ci);
+    const name = el.querySelector('.aiCatName').value.trim();
+    const items = [];
+    el.querySelectorAll('.aiItem').forEach((row) => {
+      const ii = Number(row.dataset.ii);
+      const itemName = row.querySelector('.aiName').value.trim();
+      if (!itemName) return;
+      const price = Number(row.querySelector('.aiPrice').value);
+      items.push({
+        name: itemName,
+        description: row.querySelector('.aiDesc').value.trim(),
+        price_piasters: Number.isFinite(price) && price > 0 ? Math.round(price * 100) : 0,
+      });
+    });
+    if (name && items.length) categories.push({ name, items });
+  });
+  return categories;
+}
+
+async function approveAiDraft() {
+  const categories = collectAiDraft();
+  if (!categories.length) { $('#aiError').textContent = 'مفيش أصناف تتتمد.'; return; }
+  const button = $('#aiApprove');
+  button.disabled = true; button.textContent = 'بنعتمد…';
+  try {
+    const result = await api('/menu-imports/' + AI_DRAFT.id + '/approve', 'POST', {});
+    const added = result.created?.items || 0;
+    const updated = result.created?.updated || 0;
+    AI_DRAFT = null;
+    $('#aiReview').innerHTML = '';
+    const parts = [];
+    if (added) parts.push(n2(added) + ' صنف اتضاف');
+    if (updated) parts.push(n2(updated) + ' صنف اتحدّث');
+    showToast(parts.length ? 'اتعتمد المنيو — ' + parts.join(' و') : 'اتعتمد المنيو', 3000);
+    await renderMenu();
+  } catch (error) {
+    $('#aiError').textContent = say(error);
+    button.disabled = false; button.textContent = 'اعتماد المنيو';
+  }
+}
+
+async function discardAiDraft() {
+  const id = AI_DRAFT && AI_DRAFT.id;
+  try { if (id) await api('/menu-imports/' + id, 'DELETE'); } catch { /* المسودة بتترفض برضه */ }
+  AI_DRAFT = null;
+  $('#aiReview').innerHTML = '';
+  showToast('اتمسح المسودة', 3000);
 }
 
 function renderCats() {
