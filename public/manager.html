@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>لحظة | لوحة المدير</title>
-<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--brand:#1F2937;--accent:#F59E0B;--ink:#1C1917;--muted:#78716C;--line:#E7E5E4;--bg:#F5F5F4;--card:#fff;--ok:#15803D;--bad:#B91C1C;--warn:#B45309}
+:root{--brand:#7C2D12;--accent:#F59E0B;--ink:#1C1917;--muted:#78716C;--line:#E7E5E4;--bg:#FBF7F1;--card:#fff;--ok:#15803D;--bad:#B91C1C;--warn:#B45309;--excel:#217346}
 *{box-sizing:border-box;margin:0}
-body{font:15px/1.55 "Readex Pro",system-ui,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:48px}
+body{font:15px/1.55 "Readex Pro",system-ui,sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(900px 460px at 92% -12%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 68%);background-attachment:fixed;background-repeat:no-repeat;padding-bottom:48px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -23,39 +23,47 @@ button{cursor:pointer;border:0;background:none}
 input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 textarea{resize:vertical;min-height:72px}
 .err{color:var(--bad);font-size:.9rem;min-height:1.2em;margin-top:8px}.okmsg{color:var(--ok);font-size:.9rem;min-height:1.2em;margin-top:8px}
-#top{background:var(--brand);color:#fff;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
+#top{background:linear-gradient(135deg,var(--brand) 0%,color-mix(in srgb,var(--accent) 58%,var(--brand)) 100%);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:5;box-shadow:0 14px 30px -22px color-mix(in srgb,var(--brand) 95%,transparent)}
 #top b{font-size:1rem;display:block}#top small{opacity:.85;font-size:.78rem}
-/* هوية المدير: شيك + "المدير" + الاسم بخط فخم */
-.whoBox{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
-.whoTick{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font-size:.82rem;font-weight:700;color:#fff}
+/* هوية المطعم: لوجو (أو أول حرف) + اسم المطعم + اسم المدير */
+.whoBox{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto}
+.whoAvatar{flex:0 0 auto;width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 14px -8px rgba(0,0,0,.55)}
+.whoAvatar img{width:100%;height:100%;object-fit:cover;display:block}
+.whoAvatar .mono{font:700 1.2rem "El Messiri","Readex Pro",sans-serif;color:#fff;line-height:1}
 .whoText{min-width:0;display:flex;flex-direction:column;line-height:1.25}
-#top b{font-family:"Readex Pro",system-ui,sans-serif;font-weight:700;letter-spacing:-.015em;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#who{display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden;font-size:.76rem;opacity:.85}
+#top b{font-family:"Readex Pro",system-ui,sans-serif;font-weight:700;letter-spacing:-.015em;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#who{display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden;font-size:.78rem;opacity:.92;min-width:0}
 #who b{font-weight:700;font-size:.82rem;color:#fff;opacity:1}
-#who span{overflow:hidden;text-overflow:ellipsis}
+#who span{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .topActions{display:flex;gap:5px;align-items:center;flex:0 0 auto}
 .topRest{display:none}
 .topActions .btn{white-space:nowrap;line-height:1.2}
-.goArrow{opacity:.7;margin-inline-start:2px;font-size:.9em}
+.goArrow{opacity:.75;margin-inline-start:3px;font-size:.9em;direction:ltr;unicode-bidi:isolate;display:inline-block}
 .btn.out{background:#DC2626;color:#fff;border:1px solid #B91C1C}
 .btn.out:hover{background:#B91C1C}
+.btn.out.sm{padding:5px 10px;font-size:.78rem;border-radius:9px;line-height:1.25}
 #top .btn.sec{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.24)}
 #top .btn.sec:hover{background:rgba(255,255,255,.2)}
 /* شاشة الترحيب قبل اللوحة */
 #welcome{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--bg);padding:24px;text-align:center}
 #welcome[hidden]{display:none!important}
 .welcomeCard{max-width:340px;animation:welcomeIn .5s cubic-bezier(.2,.9,.3,1.2)}
-.welcomeEmoji{font-size:3.2rem;line-height:1;margin-bottom:10px;animation:welcomeWave 1.6s ease-in-out .3s 2}
+.welcomeEmoji{font-size:3.2rem;line-height:1;margin-bottom:10px;animation:welcomeWave 1.6s ease-in-out .3s 2;filter:drop-shadow(0 10px 18px color-mix(in srgb,var(--accent) 55%,transparent))}
 .welcomeCard h1{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
 .welcomeCard p{color:var(--muted);font-size:.95rem}
 @keyframes welcomeIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes welcomeWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(12deg)}}
 @media(prefers-reduced-motion:reduce){#welcome *{animation:none!important}}
-#tabs{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#tabs{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabWrap{position:relative}
+#tabWrap::before,#tabWrap::after{content:"";position:absolute;top:0;bottom:0;width:26px;pointer-events:none;z-index:1}
+#tabWrap::before{inset-inline-start:0;background:linear-gradient(to var(--fade-dir,left),var(--bg),transparent)}
+#tabWrap::after{inset-inline-end:0;background:linear-gradient(to var(--fade-dir,left),transparent,var(--bg))}
 #tabs button{flex:0 0 auto;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:500;white-space:nowrap}
-#tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#tabs button.on{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 55%,var(--brand)));color:#fff;border-color:transparent;box-shadow:0 10px 20px -12px color-mix(in srgb,var(--brand) 90%,transparent)}
 main{padding:0 12px;max-width:860px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(28,25,23,.03),0 18px 36px -32px rgba(28,25,23,.55)}
 .card h2{font-size:1.05rem;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:1fr;gap:10px}
 @media(min-width:700px){.grid.two{grid-template-columns:1fr 1fr}}
@@ -87,7 +95,7 @@ main{padding:0 12px;max-width:860px;margin:0 auto}
 .hintToggle:hover{background:#F5F5F4;color:var(--ink)}
 .hintBody{color:var(--muted);font-size:.82rem;line-height:1.6;margin:6px 0 0}
 .periodHintRow{display:flex;align-items:flex-start;gap:4px}
-.periodHintRow .period-bar{flex:1 1 auto;min-width:0}
+.periodHintRow .period-bar{flex:0 1 auto;min-width:0}
 .hintBody[hidden]{display:none!important}
 .cardHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cardHead h2{margin:0}
@@ -184,8 +192,8 @@ a.link{color:var(--brand);text-decoration:underline}
 .report-ui .actions{margin-top:0;gap:6px}
 .report-ui .actions .btn{background:#FAFAF9;color:var(--ink);border:1px solid var(--line);font-size:.78rem;padding:8px 12px;border-radius:10px}
 .report-ui .actions .btn:hover{background:#F5F5F4}
-.report-ui .actions .btn.ok{background:var(--brand);border-color:var(--brand);color:#fff}
-.report-ui .actions .btn.ok:hover{background:#111827}
+.report-ui .actions .btn.ok{background:linear-gradient(135deg,#2E9E5B,var(--excel));border-color:var(--excel);color:#fff;box-shadow:0 8px 18px -12px rgba(33,115,70,.9)}
+.report-ui .actions .btn.ok:hover{background:linear-gradient(135deg,#25904F,#1B5E38);border-color:#1B5E38}
 .report-caption{color:var(--muted);font-size:.8rem;line-height:1.65;margin:4px 0 0}
 .report-hint{color:var(--muted);font-size:.76rem;line-height:1.6;margin:10px 0 0}
 /* شريط الفترة: كل الخيارات في صف واحد بيتسحب بالإصبع + سهمين */
@@ -199,6 +207,15 @@ a.link{color:var(--brand);text-decoration:underline}
 .period-arrow:hover:not([disabled]){background:#fff;color:var(--ink);border-color:#D6D3D1}
 .period-arrow[disabled]{opacity:.28;cursor:default;box-shadow:none}
 .report-dates{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin-top:14px}.report-dates[hidden]{display:none}.report-dates label{color:var(--muted);font-size:.8rem}.report-dates input{width:auto;min-width:150px;padding:9px;border-radius:10px}
+/* شريط الفترة: اختيارين بس، كل واحد في نصه */
+.period-track .periodIco{font-size:.95rem;line-height:1;margin-inline-end:4px}
+.period-track button[data-period]{padding:10px 16px;font-weight:600}
+.period-track button[data-period][aria-pressed="true"]{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 55%,var(--brand)));border-color:transparent;box-shadow:0 10px 22px -14px color-mix(in srgb,var(--brand) 95%,transparent)}
+/* اختصارات: النهاردة / يومين / ٣ أيام / أسبوع / شهر */
+.quickDays{display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-bottom:2px}
+.quickDay{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:.82rem;font-weight:500;line-height:1.3;transition:background .16s,color .16s,border-color .16s,transform .16s}
+.quickDay:hover{border-color:color-mix(in srgb,var(--brand) 35%,var(--line));transform:translateY(-1px)}
+.quickDay.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .report-ui .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.report-ui .stat{border:1px solid var(--line);border-radius:16px;min-height:104px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;background:#FCFCFB}.report-ui .stat b{font-size:1.8rem;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.15}.report-ui .stat b i{font-style:normal;font-size:.58em;font-weight:600;color:var(--muted);margin-inline-start:5px;letter-spacing:0}.report-ui .stat span{color:var(--muted);font-weight:500;font-size:.78rem;line-height:1.5}.report-ui .stat.highlight{background:#FFFBEB;border-color:#FDE68A}.report-ui .stat.highlight b{color:#B45309}.report-ui .stat.highlight b i{color:#B45309;opacity:.75}.report-ui .stat.highlight span{color:#92400E}
 .report-list .row{border:1px solid var(--line);padding:13px;border-radius:14px;margin:8px 0;background:#FCFCFB}.report-list .row .meta{color:var(--muted);line-height:1.8;font-size:.8rem}.report-slowest .row{border:1px solid #F4D88D;background:#FFFBEB;border-radius:14px;padding:13px}.report-ui .note{background:#FFFBEB;border-color:#FDE68A}
 @media(min-width:1000px){.report-ui .stats{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -231,7 +248,7 @@ a.link{color:var(--brand);text-decoration:underline}
 <div id="app" hidden>
   <div id="top">
     <div class="whoBox">
-      <span class="whoTick" aria-hidden="true">✓</span>
+      <span class="whoAvatar" id="whoAvatar" aria-hidden="true"></span>
       <span class="whoText">
         <b id="rn"></b>
         <small id="who"></small>
@@ -244,13 +261,13 @@ a.link{color:var(--brand);text-decoration:underline}
     </div>
   </div>
   <p id="subscriptionAlert" class="subscription-alert" role="status" aria-live="polite" hidden></p>
-  <div id="tabs"></div>
+  <div id="tabWrap"><div id="tabs"></div></div>
   <main id="main"></main>
 </div>
 
 <div id="welcome" hidden>
   <div class="welcomeCard">
-    <div class="welcomeEmoji" aria-hidden="true">👋</div>
+    <div class="welcomeEmoji" aria-hidden="true">🎉</div>
     <h1 id="welcomeTitle">أهلاً بيك يا مدير</h1>
     <p id="welcomeName"></p>
   </div>
@@ -507,6 +524,24 @@ let SETTINGS = null;
 let TAB = 'settings';
 
 function staffLink() { return `/s/${encodeURIComponent(slug)}`; }
+// اسم واحد بس من الاسم الكامل (محمد علي → محمد)
+function firstName(full) {
+  const parts = String(full || '').trim().split(/\s+/).filter(Boolean);
+  return parts[0] || '';
+}
+// الأسماء الافتراضية (مدير/مالك...) مش اسم حقيقي — بنخفيها بدل ما نكتبها
+const GENERIC_NAMES = /^(المدير|مدير|المالك|مالك|الأدمن|ادمن|admin|manager|owner|المطعم|صاحب المطعم|فريق العمل)$/i;
+function managerName(full) {
+  const name = firstName(full);
+  return (!name || GENERIC_NAMES.test(name.trim())) ? '' : name;
+}
+// أفاتار الهيدر: لوجو المطعم اللي رفعه، وإلا أول حرف من اسمه
+function renderAvatar(r) {
+  const box = $('#whoAvatar');
+  if (!box) return;
+  if (r.logo_path) box.innerHTML = `<img src="${esc(r.logo_path)}" alt="">`;
+  else box.innerHTML = `<span class="mono">${esc((r.name || '?').trim().charAt(0) || '?')}</span>`;
+}
 $('#staffLink').href = staffLink();
 
 let subscriptionTimer = null;
@@ -534,10 +569,14 @@ async function boot() {
   document.documentElement.style.setProperty('--accent', r.color_accent);
   $('#lname').textContent = r.name;
   if (ME.staff.must_change_secret) { show('change'); return; }
-  $('#rn').textContent = ME.staff.display_name;
-  $('#who').innerHTML = `<b>المدير</b><span>${esc(r.name)}</span>`;
+  $('#rn').textContent = r.name;
+  const who = managerName(ME.staff.display_name);
+  $('#who').innerHTML = who ? `<b>${esc(who)}</b>` : '';
+  $('#who').hidden = !who;
+  renderAvatar(r);
   $('#goStaff').href = staffLink();
-  $('#welcomeName').textContent = ME.staff.display_name + ' — ' + r.name;
+  $('#welcomeTitle').textContent = who ? 'أهلاً يا ' + who : 'أهلاً بيك';
+  $('#welcomeName').textContent = r.name;
   showWelcome();
   show('app');
   $('#subscriptionAlert').hidden = true;
@@ -703,7 +742,7 @@ function dashOrder(o) {
     <div class="meta">وقت الطلب ${esc(dashTime(o.created_at))} · لحد الجاهزية: ${esc(dashElapsed(o.elapsed_seconds))}</div>
     <div class="meta">${o.items.map(i => `${n2(i.qty)} × ${esc(i.name)}`).join('، ') || 'مفيش أصناف'}</div></div></div>`;
 }
-let dashPeriod = { period: 'today', from: '', to: '' };
+let dashPeriod = { period: 'this_month', from: '', to: '' };
 let dashGeneration = 0;
 function dashboardQuery(offset) {
   const q = new URLSearchParams({ period: dashPeriod.period });
@@ -721,9 +760,20 @@ async function renderDashboard() {
     if (TAB !== 'dashboard' || generation !== dashGeneration) return;
     const s = data.summary;
     main.innerHTML = `<div class="card report-ui"><div class="topbar"><div><h2 class="cardHead">الفترة الزمنية للتقرير ${hint('dashPeriod','اختار الفترة لعرض ملخص الطلبات والفواتير')}</h2></div><div class="actions"><button type="button" class="btn sec sm" id="dashRefresh">تحديث ↻</button><button type="button" class="btn ok sm" id="dashExport">تصدير Excel</button><button type="button" class="btn sec sm" id="dashPdf">تقرير PDF</button></div></div>
-      <form id="dashFilter"><select id="dashPeriod" hidden><option value="today">النهارده</option><option value="yesterday">امبارح</option><option value="last_7_days">آخر ٧ أيام</option><option value="this_month">الشهر الحالي</option><option value="last_week">الأسبوع اللي فات</option><option value="last_month">الشهر اللي فات</option><option value="custom">فترة محددة</option></select>
-      <div class="periodHintRow">${hint('dashHint','آخر ٧ أيام تشمل النهارده. الأسبوع اللي فات من الاثنين للأحد والشهر اللي فات شهر تقويمي كامل.')}<div class="period-bar"><button type="button" class="period-arrow" id="periodPrev" aria-label="الخيار السابق" title="الخيار السابق">›</button><div class="period-track" id="periodTrack" role="group" aria-label="الفترة الزمنية">${[['today','النهارده'],['yesterday','امبارح'],['last_7_days','آخر ٧ أيام'],['this_month','الشهر الحالي'],['last_week','الأسبوع اللي فات'],['last_month','الشهر اللي فات'],['custom','فترة محددة']].map(([v,label]) => `<button type="button" data-period="${v}" aria-pressed="${dashPeriod.period === v}">${label}</button>`).join('')}</div><button type="button" class="period-arrow" id="periodNext" aria-label="الخيار التالي" title="الخيار التالي">‹</button></div></div>
-      <div id="dashDates" class="report-dates" hidden><label>من<input type="date" id="dashFrom" min="2000-01-01" max="2100-12-31"></label><label>إلى<input type="date" id="dashTo" min="2000-01-01" max="2100-12-31"></label><button type="submit" class="btn sec sm">عرض الفترة</button></div><p class="err" id="dashFilterError" role="alert"></p></form>
+      <form id="dashFilter"><select id="dashPeriod" hidden><option value="this_month">الشهر الحالي</option><option value="custom">فترة محددة</option></select>
+      <div class="periodHintRow">${hint('dashHint','اختار الشهر الحالي، أو حدد الفترة بنفسك — من يوم لغاية يوم.')}<div class="period-bar"><div class="period-track" id="periodTrack" role="group" aria-label="الفترة الزمنية">
+        <button type="button" data-period="this_month" aria-pressed="${dashPeriod.period === 'this_month'}"><span class="periodIco" aria-hidden="true">📅</span> الشهر الحالي</button>
+        <button type="button" data-period="custom" aria-pressed="${dashPeriod.period === 'custom'}"><span class="periodIco" aria-hidden="true">🗓️</span> فترة محددة</button>
+      </div></div></div>
+      <div id="dashDates" class="report-dates" hidden>
+        <div class="quickDays" role="group" aria-label="فترات سريعة">
+          <button type="button" class="quickDay" data-days="1">النهاردة</button>
+          <button type="button" class="quickDay" data-days="2">يومين</button>
+          <button type="button" class="quickDay" data-days="3">٣ أيام</button>
+          <button type="button" class="quickDay" data-days="7">أسبوع</button>
+          <button type="button" class="quickDay" data-days="30">شهر</button>
+        </div>
+        <label>من<input type="date" id="dashFrom" min="2000-01-01" max="2100-12-31"></label><label>إلى<input type="date" id="dashTo" min="2000-01-01" max="2100-12-31"></label><button type="submit" class="btn sec sm">عرض الفترة</button></div><p class="err" id="dashFilterError" role="alert"></p></form>
 </div>
       <div class="card report-ui"><div class="topbar"><h2 class="cardHead">ملخص الفترة ${hint('dashCollect','التحصيل حسب وقت الفاتورة، وممكن يشمل طلبات اتعملت قبل الفترة. شامل الخصم والخدمة والضريبة.')}</h2></div><div class="stats">
       <div class="stat highlight"><b>${dashMoneyHtml(s.collected_piasters)}</b><span>إجمالي الفواتير المحصلة</span></div>
@@ -740,63 +790,46 @@ async function renderDashboard() {
     $('#dashFrom').value = dashPeriod.from; $('#dashTo').value = dashPeriod.to;
     const toggleDates = () => { $('#dashDates').hidden = $('#dashPeriod').value !== 'custom'; };
     $('#dashPeriod').onchange = toggleDates; toggleDates();
-    /* شريط الفترة: سحب بالإصبع + سهمين على طول الشريط */
+    /* الفترة: الشهر الحالي أو فترة محددة — والاختصارات بتملا التواريخ */
     const periodTrack = $('#periodTrack');
-    const periodChips = () => Array.from(periodTrack.querySelectorAll('button'));
-    const periodIsRtl = () => getComputedStyle(periodTrack).direction === 'rtl';
-    function periodScrollTo(chip, smooth){
-      if (!chip) return;
-      const rect = chip.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > innerHeight) return;
-      chip.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block:'nearest', inline:'center' });
+    const isoDay = (d) => d.toISOString().slice(0, 10);
+    function markPeriod(selected){
+      document.querySelectorAll('[data-period]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.period === selected)));
     }
-    function periodEdgeState(){
-      const box = periodTrack.getBoundingClientRect(), chips = periodChips();
-      let before = false, after = false;
-      for (const chip of chips){
-        const r = chip.getBoundingClientRect();
-        if (periodIsRtl()){ if (r.right > box.right + 2) before = true; if (r.left < box.left - 2) after = true; }
-        else { if (r.left < box.left - 2) before = true; if (r.right > box.right + 2) after = true; }
-      }
-      $('#periodPrev').disabled = !before; $('#periodNext').disabled = !after;
+    function fillDays(days){
+      const to = new Date();
+      const from = new Date(); from.setDate(to.getDate() - (days - 1));
+      $('#dashFrom').value = isoDay(from); $('#dashTo').value = isoDay(to);
     }
-    function periodScroll(dir){
-      const box = periodTrack.getBoundingClientRect(), chips = periodChips(), rtl = periodIsRtl();
-      let target = null;
-      for (const chip of chips){
-        const r = chip.getBoundingClientRect();
-        const ahead = rtl ? (r.left < box.left - 2) : (r.right > box.right + 2);
-        const behind = rtl ? (r.right > box.right + 2) : (r.left < box.left - 2);
-        if (dir > 0 ? ahead : behind){ target = chip; break; }
-      }
-      if (!target) target = dir > 0 ? chips[chips.length - 1] : chips[0];
-      periodScrollTo(target, true);
+    function markQuickDay(days){
+      document.querySelectorAll('.quickDay').forEach(x => x.classList.toggle('on', String(x.dataset.days) === String(days)));
     }
-    $('#periodPrev').onclick = () => periodScroll(-1);
-    $('#periodNext').onclick = () => periodScroll(1);
-    periodTrack.addEventListener('scroll', () => { clearTimeout(periodTrack._t); periodTrack._t = setTimeout(periodEdgeState, 120); }, { passive:true });
-    if (window.__periodEdge) removeEventListener('resize', window.__periodEdge);
-    window.__periodEdge = periodEdgeState; addEventListener('resize', periodEdgeState);
+    document.querySelectorAll('.quickDay').forEach(b => b.onclick = () => {
+      fillDays(+b.dataset.days);
+      dashPeriod = { period:'custom', from:$('#dashFrom').value, to:$('#dashTo').value, days:+b.dataset.days };
+      renderDashboard();
+    });
     document.querySelectorAll('[data-period]').forEach(button => button.onclick = () => {
       const selected = button.dataset.period;
       if (selected === 'custom') {
-        $('#dashPeriod').value = selected; toggleDates();
-        document.querySelectorAll('[data-period]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-        periodScrollTo(button, true);
+        $('#dashPeriod').value = selected; toggleDates(); markPeriod(selected);
+        if (!$('#dashFrom').value || !$('#dashTo').value) fillDays(1);
         $('#dashFrom').focus(); return;
       }
-      dashPeriod = { period:selected, from:'', to:'' }; renderDashboard();
+      dashPeriod = { period:selected, from:'', to:'', days:null }; renderDashboard();
     });
-    const periodSelected = periodTrack.querySelector('button[aria-pressed="true"]');
-    if (periodSelected) periodScrollTo(periodSelected, false);
-    periodEdgeState();
+    markPeriod(dashPeriod.period);
+    if (dashPeriod.days) markQuickDay(dashPeriod.days);
     $('#dashFilter').onsubmit = event => {
       event.preventDefault();
       const period = $('#dashPeriod').value, from = $('#dashFrom').value, to = $('#dashTo').value;
       if (period === 'custom' && (!from || !to || from > to || (Date.parse(to) - Date.parse(from)) / 86400000 > 365)) {
         $('#dashFilterError').textContent = 'اختار تاريخ بداية ونهاية صحيحين لفترة لا تزيد عن ٣٦٦ يوم'; return;
       }
-      dashPeriod = { period, from, to }; renderDashboard();
+      // الاختصار المختار يفضل مميّز طول ما التواريخ متغيّرتش
+      const sameRange = period === 'custom' && from === dashPeriod.from && to === dashPeriod.to;
+      dashPeriod = { period, from, to, days: sameRange ? dashPeriod.days : null };
+      renderDashboard();
     };
     $('#dashRefresh').onclick = renderDashboard;
     $('#dashExport').onclick = async () => {
