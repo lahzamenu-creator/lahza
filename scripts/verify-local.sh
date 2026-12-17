@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-#  لحظة | التحقق المحلي الكامل (migrations + 200 اختبار + تشغيل)
+#  لحظة | التحقق المحلي الكامل (migrations + كل الاختبارات + تشغيل)
 #
 #  المتطلبات: Postgres 17 محلي شغّال على بورت 55439
 #    (سطر "init" بيبّيه لو مش موجود — عدّله على جهازك لو Postgres في مكان تاني)
@@ -40,7 +40,7 @@ export SESSION_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).
 export PUBLIC_RATE_LIMIT_HMAC_KEY="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"
 unset PUBLIC_RATE_LIMIT_MODE || true
 
-echo "▸ 3) migrations (المتوقع 25)"
+echo "▸ 3) migrations (المتوقع $(ls db/migrations/*.sql | wc -l | tr -d ' '))"
 npm run migrate
 
 echo "▸ 4) صلاحيات الأدوار (لازم بعد أي migration جديدة فيها أدوار)"
@@ -50,7 +50,7 @@ psql -d "$DB" -c "
   GRANT lahza_onboarding TO local_onboarding;" >/dev/null
 echo "  ✔ اتعملت"
 
-echo "▸ 5) الاختبارات (200)"
+echo "▸ 5) الاختبارات"
 npm test
 
 echo "▸ 6) اختبارات التسجيل (المتخطّاة افتراضيًا)"

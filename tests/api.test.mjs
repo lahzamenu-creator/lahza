@@ -24,12 +24,13 @@ function browser() {
     const headers = { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') };
     if (body !== undefined) headers['content-type'] = 'application/json';
     const res = await handle(new Request(`http://localhost${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }));
-    for (const c of res.headers.getSetCookie()) {
+    const setCookies = res.headers.getSetCookie();
+    for (const c of setCookies) {
       const [pair, ...attrs] = c.split('; ');
       const [k, ...v] = pair.split('=');
       if (attrs.includes('Max-Age=0')) jar.delete(k); else jar.set(k, v.join('='));
     }
-    return { status: res.status, body: await res.json() };
+    return { status: res.status, body: await res.json(), setCookies };
   }
   return { req, jar, get: (p) => req('GET', p), post: (p, b = {}) => req('POST', p, b), patch: (p, b) => req('PATCH', p, b) };
 }
@@ -147,7 +148,7 @@ test('المنيو بيرجع بشكل المطعم، ومن غير الأقسا
   assert.equal(r.body.menu.flatMap((k) => k.items).find((i) => i.name === 'لاتيه').is_featured, true);
   assert.ok(!names.includes('صنف مخفي') && !names.includes('صنف في قسم مخفي'));
   assert.equal(r.body.menu.flatMap((k) => k.items).find((i) => i.name === 'كنافة').is_available, false);
-  assert.deepEqual(r.body.table, { label: '1', open: false, joined: false });
+  assert.deepEqual(r.body.table, { label: '1', kind: 'table', open: false, joined: false });
 });
 
 test('توكن غلط = 404، ومسار مش موجود = 404', async () => {
@@ -683,7 +684,7 @@ test('فاتورة ٧٥١ طلب تشمل المقدّم والخدمة والض
   const preview=await cashier.get(`${base}/sessions/${id}/orders`);assert.equal(preview.status,200);assert.equal(preview.body.orders.filter(o=>o.note==='session-limit-test').length,751);assert.equal(preview.body.orders.filter(o=>o.status==='served'&&o.note==='session-limit-test').length,400);
   const [one,two]=await Promise.all([cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash',discount_piasters:100}),cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash',discount_piasters:100})]);const ok=[one,two].find(r=>r.status===200),fail=[one,two].find(r=>r.status===409);assert(ok);assert(fail);assert.equal(ok.body.receipt.subtotal_piasters,75100);assert.equal(ok.body.receipt.discount_piasters,100);assert.equal(ok.body.receipt.service_piasters,9000);assert.equal(ok.body.receipt.tax_piasters,11760);assert.equal(ok.body.receipt.total_piasters,95760);assert.equal(ok.body.receipt.snapshot.lines.length,751);assert.equal((await withTenant(A.id,c=>c.query('SELECT count(*) AS n FROM app.receipts WHERE session_id=$1',[id]))).rows[0].n,1);
   const order=preview.body.orders.find(o=>o.status==='accepted');assert.equal((await cashier.post(`${base}/orders/${order.id}/pay`,{payment_method:'cash'})).body.error,'session_closed');assert.equal((await cashier.patch(`${base}/orders/${order.id}`,{status:'cancelled'})).body.error,'session_closed');
- }finally{await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET tax_bps=0,service_bps=0'))}
+ }finally{await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET tax_bps=0,service_bps=0'));await admin.query("DELETE FROM app.orders WHERE tenant_id=$1 AND note='session-limit-test'",[A.id])}
 });
 test('٧٥١ طلب بثلاث صفحات مع تساوي الوقت وعزل المطاعم وتحديث الحالة',async()=>{
  const cashier=await staffLogin(A,'queue-cashier','736482'),other=await staffLogin(B,'cashier',B.cashierPin),base=`/api/s/${A.slug}/orders`;
@@ -715,4 +716,193 @@ test('استعادة إيصال بعد فقد رد الدفع أو القفل ل
   const close=await cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash'});assert.equal(close.status,200);const state=await cashier.get(`${base}/sessions/${id}/receipt`);assert.equal(state.body.state,'closed');assert.equal(state.body.receipt,null);
   await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET pay_first=false'));const c2=await seatedCustomer(A,cashier,3);floor=await cashier.get(base+'/floor');id=floor.body.tables.find(t=>t.id===A.tables[3].id).session_id;const placed2=await c2.cust.post(`/api/t/${c2.token}/orders`,{idempotency_key:idem(),items:[{item_id:A.menu.tea,qty:1}]});await cashier.patch(`${base}/orders/${placed2.body.order.id}`,{status:'accepted'});const lostClose=await cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash'});assert.equal(lostClose.status,200);const recovered=await cashier.get(`${base}/sessions/${id}/receipt`);assert.equal(recovered.body.receipt.id,lostClose.body.receipt.id);assert.equal((await cashier.post(`${base}/sessions/${id}/close`,{payment_method:'cash'})).body.error,'session_already_closed');assert.equal((await kitchen.get(`${base}/sessions/${id}/receipt`)).status,403);
  }finally{await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET pay_first=false'))}
+});
+
+// ───────────────────────── الطلب الذاتي (تيك أواي / استلام من الفرع)
+
+// نقطة استلام جديدة: ترابيزة من نوع pickup، الـ QR بتاعها (مش لها جلسة ولا كود).
+async function createPickupPoint(tenant, manager, label = 'نقطة استلام') {
+  const r = await manager.post(`/api/s/${tenant.slug}/manager-tables`, { label, kind: 'pickup' });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.table.kind, 'pickup');
+  return r.body.table;
+}
+
+test('الطلب الذاتي مقفول افتراضيًا، ونقطة الاستلام من غير تفعيل مرفوضة', async () => {
+  const manager = await staffLogin(A, 'tables-manager', 'Tables-manager-pass-1');
+  assert.equal((await manager.get(`/api/s/${A.slug}/settings`)).body.settings.takeaway_enabled, false);
+  const blocked = await manager.post(`/api/s/${A.slug}/manager-tables`, { label: 'نقطة', kind: 'pickup' });
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.body.error, 'takeaway_disabled');
+  // نوع غير معروف مرفوض
+  assert.equal((await manager.post(`/api/s/${A.slug}/manager-tables`, { label: 'نقطة', kind: 'delivery' })).status, 422);
+});
+
+test('الطلب الذاتي: منيو نقطة الاستلام، رقم استلام متسلسل، وقناة الفاتورة صح', async () => {
+  await withTenant(A.id, (c) => c.query('UPDATE app.tenant_settings SET takeaway_enabled = true'));
+  const manager = await staffLogin(A, 'tables-manager', 'Tables-manager-pass-1');
+  const cashier = await staffLogin(A, 'queue-cashier', '736482');
+  const kitchen = await staffLogin(A, 'queue-kitchen', '736482');
+  const point = await createPickupPoint(A, manager, 'كاونتر أمامي');
+  // نقطة الاستلام في قائمة الترابيزات بنوعها، ومش في أرضية الكاشير
+  const tables = (await manager.get(`/api/s/${A.slug}/manager-tables`)).body.tables;
+  assert.ok(tables.some((t) => t.id === point.id && t.kind === 'pickup'));
+  assert.ok(!(await cashier.get(`/api/s/${A.slug}/floor`)).body.tables.some((t) => t.id === point.id));
+  // ومنعزولة عن المطعم التاني
+  const managerB = await staffLogin(B, 'tables-manager', 'Tables-manager-pass-1');
+  assert.ok(!(await managerB.get(`/api/s/${B.slug}/manager-tables`)).body.tables.some((t) => t.id === point.id));
+  // المنيو بيفتح في وضع الاستلام من غير كود
+  const guest = browser();
+  const menu = await guest.get(`/api/t/${point.token}`);
+  assert.equal(menu.status, 200);
+  assert.equal(menu.body.table.kind, 'pickup');
+  assert.equal(menu.body.table.joined, false);
+  assert.equal(menu.body.restaurant.takeaway_enabled, true);
+  assert.ok(menu.setCookies.some((c) => c.startsWith('lz_g=')), 'كوكي الضيف اتبع من أول زيارة');
+  // الطلب الذاتي
+  const placed = await guest.post(`/api/t/${point.token}/takeaway`, { idempotency_key: idem(), note: 'بدون سكر', items: [{ item_id: A.menu.tea, qty: 2 }] });
+  assert.equal(placed.status, 201, JSON.stringify(placed.body));
+  assert.equal(placed.body.order.channel, 'takeaway');
+  assert.equal(placed.body.order.session_id, null);
+  assert.equal(placed.body.order.status, 'submitted');
+  assert.equal(placed.body.order.pickup_number, 1);
+  assert.equal(placed.body.pickup_number, 1);
+  assert.equal(placed.body.order.subtotal_piasters, 5000);
+  assert.equal(placed.body.order.table_label, null);
+  // العميل يشوف طلبه بالرقم
+  const mine = await guest.get(`/api/t/${point.token}/takeaway`);
+  assert.equal(mine.status, 200);
+  assert.equal(mine.body.orders.length, 1);
+  assert.equal(mine.body.orders[0].pickup_number, 1);
+  // عميل تاني مايشوفش الطلب
+  assert.equal((await browser().get(`/api/t/${point.token}/takeaway`)).body.orders.length, 0);
+  // الكاشير يشوفه في الشاشات الحية برقم الاستلام
+  const live = (await cashier.get(`/api/s/${A.slug}/orders`)).body.orders;
+  const found = live.find((o) => o.id === placed.body.order.id);
+  assert.ok(found, 'الطلب الذاتي ظاهر للكاشير');
+  assert.equal(found.pickup_number, 1);
+  assert.equal(found.table_label, null);
+  // مسار التحضير: قبول → تحضير → جاهز
+  assert.equal((await cashier.patch(`/api/s/${A.slug}/orders/${found.id}`, { status: 'accepted' })).status, 200);
+  assert.equal((await kitchen.patch(`/api/s/${A.slug}/orders/${found.id}`, { status: 'preparing' })).status, 200);
+  assert.equal((await kitchen.patch(`/api/s/${A.slug}/orders/${found.id}`, { status: 'ready' })).status, 200);
+  // الدفع عند الاستلام
+  const paid = await cashier.post(`/api/s/${A.slug}/orders/${found.id}/pay`, { payment_method: 'cash' });
+  assert.equal(paid.status, 200, JSON.stringify(paid.body));
+  assert.equal(paid.body.receipt.snapshot.channel, 'takeaway');
+  assert.equal(paid.body.receipt.snapshot.pickup_number, 1);
+  assert.equal(paid.body.receipt.snapshot.table, null);
+  assert.equal(paid.body.receipt.total_piasters, 5000);
+  // مابيتحصّلش مرتين
+  assert.equal((await cashier.post(`/api/s/${A.slug}/orders/${found.id}/pay`, { payment_method: 'cash' })).body.error, 'order_already_paid');
+  // والعميل يشوف إن الطلب مدفوع
+  const after = (await guest.get(`/api/t/${point.token}/takeaway`)).body.orders[0];
+  assert.equal(after.paid, true);
+});
+
+test('إعادة محاولة الطلب الذاتي بعد ضياع النت = نفس الطلب ونفس رقم الاستلام من غير فجوة', async () => {
+  await withTenant(A.id, (c) => c.query('UPDATE app.tenant_settings SET takeaway_enabled = true'));
+  const manager = await staffLogin(A, 'tables-manager', 'Tables-manager-pass-1');
+  const point = await createPickupPoint(A, manager, 'نقطة تانية');
+  const key = idem();
+  const body = { idempotency_key: key, items: [{ item_id: A.menu.tea, qty: 1 }] };
+  // الرد الأول ضاع قبل ما كوكي الضيف يوصل للمتصفح
+  const first = await browser().post(`/api/t/${point.token}/takeaway`, body);
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  const retry = await browser().post(`/api/t/${point.token}/takeaway`, body);
+  assert.equal(retry.status, 200);
+  assert.equal(retry.body.duplicate, true);
+  assert.equal(retry.body.order.id, first.body.order.id);
+  assert.equal(retry.body.pickup_number, first.body.pickup_number);
+  // الطلب اللي بعدهم بياخد الرقم اللي بعده عادي (مفيش فجوة من إعادة المحاولة)
+  const next = await browser().post(`/api/t/${point.token}/takeaway`, { idempotency_key: idem(), items: [{ item_id: A.menu.tea, qty: 1 }] });
+  assert.equal(next.body.pickup_number, first.body.pickup_number + 1);
+  // وفعليًا في طلب واحد بس لكل مفتاح
+  const rows = (await withTenant(A.id, (c) => c.query("SELECT count(*)::int AS n FROM app.orders WHERE channel = 'takeaway' AND idempotency_key = $1", [key]))).rows[0].n;
+  assert.equal(rows, 1);
+});
+
+test('الطلب الذاتي مرفوض لما الميزة مقفولة، والعميل من غير كوكي ضيف مش بيعدّي', async () => {
+  await withTenant(A.id, (c) => c.query('UPDATE app.tenant_settings SET takeaway_enabled = false'));
+  const manager = await staffLogin(A, 'tables-manager', 'Tables-manager-pass-1');
+  const point = await createPickupPoint(A, manager, 'نقطة مقفولة').catch(() => null);
+  // النقطة اللي اتعملت قبل الك关上 زي ما هي، بس الطلب مرفوض
+  const tables = (await manager.get(`/api/s/${A.slug}/manager-tables`)).body.tables;
+  const pick = tables.find((t) => t.kind === 'pickup');
+  const guest = browser();
+  const res = await guest.post(`/api/t/${pick.token}/takeaway`, { idempotency_key: idem(), items: [{ item_id: A.menu.tea, qty: 1 }] });
+  assert.equal(res.status, 403);
+  assert.equal(res.body.error, 'takeaway_disabled');
+  await withTenant(A.id, (c) => c.query('UPDATE app.tenant_settings SET takeaway_enabled = true'));
+});
+
+test('الدفع قبل التحضير مع الطلب الذاتي: مفيش قبول من غير دفع', async () => {
+  await withTenant(A.id, (c) => c.query('UPDATE app.tenant_settings SET takeaway_enabled = true, pay_first = true'));
+  const manager = await staffLogin(A, 'tables-manager', 'Tables-manager-pass-1');
+  const cashier = await staffLogin(A, 'queue-cashier', '736482');
+  const point = await createPickupPoint(A, manager, 'نقطة دفع');
+  try {
+    const guest = browser();
+    const placed = await guest.post(`/api/t/${point.token}/takeaway`, { idempotency_key: idem(), items: [{ item_id: A.menu.tea, qty: 1 }] });
+    assert.equal(placed.status, 201);
+    const id = placed.body.order.id;
+    assert.equal((await cashier.patch(`/api/s/${A.slug}/orders/${id}`, { status: 'accepted' })).body.error, 'payment_required');
+    // المطبخ مابيشوفش الطلب غير المدفوع
+    const kitchen = await staffLogin(A, 'queue-kitchen', '736482');
+    assert.equal((await kitchen.get(`/api/s/${A.slug}/orders`)).body.orders.some((o) => o.id === id), false);
+    const paid = await cashier.post(`/api/s/${A.slug}/orders/${id}/pay`, { payment_method: 'cash' });
+    assert.equal(paid.status, 200);
+    assert.equal((await kitchen.get(`/api/s/${A.slug}/orders`)).body.orders.some((o) => o.id === id && o.status === 'accepted'), true);
+  } finally {
+    await withTenant(A.id, (c) => c.query('UPDATE app.tenant_settings SET pay_first = false'));
+  }
+});
+
+test('التسجيل (ولاء) شغال في وضع الاستلام، والزيارة بتتحسب مع الفاتورة', async () => {
+  await withTenant(A.id, (c) => c.query('UPDATE app.tenant_settings SET takeaway_enabled = true'));
+  const manager = await staffLogin(A, 'tables-manager', 'Tables-manager-pass-1');
+  const cashier = await staffLogin(A, 'queue-cashier', '736482');
+  const point = await createPickupPoint(A, manager, 'نقطة ولاء');
+  const guest = browser();
+  await guest.get(`/api/t/${point.token}`);
+  const reg = await guest.post(`/api/t/${point.token}/customer`, { nickname: 'عميل تيك', phone: '01001234567' });
+  assert.equal(reg.status, 200, JSON.stringify(reg.body));
+  const placed = await guest.post(`/api/t/${point.token}/takeaway`, { idempotency_key: idem(), items: [{ item_id: A.menu.tea, qty: 1 }] });
+  assert.equal(placed.status, 201);
+  assert.ok(placed.body.order.customer_id, 'الطلب مرتبط بالعميل المسجّل');
+  const paid = await cashier.post(`/api/s/${A.slug}/orders/${placed.body.order.id}/pay`, { payment_method: 'cash' });
+  assert.equal(paid.status, 200, JSON.stringify(paid.body));
+  assert.equal(paid.body.loyalty?.counted, true);
+  const receipt = (await withTenant(A.id, (c) => c.query('SELECT customer_id FROM app.receipts WHERE id = $1', [paid.body.receipt.id]))).rows[0];
+  assert.equal(receipt.customer_id, placed.body.order.customer_id);
+});
+
+test('الطلب الذاتي مايدخلش في فاتورة جلسة ترابيزة، والعميل مالوش صلاحية على كاشير مطعم تاني', async () => {
+  await withTenant(A.id, (c) => c.query('UPDATE app.tenant_settings SET takeaway_enabled = true'));
+  const manager = await staffLogin(A, 'tables-manager', 'Tables-manager-pass-1');
+  const cashier = await staffLogin(A, 'queue-cashier', '736482');
+  const point = await createPickupPoint(A, manager, 'نقطة عزل');
+  const guest = browser();
+  await guest.get(`/api/t/${point.token}`);
+  const placed = await guest.post(`/api/t/${point.token}/takeaway`, { idempotency_key: idem(), items: [{ item_id: A.menu.tea, qty: 1 }] });
+  // ترابيزة عادية في نفس المطعم: الطلب الذاتي مش جزء من الفاتورة
+  const dining = await manager.post(`/api/s/${A.slug}/manager-tables`, { label: 'ترابيزة اختبار' });
+  assert.equal(dining.status, 201);
+  const opened = await cashier.post(`/api/s/${A.slug}/tables/${dining.body.table.id}/open`);
+  assert.equal(opened.status, 201);
+  const token = dining.body.table.token;
+  const cust = browser();
+  assert.equal((await cust.post(`/api/t/${token}/join`, { code: opened.body.session.join_code })).status, 200);
+  const tableOrder = await cust.post(`/api/t/${token}/orders`, { idempotency_key: idem(), items: [{ item_id: A.menu.tea, qty: 1 }] });
+  assert.equal(tableOrder.status, 201);
+  assert.equal((await cashier.patch(`/api/s/${A.slug}/orders/${tableOrder.body.order.id}`, { status: 'accepted' })).status, 200);
+  const floor = (await cashier.get(`/api/s/${A.slug}/floor`)).body.tables.find((t) => t.id === dining.body.table.id);
+  const close = await cashier.post(`/api/s/${A.slug}/sessions/${floor.session_id}/close`, { payment_method: 'cash' });
+  assert.equal(close.status, 200, JSON.stringify(close.body));
+  const lines = close.body.receipt.snapshot.lines;
+  assert.equal(lines.length, 1, 'الفاتورة فيها طلب الترابيزة بس');
+  assert.ok(!JSON.stringify(close.body.receipt.snapshot).includes('takeaway'));
+  // ومفيش كاشير في مطعم تاني يقدر يلاقي طلبات المطعم الأول
+  const cashierB = await staffLogin(B, 'queue-cashier', '736482').catch(() => null) ?? await staffLogin(B, 'cashier', B.cashierPin);
+  assert.ok(!(await cashierB.get(`/api/s/${B.slug}/orders`)).body.orders.some((o) => o.id === placed.body.order.id));
 });

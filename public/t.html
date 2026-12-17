@@ -17,6 +17,13 @@ header{background:var(--brand);color:#fff;padding:calc(20px + env(safe-area-inse
 header img{width:56px;height:56px;border-radius:14px;object-fit:cover;background:#fff;margin-bottom:10px}
 header h1{font-size:1.7rem;line-height:1.2;font-weight:700}
 header p{opacity:.85;font-size:.95rem}
+.modes{display:flex;gap:6px;margin:14px 16px 0;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.modes button{flex:1;padding:10px 8px;border-radius:10px;font-size:.95rem;font-weight:500}
+.modes button.on{background:var(--brand);color:#fff}
+.pickup{display:flex;gap:12px;align-items:center;margin:14px 16px 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.pickup b{display:block;font-size:1.05rem}
+.pickup span{color:var(--muted);font-size:.92rem}
+.pickup .num{display:inline-flex;align-items:center;justify-content:center;min-width:74px;height:74px;border-radius:18px;background:var(--brand);color:#fff;font-size:1.9rem;font-weight:700}
 #gate{margin:16px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:16px}
 #gate h2{font-size:1.1rem;margin-bottom:6px}
 #gate p{color:var(--muted);font-size:.95rem}
@@ -87,6 +94,7 @@ header.has-cover::before{content:"";position:absolute;inset:0;background:linear-
 <body>
 <header id="top"><h1>…</h1></header>
 <div id="hi" hidden></div>
+<div class="modes" id="modes" hidden></div>
 <div id="gate" hidden></div>
 <div id="mine"><h2 style="font-size:1.1rem;margin-bottom:8px">طلباتك</h2><div id="orders"></div></div>
 <div class="actions" id="acts" hidden><button class="btn ghost" data-call="call_waiter">نادي الجرسون</button><button class="btn ghost" data-call="request_bill">اطلب الحساب</button></div>
@@ -124,11 +132,14 @@ const ERR = {
   table_closed: 'الترابيزة اتقفلت. كلّم الكاشير.', join_required: 'دخّل كود الترابيزة الأول.',
   item_unavailable: 'صنف في طلبك خلص. شيله وجرّب تاني.', option_unavailable: 'إضافة في طلبك خلصت.',
   restaurant_unavailable: 'المنيو مش متاح دلوقتي.', table_not_found: 'الكود ده مش شغال. اسأل الكاشير.',
+  takeaway_disabled: 'الطلب من الفرع مش متاح دلوقتي.',
 };
-const ERR_EN = { wrong_code:'Incorrect code. Please ask the cashier.', too_many_attempts:'Too many attempts. Wait five minutes.', table_closed:'This table is closed. Please contact the cashier.', join_required:'Enter your table code first.', item_unavailable:'An item is unavailable. Remove it and try again.', option_unavailable:'An option is unavailable.', restaurant_unavailable:'The menu is unavailable right now.', table_not_found:'This code is unavailable. Please ask the cashier.' };
+const ERR_EN = { wrong_code:'Incorrect code. Please ask the cashier.', too_many_attempts:'Too many attempts. Wait five minutes.', table_closed:'This table is closed. Please contact the cashier.', join_required:'Enter your table code first.', item_unavailable:'An item is unavailable. Remove it and try again.', option_unavailable:'An option is unavailable.', restaurant_unavailable:'The menu is unavailable right now.', table_not_found:'This code is unavailable. Please ask the cashier.', takeaway_disabled:'Takeaway ordering is not available right now.' };
 const say = (e) => (language === 'en' ? ERR_EN[e] : ERR[e]) || tr('حصلت مشكلة في الاتصال. جرّب تاني.','Connection problem. Please try again.');
 
 let D, cart = [], idem = null, pollT = null, menuObserver = null, latestOrders = null;
+let mode = 'table';               // 'table' = على الترابيزة | 'pickup' = استلام من الفرع
+const isPickup = () => mode === 'pickup';
 const store = { get: (k) => { try { return JSON.parse(sessionStorage.getItem(token + k)); } catch { return null; } },
   set: (k, v) => { try { sessionStorage.setItem(token + k, JSON.stringify(v)); } catch {} } };
 
@@ -147,30 +158,47 @@ async function load() {
   document.documentElement.style.setProperty('--accent', R.color_accent);
   renderHeader();
   cart = store.get('cart') || []; idem = store.get('idem');
-  renderGate(); renderMenu(); renderBar(); renderFoot();
+  mode = D.table.kind === 'pickup' ? 'pickup' : 'table';
+  renderModes(); renderGate(); renderMenu(); renderBar(); renderFoot();
   $('#mine h2').textContent = tr('طلباتك','Your orders');
   document.querySelector('[data-call="call_waiter"]').textContent = tr('نادي الجرسون','Call waiter');
   document.querySelector('[data-call="request_bill"]').textContent = tr('اطلب الحساب','Request bill');
   renderHi(); welcome();
   // تنبيه غير معطّل للمنيو؛ فشله لا يمنع العميل من التصفح.
-  if (!D.table.open && D.restaurant.table_ordering) {
+  if (!isPickup() && !D.table.open && D.restaurant.table_ordering) {
     api('/visit', {}).catch(() => {});
     waitForTable(Date.now() + 15 * 60 * 1000);
   }
-  if (D.table.joined) poll();
+  if (isPickup()) poll(); else if (D.table.joined) poll();
 }
 
+
+// اختيار: على الترابيزة (بكود) ولا استلام من الفرع (من غير كود)
+function renderModes() {
+  const box = $('#modes');
+  if (!D.restaurant.takeaway_enabled) { box.hidden = true; box.innerHTML = ''; return; }
+  if (D.table.kind === 'pickup') { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = `<button type="button" data-m="table" class="${mode === 'table' ? 'on' : ''}">${tr('هنا على الترابيزة','At the table')}</button>
+    <button type="button" data-m="pickup" class="${mode === 'pickup' ? 'on' : ''}">${tr('استلام من الفرع','Takeaway')}</button>`;
+  box.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => {
+    if (mode === b.dataset.m) return;
+    mode = b.dataset.m;
+    renderModes(); renderHeader(); renderGate(); renderBar(); renderHi();
+    if (isPickup()) poll(true);
+  });
+}
 
 function renderHeader() {
   const R = D.restaurant;
   $('#top').classList.toggle('has-cover', safeImage(R.cover_path));
-  $('#top').innerHTML = `${safeImage(R.cover_path) ? `<img class="cover-photo" src="${esc(R.cover_path)}" alt="" aria-hidden="true">` : ''}<button id="langButton" type="button" aria-label="${tr('Switch to English','التبديل إلى العربية')}">${tr('English','العربية')}</button>${safeImage(R.logo_path) ? `<img src="${esc(R.logo_path)}" alt="">` : ''}<h1>${esc(R.name)}</h1><p>${tr('ترابيزة','Table')} ${esc(D.table.label)}</p>`;
+  $('#top').innerHTML = `${safeImage(R.cover_path) ? `<img class="cover-photo" src="${esc(R.cover_path)}" alt="" aria-hidden="true">` : ''}<button id="langButton" type="button" aria-label="${tr('Switch to English','التبديل إلى العربية')}">${tr('English','العربية')}</button>${safeImage(R.logo_path) ? `<img src="${esc(R.logo_path)}" alt="">` : ''}<h1>${esc(R.name)}</h1><p>${isPickup() ? tr('استلام من الفرع','Takeaway') : `${tr('ترابيزة','Table')} ${esc(D.table.label)}`}</p>`;
   $('#langButton').onclick = changeLanguage;
 }
 function changeLanguage() {
   const priorCode = $('#code')?.value || '';
   setLanguage(language === 'ar' ? 'en' : 'ar');
-  renderHeader(); renderGate(); if ($('#code')) $('#code').value = priorCode; renderMenu(); renderBar(); renderFoot(); renderHi();
+  renderModes(); renderHeader(); renderGate(); if ($('#code')) $('#code').value = priorCode; renderMenu(); renderBar(); renderFoot(); renderHi();
   $('#mine h2').textContent = tr('طلباتك','Your orders');
   const waiter = document.querySelector('[data-call="call_waiter"]'), bill = document.querySelector('[data-call="request_bill"]');
   waiter.textContent = waiter.disabled ? tr('الجرسون جاي','Waiter requested') : tr('نادي الجرسون','Call waiter');
@@ -213,7 +241,7 @@ function renderHi() {
   h.hidden = !name && !lines.length && !L;
   h.innerHTML = `<h2>${lines.length ? tr('نورتنا تاني','Welcome back') : tr('أهلاً','Welcome')}${name ? ` ${esc(name)}` : ''}</h2>
     ${L ? `<p>${L.reward ? tr('ليك هدية مستنياك','You have a reward waiting') : `${tr('زياراتك','Visits')}: ${L.visits.toLocaleString(locale())} / ${D.restaurant.loyalty_visits.toLocaleString(locale())}`}</p>` : ''}
-    ${lines.length ? `<p style="color:var(--muted)">${tr('آخر مرة','Last time')}: ${lines.map((l) => esc(l.name)).join('، ')}</p>${D.restaurant.table_ordering ? `<button class="btn full" id="again">${tr('اطلب تاني','Order again')}</button>` : ''}` : ''}`;
+    ${lines.length ? `<p style="color:var(--muted)">${tr('آخر مرة','Last time')}: ${lines.map((l) => esc(l.name)).join('، ')}</p>${(D.restaurant.table_ordering || isPickup()) ? `<button class="btn full" id="again">${tr('اطلب تاني','Order again')}</button>` : ''}` : ''}`;
   if ($('#again')) $('#again').onclick = () => { cart.push(...lines); idem = null; save(); renderBar(); openCart(); };
 }
 
@@ -232,7 +260,8 @@ function welcome() {
 
 function renderGate() {
   const g = $('#gate'); const T = D.table;
-  $('#acts').hidden = !T.joined;
+  $('#acts').hidden = !T.joined || isPickup();
+  if (isPickup()) { g.hidden = true; return; }
   if (T.joined || !D.restaurant.table_ordering) { g.hidden = true; return; }
   g.hidden = false;
   g.innerHTML = !T.open
@@ -274,7 +303,8 @@ const findItem = (id) => D.menu.flatMap((k) => k.items).find((i) => i.id === id)
 
 function openItem(id) {
   const it = findItem(id); let qty = 1;
-  const canOrder = D.table.joined;
+  // في وضع الاستلام من الفرع العميل بيطلب من غير كود ترابيزة.
+  const canOrder = isPickup() || D.table.joined;
   show(`<h3>${esc(itemName(it))}</h3>${it.description ? `<p style="color:var(--muted)">${esc(it.description)}</p>` : ''}
     ${it.option_groups.map((g) => `<fieldset data-g="${esc(g.id)}" data-min="${esc(g.min_select)}" data-max="${esc(g.max_select)}">
       <legend>${esc(g.name)} <small>${g.min_select ? tr('مطلوب','Required') : tr('اختياري','Optional')}${g.max_select > 1 ? ` · ${tr("لحد","up to")} ${esc(g.max_select)}` : ''}</small></legend>
@@ -325,7 +355,7 @@ function openCart() {
   show(`<h3>${tr("طلبك","Your order")}</h3>${cart.map((l, i) => `<div class="row"><span>${l.qty.toLocaleString(locale())}× ${esc(itemName(findItem(l.item_id) || l))}${l.extra ? `<br><small style="color:var(--muted)">${esc(l.extra)}</small>` : ''}</span>
     <span>${egp(l.unit * l.qty)}<br><button data-rm="${i}" style="color:#B91C1C;font-size:.85rem">${tr("شيل","Remove")}</button></span></div>`).join('')}
     <div class="row"><b>${tr("الإجمالي","Total")}</b><b>${egp(total())}</b></div>
-    <p style="color:var(--muted);font-size:.92rem;margin-top:10px">${tr("معاك حد لسه ماطلبش؟ ضيف طلبه هنا، أو يطلب من موبايله بنفس كود الترابيزة.","Add another person’s order here, or they can order from their phone using the same table code.")}</p>
+    <p style="color:var(--muted);font-size:.92rem;margin-top:10px">${isPickup() ? tr("الطلب ده هيتبعت للمطبخ، وتستلمه من الكاونتر برقم الاستلام.","This order goes to the kitchen. Collect it at the counter with your pickup number.") : tr("معاك حد لسه ماطلبش؟ ضيف طلبه هنا، أو يطلب من موبايله بنفس كود الترابيزة.","Add another person’s order here, or they can order from their phone using the same table code.")}</p>
     <textarea id="note" rows="2" maxlength="300" placeholder="${tr('ملاحظة للمطبخ (اختياري)','Kitchen note (optional)')}"></textarea>
     <p class="err" id="sendE"></p><button class="btn full" id="send">${tr("ابعت الطلب","Send order")}</button>`);
   $('#sheetBody').onclick = (e) => { const r = e.target.dataset.rm; if (r === undefined) return;
@@ -333,16 +363,30 @@ function openCart() {
   $('#send').onclick = async () => {
     const b = $('#send'); b.disabled = true; b.textContent = tr('بيتبعت…','Sending…');
     idem ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''); save(); // نفس المفتاح لو اتبعت تاني بعد فشل النت
+    const path = isPickup() ? '/takeaway' : '/orders';
     try {
-      await api('/orders', { idempotency_key: idem, note: $('#note').value, items: cart.map(({ item_id, qty, option_ids }) => ({ item_id, qty, option_ids })) });
+      const res = await api(path, { idempotency_key: idem, note: $('#note').value, items: cart.map(({ item_id, qty, option_ids }) => ({ item_id, qty, option_ids })) });
       cart = []; idem = null; save(); hide(); renderBar(); poll(true); loyaltyPrompt();
+      if (isPickup()) pickupDone(res);
     } catch (e) { $('#sendE').textContent = say(e); b.disabled = false; b.textContent = tr('ابعت الطلب','Send order'); }
   };
 }
 
+// بعد طلب الاستلام من الفرع: ورّيه رقم الاستلام
+function pickupDone(res) {
+  const n = res?.pickup_number ?? res?.order?.pickup_number;
+  show(`<div class="pickup" style="margin:0;border:0;padding:0">
+      <span class="num">${esc(n ?? '—')}</span>
+      <span><b>${tr('طلبك رقم','Your order number')} ${esc(n ?? '—')}</b>
+      <span>${tr('ورّي الرقم ده للكاشير، والدفع عند الاستلام.','Show this number to the cashier. You pay when you collect.')}</span></span></div>
+    <p style="color:var(--muted);font-size:.92rem;margin-top:12px">${tr('هنا هتشوف حالة طلبك أول ما تتحدّث.','This page will show your order status.')}</p>
+    <button class="btn full" id="pickupOk">${tr('تمام','OK')}</button>`);
+  $('#pickupOk').onclick = hide;
+}
+
 function renderOrders(orders) {
   $('#mine').style.display = orders.length ? 'block' : 'none';
-      $('#orders').innerHTML = orders.slice().reverse().map((o) => `<div class="order"><span class="st">${D.restaurant.pay_first && o.status === 'submitted' && !o.paid ? `${tr("ادفع","Pay")} ${egp(o.due_piasters)} ${tr("للكاشير عشان يتحضّر","to the cashier before preparation")}` : (language === "en" ? STATUS_EN[o.status] : STATUS[o.status])}</span>
+      $('#orders').innerHTML = orders.slice().reverse().map((o) => `<div class="order"><span class="st">${o.channel === 'takeaway' && o.pickup_number ? `${tr('طلب رقم','Order no.')} ${esc(o.pickup_number)} · ` : ''}${D.restaurant.pay_first && o.channel !== 'takeaway' && o.status === 'submitted' && !o.paid ? `${tr("ادفع","Pay")} ${egp(o.due_piasters)} ${tr("للكاشير عشان يتحضّر","to the cashier before preparation")}` : (language === "en" ? STATUS_EN[o.status] : STATUS[o.status])}</span>
         ${o.items.map((i) => `<div>${i.qty.toLocaleString(locale())}× ${esc(i.name)}</div>`).join('')}</div>`).join('');
 }
 
@@ -350,13 +394,13 @@ async function poll(now) {
   clearTimeout(pollT);
   if (!document.hidden || now) {
     try {
-      const { orders } = await api('/session');
+      const { orders } = await api(isPickup() ? '/takeaway' : '/session');
       latestOrders = orders; renderOrders(orders);
-    } catch (e) { if (e === 'table_closed' || e === 'join_required') { D.table.joined = false; D.table.open = e !== 'table_closed'; renderGate(); return; } }
+    } catch (e) { if (!isPickup() && (e === 'table_closed' || e === 'join_required')) { D.table.joined = false; D.table.open = e !== 'table_closed'; renderGate(); return; } }
   }
   pollT = setTimeout(poll, 6000);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && D?.table.joined) poll(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (D?.table.joined || isPickup())) poll(true); });
 
 document.querySelectorAll('[data-call]').forEach((b) => b.onclick = async () => {
   b.disabled = true;

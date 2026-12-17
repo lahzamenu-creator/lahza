@@ -80,7 +80,20 @@ const ERR = { invalid_credentials: 'البيانات غلط.', too_many_attempts
   restaurant_not_found: 'المطعم مش موجود.', pending_orders: 'فيه طلب لسه ماتقبلش. اقبله أو الغيه الأول.', weak_secret: 'الباسورد/الـ PIN ضعيف. المدير ٨ حروف على الأقل، والباقي ٦ أرقام مش متكررة.',
   session_order_limit: 'عدد طلبات الجلسة تجاوز الحد الآمن ٣٠٠٠. تواصل مع الدعم قبل التحصيل.', session_closed: 'الجلسة اتقفلت بالفعل.', payment_required: 'استلم الدفع الأول.', order_already_paid: 'الطلب اتدفع قبل كده.', wrong_current_secret: 'الباسورد الحالي غلط.', same_secret: 'الجديد لازم يختلف عن الحالي.', table_already_open: 'الترابيزة مفتوحة بالفعل.', discount_too_large: 'الخصم أكبر من الحساب.', payment_method_disabled: 'طريقة الدفع دي مش مفعّلة من إعدادات المطعم.' };
 const say = (e) => ERR[e] || 'حصلت مشكلة. جرّب تاني.';
-let ME, tab = 'floor', floor = { tables: [], calls: [] }, orders = [], known = new Map(), alertsInitialized = false, timer, openSessionId = null, tableLoadSeq = 0;
+let ME, tab = 'floor', floor = { tables: [], calls: [] }, orders = [], known = new Map(), alertsInitialized = false, timer, openSessionId = null, tableLoadSeq = 0, orderQuery = '';
+
+// بحث سريع في الطلبات: رقم الاستلام (العميل بيوريه للكاشير)، الترابيزة، أو اسم العميل.
+// الأرقام العربية-الهندية بتتحوّل لأرقام عادية عشان البحث يشتغل بأي لوحة مفاتيح.
+const asciiDigits = (s) => String(s).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+const normNum = (s) => asciiDigits(s).replace(/^0+/, '');
+function matchOrder(o, q) {
+  const t = asciiDigits(q).trim().toLowerCase();
+  if (!t) return true;
+  if (o.pickup_number != null && normNum(o.pickup_number) === normNum(t)) return true;
+  if ((o.table_label || '').toLowerCase().includes(t)) return true;
+  if ((o.customer_name || '').toLowerCase().includes(t)) return true;
+  return false;
+}
 
 async function api(path, method = 'GET', body) {
   const r = await fetch(API + path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -195,14 +208,20 @@ function actions(o) {
   }
   return a.length ? `<div class="acts">${a.join('')}</div>` : '';
 }
-const orderCard = (o) => `<div class="ord ${o.status === 'submitted' ? 'new' : ''}"><h4><span>${o.table_label ? `ترابيزة ${esc(o.table_label)}` : 'كاونتر'}${o.customer_name ? ` · ${esc(o.customer_name)}` : ''}</span><span class="st">${ST[o.status]}</span></h4>
+const orderCard = (o) => `<div class="ord ${o.status === 'submitted' ? 'new' : ''}"><h4><span>${o.channel === 'takeaway' ? `استلام من الفرع${o.pickup_number ? ` · رقم ${esc(o.pickup_number)}` : ''}` : o.table_label ? `ترابيزة ${esc(o.table_label)}` : 'كاونتر'}${o.customer_name ? ` · ${esc(o.customer_name)}` : ''}</span><span class="st">${ST[o.status]}</span></h4>
   ${o.items.map((i) => `<div>${n2(i.qty)}× ${esc(i.name)}${i.options?.length ? `<div class="opts">${i.options.map((x) => esc(x.name)).join('، ')}</div>` : ''}</div>`).join('')}
   ${o.note ? `<div class="warn">${esc(o.note)}</div>` : ''}${actions(o)}</div>`;
 
 function renderOrders() {
-  const el = $('#orders'); const live = orders.filter((o) => ['submitted', 'accepted', 'preparing', 'ready'].includes(o.status) && !(ME.staff.role === 'kitchen' && ME.restaurant.pay_first && o.status === 'submitted'));
-  el.innerHTML = live.length ? live.map(orderCard).join('') : '<p style="text-align:center;color:var(--muted);padding:30px">مفيش طلبات دلوقتي</p>';
+  const el = $('#orders');
+  const live = orders.filter((o) => ['submitted', 'accepted', 'preparing', 'ready'].includes(o.status) && !(ME.staff.role === 'kitchen' && ME.restaurant.pay_first && o.status === 'submitted'));
+  const list = () => { const shown = live.filter((o) => matchOrder(o, orderQuery)); return shown.length ? shown.map(orderCard).join('') : `<p style="text-align:center;color:var(--muted);padding:30px">${live.length ? 'مفيش طلبات بالبحث ده.' : 'مفيش طلبات دلوقتي'}</p>`; };
+  // لو خانة البحث موجودة أصلاً ما نلمسهاش: التحديث كل ٥ ثواني ما يبقاش يقطع الكتابة.
+  if ($('#orderQ')) { $('#orderList').innerHTML = list(); return; }
+  el.innerHTML = `<input id="orderQ" inputmode="search" placeholder="دور برقم الاستلام أو الترابيزة أو اسم العميل" value="${esc(orderQuery)}" style="margin:0 0 8px"><div id="orderList">${list()}</div>`;
   el.onclick = statusClick;
+  const q = $('#orderQ');
+  if (q) q.oninput = () => { orderQuery = q.value; $('#orderList').innerHTML = list(); };
 }
 function recoveryPrompt(kind, id) {
   openSessionId = null; ++tableLoadSeq; // polling must not replace the recovery screen
@@ -333,7 +352,10 @@ function doPrint(html) { $('#print').innerHTML = html; window.print(); }
 function printCode(t) { doPrint(`<div class="c"><b>${esc(ME.restaurant.name)}</b><br>ترابيزة ${esc(t.label)}</div><hr><div class="c">كود الطلب من الموبايل</div><div class="code">${esc(t.join_code)}</div><hr><div class="c">اعمل سكان للـ QR على الترابيزة<br>وادخل الكود ده</div>`); }
 function printReceipt({ receipt: r, loyalty }) {
   const s = r.snapshot, row = (a, b) => `<div class="r"><span>${a}</span><span>${b}</span></div>`;
-  doPrint(`<div class="c"><b>${esc(s.restaurant)}</b><br>فاتورة رقم ${n2(r.number)}<br>${new Date(r.issued_at).toLocaleString('ar-EG')}<br>${s.table ? `ترابيزة ${esc(s.table)} · ` : ''}${esc(s.cashier)}</div><hr>
+  const place = s.channel === 'takeaway'
+    ? `استلام من الفرع${s.pickup_number ? ` · رقم ${n2(s.pickup_number)}` : ''} · `
+    : (s.table ? `ترابيزة ${esc(s.table)} · ` : '');
+  doPrint(`<div class="c"><b>${esc(s.restaurant)}</b><br>فاتورة رقم ${n2(r.number)}<br>${new Date(r.issued_at).toLocaleString('ar-EG')}<br>${place}${esc(s.cashier)}</div><hr>
     ${s.lines.map((l) => row(`${n2(l.qty)}× ${esc(l.name)}`, egp(l.total_piasters))).join('')}<hr>
     ${row('الإجمالي', egp(r.subtotal_piasters))}${r.discount_piasters ? row('الخصم', '-' + egp(r.discount_piasters)) : ''}${r.service_piasters ? row('الخدمة', egp(r.service_piasters)) : ''}${r.tax_piasters ? row('الضريبة', egp(r.tax_piasters)) : ''}
     <hr><b>${row('المطلوب', egp(r.total_piasters))}</b><hr><div class="c">شكراً لزيارتكم</div>`);

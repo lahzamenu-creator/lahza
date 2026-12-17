@@ -21,6 +21,6 @@ REVOKE ALL ON SCHEMA app FROM PUBLIC;
 REVOKE ALL ON ALL TABLES IN SCHEMA app FROM PUBLIC;
 
 -- ٤) تأكيدات (اختيارية — شغّلها وارجع بالنتيجة)
--- SELECT count(*) AS migrations FROM app.schema_migrations;              -- لازم 25
+-- SELECT count(*) AS migrations FROM app.schema_migrations;              -- لازم 26
 -- SELECT count(*) FROM pg_tables WHERE schemaname='app' AND rowsecurity; -- لازم > 0
 -- SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname LIKE 'lahza_%';

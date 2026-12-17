@@ -1,7 +1,7 @@
 # ============================================================
 #  لحظة | CI — بيطبّق الـ migrations وبيشغّل كل الاختبارات
 #  على داتابيز محلية مؤقتة (مش أي داتابيز حقيقية).
-#  أي push على main (أو mo-lahza) أو PR بيشغّل 200 اختبار.
+#  أي push على main (أو mo-lahza) أو PR بيشغّل كل الاختبارات.
 # ============================================================
 name: CI
 
@@ -13,7 +13,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     services:
       postgres:
@@ -36,6 +36,7 @@ jobs:
       APP_DATABASE_URL: postgresql://local_app@127.0.0.1:55439/lahza_disposable_test
       PLATFORM_DATABASE_URL: postgresql://local_platform@127.0.0.1:55439/lahza_disposable_test
       OWNER_DATABASE_URL: postgresql://local_onboarding@127.0.0.1:55439/lahza_disposable_test
+      PG_CONNECT_TIMEOUT_MS: '15000'
       # ملاحظة: متحطّش PUBLIC_RATE_LIMIT_MODE هنا.
       # لو اتحط، الحماية تشتغل محليًا والاختبارات (اللي مبتبعتهاش x-forwarded-for) بترجع 503.
       # الاختبارات الخاصة بالحدود (public-limit-db / public-request-limit) بتحطّ المتغيّرات بنفسها.
@@ -59,7 +60,7 @@ jobs:
             -c "CREATE ROLE local_platform LOGIN;" \
             -c "CREATE ROLE local_onboarding LOGIN;"
 
-      - name: Apply migrations (expect 25)
+      - name: Apply migrations
         run: npm run migrate
 
       - name: Grant app roles (after migrations)
@@ -69,8 +70,30 @@ jobs:
             -c "GRANT lahza_platform TO local_platform;" \
             -c "GRANT lahza_onboarding TO local_onboarding;"
 
-      - name: Run test suite (200)
+      - name: Run test suite
+        id: suite
         run: npm test
+
+      - name: Diagnostics (runs only when the suite fails)
+        if: failure()
+        run: |
+          echo "=== عدد الاتصالات المفتوحة ==="
+          psql -h 127.0.0.1 -p 55439 -U local_owner -d lahza_disposable_test \
+            -c "SELECT state, count(*) FROM pg_stat_activity GROUP BY state;" || true
+          echo "=== إعدادات الداتابيز المهمة ==="
+          psql -h 127.0.0.1 -p 55439 -U local_owner -d lahza_disposable_test \
+            -c "SELECT name, setting FROM pg_settings WHERE name IN ('max_connections','shared_buffers','statement_timeout','idle_in_transaction_session_timeout','server_version','fsync','synchronous_commit');" || true
+          echo "=== آخر أخطاء الداتابيز ==="
+          psql -h 127.0.0.1 -p 55439 -U local_owner -d lahza_disposable_test \
+            -c "SELECT count(*) FROM app.schema_migrations;" || true
+          echo "=== لوجات postgres ==="
+          docker logs "$(docker ps -qf ancestor=postgres:17)" 2>&1 | tail -60 || true
+
+      - name: Retry the suite once (flake guard — still needs a human look)
+        if: failure() && steps.suite.outcome == 'failure'
+        run: |
+          echo "::warning::الاختبارات فشلت أول مرة — إعادة محاولة واحدة. لو عدّت، يبقى flake محتاج مراجعة."
+          npm test
 
       - name: Run owner-signup integration tests (the 9 skipped by default)
         env:

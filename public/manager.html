@@ -316,19 +316,33 @@ async function renderTables() {
   try {
     const { tables } = await api('/manager-tables');
     if (TAB !== 'tables') return;
+    const dining = tables.filter(t => t.kind !== 'pickup');
+    const pickup = tables.filter(t => t.kind === 'pickup');
+    const card = (t) => `<div class="row"><div><b>${esc(t.label)}</b>
+      <div class="meta">${t.active ? 'مفعّلة' : 'غير مفعّلة'}${t.has_open_session ? ' · عليها جلسة مفتوحة' : ''}</div></div>
+      <div class="actions"><button type="button" class="btn sec sm" data-rename="${esc(t.id)}">تعديل الاسم</button><button type="button" class="btn sec sm" data-active="${esc(t.id)}">${t.active ? 'تعطيل' : 'تفعيل'}</button><button type="button" class="btn sec sm" data-print="${esc(t.id)}" ${t.active ? '' : 'disabled'}>طباعة QR</button><button type="button" class="btn sec sm" data-download="${esc(t.id)}" ${t.active ? '' : 'disabled'}>تحميل QR</button></div></div>`;
     main.innerHTML = `<div class="card"><h2>الترابيزات</h2>
       <p class="muted">ضيف ترابيزة أو عدّل اسمها. تغيير الاسم مش بيغيّر رابط الترابيزة.</p>
       <form id="tableAdd"><div class="field"><label for="tableName">اسم أو رقم الترابيزة</label>
       <input id="tableName" maxlength="20" required></div><button class="btn full" type="submit">إضافة ترابيزة</button></form>
       <p id="tableError" class="err" role="alert"></p></div>
       <div class="card"><h2>الترابيزات الحالية</h2>
-      ${tables.length ? tables.map(t => `<div class="row"><div><b>${esc(t.label)}</b>
-      <div class="meta">${t.active ? 'مفعّلة' : 'غير مفعّلة'}${t.has_open_session ? ' · عليها جلسة مفتوحة' : ''}</div></div>
-      <div class="actions"><button type="button" class="btn sec sm" data-rename="${esc(t.id)}">تعديل الاسم</button><button type="button" class="btn sec sm" data-active="${esc(t.id)}">${t.active ? 'تعطيل' : 'تفعيل'}</button><button type="button" class="btn sec sm" data-print="${esc(t.id)}" ${t.active ? '' : 'disabled'}>طباعة QR</button><button type="button" class="btn sec sm" data-download="${esc(t.id)}" ${t.active ? '' : 'disabled'}>تحميل QR</button></div></div>`).join('') : '<p class="muted">مفيش ترابيزات لسه.</p>'}
-      <div class="actions"><button class="btn sec" id="printAllTables" type="button">طباعة QR لكل الترابيزات المفعّلة</button></div><p class="note">قبل الطباعة اتأكد إنك فاتح الدومين النهائي؛ الروابط بتتكوّن من عنوان الموقع الحالي.</p></div>`;
+      ${dining.length ? dining.map(card).join('') : '<p class="muted">مفيش ترابيزات لسه.</p>'}
+      <div class="actions"><button class="btn sec" id="printAllTables" type="button">طباعة QR لكل الترابيزات المفعّلة</button></div><p class="note">قبل الطباعة اتأكد إنك فاتح الدومين النهائي؛ الروابط بتتكوّن من عنوان الموقع الحالي.</p></div>
+      <div class="card"><h2>نقطة الاستلام (تيك أواي)</h2>
+      <p class="muted">نقطة استلام واحدة أو أكتر. الـ QR بتاعها يتلزق على الكاونتر: العميل يسكنه، يطلب من غير كود، وياخد رقم استلام.</p>
+      <form id="pickupAdd"><div class="field"><label for="pickupName">اسم نقطة الاستلام</label>
+      <input id="pickupName" maxlength="20" value="استلام من الفرع" required></div><button class="btn full" type="submit">إضافة نقطة استلام</button></form>
+      ${pickup.length ? pickup.map(card).join('') : '<p class="muted">مفيش نقاط استلام لسه.</p>'}
+      <div class="actions"><button class="btn sec" id="printAllPickup" type="button">طباعة QR لكل نقاط الاستلام</button></div></div>`;
     $('#tableAdd').onsubmit = async (e) => {
       e.preventDefault(); const button = e.currentTarget.querySelector('button'); button.disabled = true;
       try { await api('/manager-tables', 'POST', { label: $('#tableName').value.trim() }); await renderTables(); }
+      catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
+    };
+    $('#pickupAdd').onsubmit = async (e) => {
+      e.preventDefault(); const button = e.currentTarget.querySelector('button'); button.disabled = true;
+      try { await api('/manager-tables', 'POST', { label: $('#pickupName').value.trim(), kind: 'pickup' }); await renderTables(); }
       catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
     };
     const printTables = (selected) => {
@@ -340,7 +354,7 @@ async function renderTables() {
           const url = new URL('/t/' + t.token, location.origin).href;
           const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
           const sheet = document.createElement('section'); sheet.className = 'qr-sheet';
-          const title = document.createElement('h2'); title.textContent = 'ترابيزة ' + t.label;
+          const title = document.createElement('h2'); title.textContent = (t.kind === 'pickup' ? 'نقطة استلام: ' : 'ترابيزة ') + t.label;
           const code = document.createElement('div'); code.innerHTML = qr.createSvgTag({ scalable: true, margin: 8 });
           const link = document.createElement('p'); link.textContent = url;
           sheet.append(title, code, link); area.append(sheet);
@@ -348,7 +362,8 @@ async function renderTables() {
         window.print();
       } catch { $('#tableError').textContent = 'تعذرت طباعة QR. راجع الرابط وحاول تاني.'; }
     };
-    $('#printAllTables').onclick = () => printTables(tables.filter(t => t.active));
+    $('#printAllTables').onclick = () => printTables(dining.filter(t => t.active));
+    $('#printAllPickup').onclick = () => printTables(pickup.filter(t => t.active));
     main.querySelectorAll('[data-print]').forEach(button => button.onclick = () => printTables(tables.filter(t => t.id === button.dataset.print && t.active)));
     main.querySelectorAll('[data-download]').forEach(button => button.onclick = () => {
       try {
@@ -357,7 +372,7 @@ async function renderTables() {
         const qr = qrcode(0, 'M'); qr.addData(new URL('/t/' + t.token, location.origin).href); qr.make();
         const file = new Blob([qr.createSvgTag({ scalable: true, margin: 8 })], { type: 'image/svg+xml;charset=utf-8' });
         const objectUrl = URL.createObjectURL(file); const a = document.createElement('a');
-        a.href = objectUrl; a.download = `lahza-table-${t.id}.svg`; document.body.append(a); a.click(); a.remove();
+        a.href = objectUrl; a.download = `lahza-${t.kind === 'pickup' ? 'pickup' : 'table'}-${t.id}.svg`; document.body.append(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
       } catch { $('#tableError').textContent = 'تعذر تحميل QR. حاول تاني.'; }
     });
@@ -392,7 +407,9 @@ function dashElapsed(seconds) {
   return n2(m) + ' د ' + n2(sec) + ' ث';
 }
 function dashOrder(o) {
-  const place = o.channel === 'counter' ? 'كاونتر' : 'ترابيزة ' + (o.table_label ?? '—');
+  const place = o.channel === 'takeaway'
+    ? `استلام من الفرع${o.pickup_number ? ` · رقم ${n2(o.pickup_number)}` : ''}`
+    : o.channel === 'counter' ? 'كاونتر' : 'ترابيزة ' + (o.table_label ?? '—');
   return `<div class="row"><div><b>${esc(place)}</b> · ${esc(DASH_STATUS[o.status] || o.status)}
     <div class="meta">وقت الطلب ${esc(dashTime(o.created_at))} · لحد الجاهزية: ${esc(dashElapsed(o.elapsed_seconds))}</div>
     <div class="meta">${o.items.map(i => `${n2(i.qty)} × ${esc(i.name)}`).join('، ') || 'مفيش أصناف'}</div></div></div>`;
@@ -428,7 +445,7 @@ async function renderDashboard() {
       <p class="report-caption" style="margin-top:14px">التحصيل حسب وقت الفاتورة، وممكن يشمل طلبات اتعملت قبل الفترة. شامل الخصم والخدمة والضريبة.</p></div>
       <div class="card report-ui report-slowest"><h2>أطول طلب لحد الجاهزية في الفترة</h2>${data.slowest ? dashOrder(data.slowest) : '<p class="muted">مفيش طلب مسجّل له وقت جاهزية في الفترة.</p>'}
       <p class="note">المدة من استلام الطلب لحد الضغط على «جاهز»، وتشمل الانتظار والدفع لو موجود. الطلبات اللي اتقدمت من غير تسجيل «جاهز» والقديمة مش هنخمن مدتها.</p></div>
-      <div class="card report-ui report-list"><h2>طلبات الفترة</h2><p class="report-caption">طلبات الصالة والكاونتر للفترة المختارة</p><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات في الفترة.</p>'}</div>
+      <div class="card report-ui report-list"><h2>طلبات الفترة</h2><p class="report-caption">طلبات الصالة والكاونتر والاستلام من الفرع للفترة المختارة</p><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات في الفترة.</p>'}</div>
       <p class="err" id="dashError" role="alert"></p><button class="btn sec full" id="dashMore" ${page.has_more ? '' : 'hidden'}>عرض طلبات أقدم</button></div>`;
     $('#dashPeriod').value = dashPeriod.period;
     $('#dashFrom').value = dashPeriod.from; $('#dashTo').value = dashPeriod.to;
@@ -556,7 +573,7 @@ async function renderSettings() {
     <h2>أوضاع الطلب والتشغيل</h2>
     <div class="row"><div><b>الطلب من الترابيزة (Dine-in)</b><div class="meta">العميل يسكان QR الترابيزة ويطلب من موبايله</div></div><label class="sw"><input type="checkbox" id="st_table_ordering" ${s.table_ordering?'checked':''}></label></div>
     <div class="row"><div><b>طلبات الكاونتر</b><div class="meta">الكاشير يقدر يسجل طلب كاونتر/استلام</div></div><label class="sw"><input type="checkbox" id="st_counter_ordering" ${s.counter_ordering?'checked':''}></label></div>
-    <div class="row"><div><b>Takeaway (استلام من الفرع)</b><div class="meta">خيار جاهز في الإعدادات، وفلو الطلب الذاتي من العميل هنفعّله في خطوة لاحقة</div></div><label class="sw"><input type="checkbox" id="st_takeaway_enabled" ${s.takeaway_enabled?'checked':''}></label></div>
+    <div class="row"><div><b>Takeaway (استلام من الفرع)</b><div class="meta">العميل يسكان QR نقطة الاستلام ويطلب من موبايله من غير كود، وياخد رقم استلام</div></div><label class="sw"><input type="checkbox" id="st_takeaway_enabled" ${s.takeaway_enabled?'checked':''}></label></div>
     <div class="row"><div><b>Delivery (توصيل)</b><div class="meta">خيار جاهز في الإعدادات، وفلو التوصيل الكامل يتضاف لاحقًا</div></div><label class="sw"><input type="checkbox" id="st_delivery_enabled" ${s.delivery_enabled?'checked':''}></label></div>
     <div class="row"><div><b>شاشة المطبخ</b><div class="meta">تفعيل شاشة/حساب المطبخ لمتابعة الطلبات</div></div><label class="sw"><input type="checkbox" id="st_kitchen_screen" ${s.kitchen_screen?'checked':''}></label></div>
   </div>
