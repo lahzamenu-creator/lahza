@@ -1,0 +1,78 @@
+# ============================================================
+#  لحظة | CI — بيطبّق الـ migrations وبيشغّل كل الاختبارات
+#  على داتابيز محلية مؤقتة (مش أي داتابيز حقيقية).
+#  أي push على main (أو mo-lahza) أو PR بيشغّل 200 اختبار.
+# ============================================================
+name: CI
+
+on:
+  push:
+    branches: [main, mo-lahza]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: local_owner
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - '55439:5432'
+        options: >-
+          --health-cmd "pg_isready -U local_owner"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      LAHZA_ENV: local
+      ADMIN_DATABASE_URL: postgresql://local_owner@127.0.0.1:55439/lahza_disposable_test
+      APP_DATABASE_URL: postgresql://local_app@127.0.0.1:55439/lahza_disposable_test
+      PLATFORM_DATABASE_URL: postgresql://local_platform@127.0.0.1:55439/lahza_disposable_test
+      OWNER_DATABASE_URL: postgresql://local_onboarding@127.0.0.1:55439/lahza_disposable_test
+      # ملاحظة: متحطّش PUBLIC_RATE_LIMIT_MODE هنا.
+      # لو اتحط، الحماية تشتغل محليًا والاختبارات (اللي مبتبعتهاش x-forwarded-for) بترجع 503.
+      # الاختبارات الخاصة بالحدود (public-limit-db / public-request-limit) بتحطّ المتغيّرات بنفسها.
+      SESSION_SECRET: 0000000000000000000000000000000000000000000000000000000000000000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create disposable database and roles
+        run: |
+          psql -h 127.0.0.1 -p 55439 -U local_owner -d postgres \
+            -c "CREATE DATABASE lahza_disposable_test;" \
+            -c "CREATE ROLE local_app LOGIN;" \
+            -c "CREATE ROLE local_platform LOGIN;" \
+            -c "CREATE ROLE local_onboarding LOGIN;"
+
+      - name: Apply migrations (expect 25)
+        run: npm run migrate
+
+      - name: Grant app roles (after migrations)
+        run: |
+          psql -h 127.0.0.1 -p 55439 -U local_owner -d lahza_disposable_test \
+            -c "GRANT lahza_app TO local_app;" \
+            -c "GRANT lahza_platform TO local_platform;" \
+            -c "GRANT lahza_onboarding TO local_onboarding;"
+
+      - name: Run test suite (200)
+        run: npm test
+
+      - name: Run owner-signup integration tests (the 9 skipped by default)
+        env:
+          LAHZA_OWNER_LOCAL_TEST: '1'
+        run: node --test --test-concurrency=1 tests/owner-db-integration.test.mjs

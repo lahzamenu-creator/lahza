@@ -1,6 +1,7 @@
-# لحظة | الـ API (المرحلة ٢أ)
+# لحظة | الـ API
 
 كل الطلبات JSON. الفلوس بالقرش (`6500` = ٦٥ جنيه). الأخطاء بالشكل ده: `{"error": "code", "details": {...}}`.
+كل المسارات تحت `/api` (على Vercel: `/api/(.*)` بيتحوّل للدالة `api/index.js`).
 
 ## العميل: `/api/t/:token` (التوكن من الـ QR أو الـ NFC)
 | الطلب | الوظيفة |
@@ -47,10 +48,56 @@
 | `POST /groups/:id/options` | إضافة اختيار داخل مجموعة |
 | `PATCH /options/:id` | تعديل اختيار |
 | `DELETE /options/:id` | حذف اختيار |
+| `GET /manager-tables` | ترابيزات المطعم (مع التوكن بتاع QR) |
+| `POST /manager-tables` `{name}` | إضافة ترابيزة |
+| `PATCH /manager-tables/:id` `{name}` | إعادة تسمية ترابيزة |
+| `POST /manager-tables/:id/active` `{is_active}` | تفعيل/تعطيل ترابيزة |
+| `GET /manager-staff` | موظفو المطعم (كاشير/مطبخ) |
+| `PATCH /manager-staff/:id` `{login, display_name, role, is_active}` | تعديل موظف |
+| `POST /manager-staff/:id/pin` | إصدار رقم سري مؤقت جديد (القديم يبطل) |
+| `GET /dashboard` | ملخص لوحة المدير (مبيعات، طلبات، متوسط السلة...) |
+| `GET /dashboard-orders` | آخر الطلبات في الملخص |
+| `GET /dashboard-export` | تصدير الملخص (CSV/Excel) |
+| `GET /subscription-notice` | تنبيه الاشتراك للمدير |
+
+## المنصة: `/api/p` (دخول الأدمن — `POST /api/p/login`)
+| الطلب | الوظيفة |
+|---|---|
+| `GET /tenants` | كل المطاعم |
+| `GET /clients` | صفحة عملاء المنصة (مطعم + مين أديره) |
+| `GET /incomplete-signups` | تسجيلات ناقصة |
+| `POST /clients/:id/subscription` | إجراءات الاشتراك (تفعيل/تمديد/إيقاف) |
+
+## تسجيل المطعم (مقفول افتراضيًا): `/api/owner`
+> محتاج `OWNER_ONBOARDING_ENABLED=true` + `OWNER_RECOVERY_ENABLED=true` + `LAHZA_AUTH_URL` + `LAHZA_AUTH_PUBLIC_KEY`.
+> من غيرهم بيرجع 503 (`onboarding_disabled` / `email_recovery_unconfigured`).
+
+| الطلب | الوظيفة |
+|---|---|
+| `GET /owner/session` | جلسة صاحب المطعم (Bearer token من Supabase Auth) |
+| `GET /owner/venue` | المطعم المرتبط بالحساب |
+| `POST /owner/provision` | إنشاء المطعم (بعد تحقق الكود من البريد) |
+| `POST /owner/recover-manager/code` | طلب كود استرجاع المدير |
+| `POST /owner/recover-manager` | استرجاع بيانات المدير بالكود |
+
+## حدود الطلبات (Rate limits)
+| المسار | الحد |
+|---|---|
+| `POST /api/p/login` | ٣٠ / دقيقة |
+| `POST /api/s/:slug/login` · `POST /api/s/:slug/secret` | ٦٠ / دقيقة |
+| `POST /api/s/:slug/upload` | ٣٠ / دقيقة |
+| `POST /api/t/:token/join` | ٦٠٠ / دقيقة (و٤٠ / كود ترابيزة) |
+| `POST /api/owner/provision` · `POST /api/owner/recover-manager*` | ٣٠ / دقيقة |
+
+> على Vercel لازم `PUBLIC_RATE_LIMIT_MODE=vercel-direct` + `PUBLIC_RATE_LIMIT_HMAC_KEY` (hex ٦٤+).
+> من غيرهم كل المسارات دي ترجع **503 `request_protection_unconfigured`** (و`GET` بيشتغل عادي).
 
 ## قواعد مهمة
 - الخدمة على (الإجمالي − الخصم)، والضريبة على (الإجمالي − الخصم + الخدمة). النسب من إعدادات المطعم، وافتراضيها صفر.
 - مفيش قفل ترابيزة وفيها طلب لسه الكاشير ماقبلهوش.
 - الفاتورة بعد ما تطلع مابتتعدلش ولا بتتمسح.
 - لو أكتر من عميل مسجّل على نفس الحساب، الكاشير بيختار مين ياخد الزيارة (`choose_customer`).
-- رفع الصور محتاج إعدادات Supabase Storage (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`). محليًا بيشتغل بحفظ الملف في `public/uploads`.
+- رفع الصور محتاج إعدادات Supabase Storage (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`). محليًا (`LAHZA_ENV=local`) بيشتغل بحفظ الملف في `public/uploads`، وفي الإنتاج من غير الإعدادات دي بيرجع 503 `storage_not_configured`.
+- أول دخول للمدير لازم يغيّر الباسورد؛ طول ما `must_change_secret` مش متغيّر، كل صفحات الإدارة بترجع 403 `must_change_secret`.
+- حذف صنف عليه طلبات مرفوض (409 `in_use`) — اخفيه أو علّمه "خلص" بدل الحذف.
+- `405` لو المسار موجود بس|Method غلط · `404` لو المسار مش موجود · `403` لو الطلب جاي من موقع تاني (`origin` غلط).

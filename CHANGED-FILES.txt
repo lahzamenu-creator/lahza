@@ -1,3 +1,5 @@
+# تاريخي: قوائم الملفات المتغيّرة من عمليات التسليم السابقة.
+# الحالة الحالية موصوفة في HANDOFF-AR.md — راجعه بدل القوائم دي.
 db/migrations/0015_owner_provisioning.sql
 db/migrations/0016_owner_manager_recovery.sql
 db/migrations/0017_platform_clients.sql

@@ -4,3 +4,9 @@ node_modules/
 !.env.example
 *.pem
 *.crt
+
+# local-only uploads (local dev fallback; production uses Supabase Storage)
+public/uploads/
+
+# the Supabase CA certificate must stay in the repo (vercel.json includeFiles)
+!prod-ca-2021.crt
