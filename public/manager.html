@@ -89,14 +89,31 @@ a.link{color:var(--brand);text-decoration:underline}
  .qr-sheet p { overflow-wrap:anywhere; font-size:9pt; direction:ltr }
 }
 
-/* تقرير المدير: تحسين مظهر الملخص فقط دون تغيير باقي اللوحة */
-#main:has(.report-ui){max-width:1120px}
-.report-ui{border:1px solid #dce6ef;box-shadow:0 2px 8px #0b20390a;border-radius:18px;padding:20px;color:#122a43}
-.report-ui h2{font-size:1.12rem;font-weight:700}.report-caption{color:#687d94;font-size:.88rem;margin:2px 0 14px}
-.period-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 4px}.period-buttons button{background:#f0f4f8;border:1px solid #e0e8ef;color:#344d65;border-radius:12px;padding:9px 14px;font-weight:600}.period-buttons button[aria-pressed="true"]{background:#10243b;color:white;border-color:#10243b}
-.report-dates{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin-top:15px}.report-dates[hidden]{display:none}.report-dates label{color:#496276;font-size:.86rem}.report-dates input{width:auto;min-width:155px;padding:9px}
-.report-ui .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.report-ui .stat{border:1px solid #dce6ef;border-radius:15px;min-height:115px;display:flex;flex-direction:column-reverse;justify-content:center;gap:8px;background:#fff}.report-ui .stat b{font-size:1.5rem;color:#10243b}.report-ui .stat span{color:#50677d;font-weight:600}.report-ui .stat.highlight{background:#effcf5;border-color:#a7e7c6}.report-ui .stat.highlight b,.report-ui .stat.highlight span{color:#087b52}
-.report-list .row{border:1px solid #e1eaf1;padding:14px;border-radius:12px;margin:8px 0;background:#fcfdfd}.report-list .row .meta{color:#637b91;line-height:1.8}.report-slowest .row{border:1px solid #f4d88d;background:#fffaf0;border-radius:12px;padding:14px}.report-ui .note{background:#fffbef}
+/* ===== تقرير المدير: شريط فترة واحدة قابل للتمرير + تدرّج هادئ بألوان الهوية ===== */
+#main:has(.report-ui){max-width:1080px}
+.report-ui{border:1px solid var(--line);border-radius:20px;padding:18px;background:var(--card);box-shadow:0 1px 2px rgba(28,25,23,.04),0 14px 30px -24px rgba(28,25,23,.45);color:var(--ink)}
+.report-ui h2{font-size:1.02rem;font-weight:700;letter-spacing:-.01em}
+.report-ui .topbar{align-items:flex-start;margin-bottom:0}
+.report-ui .actions{margin-top:0;gap:6px}
+.report-ui .actions .btn{background:#FAFAF9;color:var(--ink);border:1px solid var(--line);font-size:.78rem;padding:8px 12px;border-radius:10px}
+.report-ui .actions .btn:hover{background:#F5F5F4}
+.report-ui .actions .btn.ok{background:var(--brand);border-color:var(--brand);color:#fff}
+.report-ui .actions .btn.ok:hover{background:#111827}
+.report-caption{color:var(--muted);font-size:.8rem;line-height:1.65;margin:4px 0 0}
+.report-hint{color:var(--muted);font-size:.76rem;line-height:1.6;margin:10px 0 0}
+/* شريط الفترة: كل الخيارات في صف واحد بيتسحب بالإصبع + سهمين */
+.period-bar{display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding:8px;background:#F7F7F6;border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(28,25,23,.04)}
+.period-track{flex:1 1 auto;min-width:0;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;padding:1px}
+.period-track::-webkit-scrollbar{height:0;display:none}
+.period-track button{flex:0 0 auto;white-space:nowrap;scroll-snap-align:center;padding:9px 15px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#44403C;font-size:.83rem;font-weight:500;line-height:1.25;transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease}
+.period-track button:hover{border-color:#D6D3D1;box-shadow:0 3px 10px -6px rgba(28,25,23,.45)}
+.period-track button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 10px 20px -12px rgba(28,25,23,.9)}
+.period-arrow{flex:0 0 auto;width:34px;height:34px;border-radius:999px;display:grid;place-items:center;border:1px solid var(--line);background:#fff;color:#57534E;font-size:1rem;line-height:1;box-shadow:0 1px 3px rgba(28,25,23,.08);transition:background .16s,color .16s,opacity .16s}
+.period-arrow:hover:not([disabled]){background:#fff;color:var(--ink);border-color:#D6D3D1}
+.period-arrow[disabled]{opacity:.28;cursor:default;box-shadow:none}
+.report-dates{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin-top:14px}.report-dates[hidden]{display:none}.report-dates label{color:var(--muted);font-size:.8rem}.report-dates input{width:auto;min-width:150px;padding:9px;border-radius:10px}
+.report-ui .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.report-ui .stat{border:1px solid var(--line);border-radius:16px;min-height:104px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;background:#FCFCFB}.report-ui .stat b{font-size:1.8rem;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.15}.report-ui .stat b i{font-style:normal;font-size:.58em;font-weight:600;color:var(--muted);margin-inline-start:5px;letter-spacing:0}.report-ui .stat span{color:var(--muted);font-weight:500;font-size:.78rem;line-height:1.5}.report-ui .stat.highlight{background:#FFFBEB;border-color:#FDE68A}.report-ui .stat.highlight b{color:#B45309}.report-ui .stat.highlight b i{color:#B45309;opacity:.75}.report-ui .stat.highlight span{color:#92400E}
+.report-list .row{border:1px solid var(--line);padding:13px;border-radius:14px;margin:8px 0;background:#FCFCFB}.report-list .row .meta{color:var(--muted);line-height:1.8;font-size:.8rem}.report-slowest .row{border:1px solid #F4D88D;background:#FFFBEB;border-radius:14px;padding:13px}.report-ui .note{background:#FFFBEB;border-color:#FDE68A}
 @media(min-width:1000px){.report-ui .stats{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
 
@@ -401,6 +418,8 @@ async function renderTables() {
 const DASH_STATUS = { submitted: 'جديد', accepted: 'اتقبل', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'ملغي' };
 const dashTime = value => new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
 const dashMoney = value => (Number(value) / 100).toLocaleString('ar-EG', {maximumFractionDigits: 2}) + ' ج.م';
+// المبلغ: الرقم كبير والوحدة صغيرة جنبه (شكل أنضف من رقم لوحده)
+const dashMoneyHtml = value => { const text = dashMoney(value); const m = text.match(/^(.*?)\s*(ج\.م)$/); return m ? `${esc(m[1])}<i>${esc(m[2])}</i>` : esc(text); };
 function dashElapsed(seconds) {
   if (seconds == null) return 'غير مسجّل';
   const m = Math.floor(seconds / 60), sec = seconds % 60;
@@ -433,11 +452,11 @@ async function renderDashboard() {
     const s = data.summary;
     main.innerHTML = `<div class="card report-ui"><div class="topbar"><div><h2>الفترة الزمنية للتقرير</h2><p class="report-caption">اختار الفترة لعرض ملخص الطلبات والفواتير بتوقيت القاهرة</p></div><div class="actions"><button type="button" class="btn sec sm" id="dashRefresh">تحديث ↻</button><button type="button" class="btn ok sm" id="dashExport">تصدير Excel</button><button type="button" class="btn sec sm" id="dashPdf">تقرير PDF</button></div></div>
       <form id="dashFilter"><select id="dashPeriod" hidden><option value="today">النهارده</option><option value="yesterday">امبارح</option><option value="last_7_days">آخر ٧ أيام</option><option value="this_month">الشهر الحالي</option><option value="last_week">الأسبوع اللي فات</option><option value="last_month">الشهر اللي فات</option><option value="custom">فترة محددة</option></select>
-      <div class="period-buttons" role="group" aria-label="الفترة الزمنية">${[['today','النهارده'],['yesterday','امبارح'],['last_7_days','آخر ٧ أيام'],['this_month','الشهر الحالي'],['last_week','الأسبوع اللي فات'],['last_month','الشهر اللي فات'],['custom','فترة محددة']].map(([v,label]) => `<button type="button" data-period="${v}" aria-pressed="${dashPeriod.period === v}">${label}</button>`).join('')}</div>
+      <div class="period-bar"><button type="button" class="period-arrow" id="periodPrev" aria-label="الخيار السابق" title="الخيار السابق">›</button><div class="period-track" id="periodTrack" role="group" aria-label="الفترة الزمنية">${[['today','النهارده'],['yesterday','امبارح'],['last_7_days','آخر ٧ أيام'],['this_month','الشهر الحالي'],['last_week','الأسبوع اللي فات'],['last_month','الشهر اللي فات'],['custom','فترة محددة']].map(([v,label]) => `<button type="button" data-period="${v}" aria-pressed="${dashPeriod.period === v}">${label}</button>`).join('')}</div><button type="button" class="period-arrow" id="periodNext" aria-label="الخيار التالي" title="الخيار التالي">‹</button></div>
       <div id="dashDates" class="report-dates" hidden><label>من<input type="date" id="dashFrom" min="2000-01-01" max="2100-12-31"></label><label>إلى<input type="date" id="dashTo" min="2000-01-01" max="2100-12-31"></label><button type="submit" class="btn sec sm">عرض الفترة</button></div><p class="err" id="dashFilterError" role="alert"></p></form>
-      <p class="muted">آخر ٧ أيام تشمل النهارده. الأسبوع اللي فات من الاثنين للأحد والشهر اللي فات شهر تقويمي كامل.</p></div>
+      <p class="report-hint">آخر ٧ أيام تشمل النهارده. الأسبوع اللي فات من الاثنين للأحد والشهر اللي فات شهر تقويمي كامل.</p></div>
       <div class="card report-ui"><div class="topbar"><h2>ملخص الفترة</h2><span class="pill">بتوقيت القاهرة</span></div><div class="stats">
-      <div class="stat highlight"><b>${esc(dashMoney(s.collected_piasters))}</b><span>إجمالي الفواتير المحصلة</span></div>
+      <div class="stat highlight"><b>${dashMoneyHtml(s.collected_piasters)}</b><span>إجمالي الفواتير المحصلة</span></div>
       <div class="stat"><b>${n2(s.receipts_today)}</b><span>عدد الفواتير المحصلة</span></div>
       <div class="stat"><b>${n2(s.orders_today)}</b><span>طلبات الفترة (تشمل الملغي)</span></div>
       <div class="stat"><b>${n2(s.cancelled_today)}</b><span>طلبات ملغية</span></div>
@@ -451,15 +470,56 @@ async function renderDashboard() {
     $('#dashFrom').value = dashPeriod.from; $('#dashTo').value = dashPeriod.to;
     const toggleDates = () => { $('#dashDates').hidden = $('#dashPeriod').value !== 'custom'; };
     $('#dashPeriod').onchange = toggleDates; toggleDates();
+    /* شريط الفترة: سحب بالإصبع + سهمين على طول الشريط */
+    const periodTrack = $('#periodTrack');
+    const periodChips = () => Array.from(periodTrack.querySelectorAll('button'));
+    const periodIsRtl = () => getComputedStyle(periodTrack).direction === 'rtl';
+    function periodScrollTo(chip, smooth){
+      if (!chip) return;
+      const rect = chip.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > innerHeight) return;
+      chip.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block:'nearest', inline:'center' });
+    }
+    function periodEdgeState(){
+      const box = periodTrack.getBoundingClientRect(), chips = periodChips();
+      let before = false, after = false;
+      for (const chip of chips){
+        const r = chip.getBoundingClientRect();
+        if (periodIsRtl()){ if (r.right > box.right + 2) before = true; if (r.left < box.left - 2) after = true; }
+        else { if (r.left < box.left - 2) before = true; if (r.right > box.right + 2) after = true; }
+      }
+      $('#periodPrev').disabled = !before; $('#periodNext').disabled = !after;
+    }
+    function periodScroll(dir){
+      const box = periodTrack.getBoundingClientRect(), chips = periodChips(), rtl = periodIsRtl();
+      let target = null;
+      for (const chip of chips){
+        const r = chip.getBoundingClientRect();
+        const ahead = rtl ? (r.left < box.left - 2) : (r.right > box.right + 2);
+        const behind = rtl ? (r.right > box.right + 2) : (r.left < box.left - 2);
+        if (dir > 0 ? ahead : behind){ target = chip; break; }
+      }
+      if (!target) target = dir > 0 ? chips[chips.length - 1] : chips[0];
+      periodScrollTo(target, true);
+    }
+    $('#periodPrev').onclick = () => periodScroll(-1);
+    $('#periodNext').onclick = () => periodScroll(1);
+    periodTrack.addEventListener('scroll', () => { clearTimeout(periodTrack._t); periodTrack._t = setTimeout(periodEdgeState, 120); }, { passive:true });
+    if (window.__periodEdge) removeEventListener('resize', window.__periodEdge);
+    window.__periodEdge = periodEdgeState; addEventListener('resize', periodEdgeState);
     document.querySelectorAll('[data-period]').forEach(button => button.onclick = () => {
       const selected = button.dataset.period;
       if (selected === 'custom') {
         $('#dashPeriod').value = selected; toggleDates();
         document.querySelectorAll('[data-period]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        periodScrollTo(button, true);
         $('#dashFrom').focus(); return;
       }
       dashPeriod = { period:selected, from:'', to:'' }; renderDashboard();
     });
+    const periodSelected = periodTrack.querySelector('button[aria-pressed="true"]');
+    if (periodSelected) periodScrollTo(periodSelected, false);
+    periodEdgeState();
     $('#dashFilter').onsubmit = event => {
       event.preventDefault();
       const period = $('#dashPeriod').value, from = $('#dashFrom').value, to = $('#dashTo').value;

@@ -51,7 +51,10 @@ createServer(async (req, res) => {
   const chunks = [];
   for await (const ch of req) chunks.push(ch);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
-  const request = new Request(`http://localhost:3000${req.url}`, {
+  // استخدم الـ host الحقيقي في الطلب عشان فحص الـ origin (CSRF) يشتغل صح
+  // لما السيرفر بيوصل من دومين تاني (زي الـ preview أو المنفذ المفتوح).
+  const host = String(req.headers.host || 'localhost:3000');
+  const request = new Request(`http://${host}${req.url}`, {
     method: req.method, headers: req.headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : body,
   });
   const response = await handle(request);

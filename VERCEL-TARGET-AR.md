@@ -19,15 +19,15 @@
 
 قارنت حجم الملفات اللي بيرجعها الموقع الحيّ بحجم `public/` في كل commit من الريبو:
 
-| المسار | حجم على الإنتاج | `97e6fab` | `9e9048f` (main) |
+| المسار | حجم على الإنتاج (دلوقتي) | `97e6fab` (قديم) | النسخة الحالية (`dc22bb2`) |
 |---|---|---|---|
-| `/index.html` | 57,989 | 57,989 ✅ | 57,989 |
-| `/signup.html` | 26,967 | 26,967 ✅ | 26,967 |
-| `/t.html` | 31,986 | 31,986 ✅ | 35,728 |
-| `/staff.html` | 29,470 | 29,470 ✅ | 31,289 |
+| `/index.html` | 57,989 | 57,989 | 57,989 ✅ |
+| `/signup.html` | 26,967 | 26,967 | 26,967 ✅ |
+| `/t.html` | **35,728** | 31,986 | 35,728 ✅ |
+| `/staff.html` | **31,289** | 29,470 | 31,289 ✅ |
 
-→ الإنتاج شغّال على `97e6fab` بالظبط (كل حاجة hardened موجودة،/features الطلب الذاتي لسه مش موجودة).
-`public/manager.html` (83,390) برضو متطابق مع `97e6fab`.
+→ **الإنتاج اتنشر بالفعل** على نسخة الطلب الذاتي (`dc22bb2`): `t.html`/`staff.html` مطابقين بالظبط، ومسار `/api/t/:token/takeaway` شغّال (بيرجع 422 لطلب فاضي مش 404).
+`public/manager.html` على الإنتاج (85,119) = نسخة **قبل** تصميم شريط الفترة الجديد (لسه فيها `period-buttons` القديمة) — يعني التصميم الجديد محتاج نشر واحد تاني.
 
 ---
 
@@ -89,7 +89,7 @@
 | `APP_DATABASE_URL` | ✅ موجود | لازم يكون `lahza_app` + `?sslmode=require` |
 | `OWNER_DATABASE_URL` | ✅ موجود | مستخدم في مسار onboarding/Tenant creation (مع `OWNER_ONBOARDING_ENABLED`) |
 | `PLATFORM_DATABASE_URL` | ✅ موجود | للوحة المنصة `/admin` |
-| `PG_SSL_CA_FILE` | ✅ موجود | ملاحظة: على Vercel مفيش نظام ملفات دائم — سيبه فاضي أو شيله (الكود بيستخدم `prod-ca-2021.crt` من `includeFiles`) |
+| `PG_SSL_CA_FILE` | ✅ موجود | **اختياري دلوقتي**: سيبه فاضي والكود بيستخدم شهادة Supabase المدمجة (`prod-ca-2021.crt`) تلقائيًا لأجهزة Supabase. لو ظبته على Vercel لازم يبقى `/var/task/prod-ca-2021.crt` (مش مسار من جهازك) |
 | `PUBLIC_RATE_LIMIT_MODE` | ✅ موجود | لازم يكون بالظبط `vercel-direct` |
 | `PUBLIC_RATE_LIMIT_HMAC_KEY` | ✅ موجود | لازم يكون hex زوجي الطول ≥ 64 حرف |
 | `LAHZA_AUTH_URL` / `LAHZA_AUTH_PUBLIC_KEY` | ✅ موجودين | ✅ اتأكدنا فعليًا من `/api/signup/config` على الإنتاج |

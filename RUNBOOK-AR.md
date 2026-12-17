@@ -1,7 +1,7 @@
 # لحظة | دليل التنفيذ النهائي — من الكود ل الإنتاج
 
 > الترتيب ده **مرقّم ومتسلسل**. متقفزش خطوة. كل خطوة فيهاVerification واضح إنك عملتها صح.
-> إنشاء: 2026-12-17 · الحالة: **جاهز للنشر، الإنتاج لسه على النسخة القديمة وشغّال**.
+> إنشاء: 2026-12-17 · الحالة: **الإنتاج شغّال على نسخة الطلب الذاتي — وفيه نشر واحد ناقص (تصميم الملخص الجديد + ربط شهادة TLS)**.
 
 ---
 
@@ -9,13 +9,14 @@
 
 | البند | الحالة |
 |---|---|
-| الكود | جاهز ومتحقَّق: **26 migration** · **207 اختبار** (198 عدّي + 9 متخطّى) · **9/9** اختبارات تسجيل · 0 فشل |
-| الفرع المحلي | `main` = `48215a5` (تلات commits فوق base `97e6fab`) |
-| الإنتاج الحالي | `https://lahza-three.vercel.app/` شغّال على **`97e6fab`** (نفسه base) — يعني **لسه مفيش أي نشر للنسخة الجديدة** |
-| الملفات الجاهزة | `/home/user/lahza-prod-hardened.zip` (138 ملف) · `/home/user/lahza-ci-and-takeaway.patch` (3 commits) |
+| الكود | جاهز ومتحقَّق: **26 migration** · **213 اختبار** (204 عدّي + 9 متخطّاة، **0 فشل**) · **9/9** اختبارات تسجيل |
+| الفرع المحلي | `main` = آخر commit محليًا (فوق base **`dc22bb2`** اللي هو آخر commit مدفوع على `mo-lahza`) |
+| الإنتاج الحالي | `https://lahza-three.vercel.app/` شغّال على **نسخة الطلب الذاتي** (`t.html` = 35,728 بايت · `staff.html` = 31,289 · مسار `/takeaway` شغّال) — **بس من غير تصميم الملخص الجديد** (لسه فيه `period-buttons` القديمة) |
+| الجديد (غير منشور) | 3 commits فوق `dc22bb2`: تصميم شريط الفترة في لوحة المدير + ربط `lib/pg-ca.mjs` بشهادة TLS + إصلاح واجهة التسجيل (اختبار `owner-signup-ui` كان فاشل على `dc22bb2` نفسه) |
+| الملفات الجاهزة | `/home/user/lahza-prod-hardened.zip` · `/home/user/lahza-ci-and-takeaway.patch` (**3 commits فوق `dc22bb2`** — اتحقّق إنهم بيترapplyوا نضيف على clone نضيف بـ `git am` وبنفس شجرة الـ tree بالظبط) |
 | Vercel | **مفيش وصول للـ API** لمشروع الإنتاج من الـ connector (المشروع `prj_7lgaKEWwPPKJ4k6hkha8A7tw9OSy` → 404). الإعدادات بتتعمل من الداشبورد (خطوة 9) |
 
-> ✅ اتأكدت إن production شغّال صح دلوقتي: الـ DB متوصل (`/api/t/<token>` بيرجع 404 من غير 500)، و`/api/owner/session` بيرجع 401 صح، و`/api/signup/config` بيرجع 200 بـ Supabase `gjsumlcuqltsgdixllru`.
+> ✅ اتأكدت إن production شغّال صح دلوقتي: الـ DB متوصل (`/api/t/<token>` بيرجع 404 من غير 500)، و`/api/owner/session` بيرجع 401 صح، و`/api/signup/config` بيرجع 200 بـ Supabase `gjsumlcuqltsgdixllru`، و`POST /api/t/<token>/takeaway` بيوصل الـ DB (404 من غير 500).
 
 ---
 
@@ -59,7 +60,7 @@
    - `LAHZA_ENV=production`
    - `PUBLIC_RATE_LIMIT_MODE=vercel-direct`
    - `PUBLIC_RATE_LIMIT_HMAC_KEY` = hex زوجي ≥ 64 حرف
-   - `PG_SSL_CA_FILE` = المسار اللي شغّال فعلاً على Vercel (`/var/task/prod-ca-2021.crt` — الـ CA بيتضمّن من `vercel.json`)، **متسيبهاش على مسار من جهازك**
+   - `PG_SSL_CA_FILE` = **اختياري دلوقتي**: لو سيبته فاضي الكود بيستخدم شهادة Supabase المدمجة (`prod-ca-2021.crt`) تلقائيًا لأجهزة Supabase. لو ظبته على Vercel لازم يبقى `/var/task/prod-ca-2021.crt` — **متسيبهاش على مسار من جهازك** (لو المسار غلط الاتصال هيفشل)
    - `OWNER_RECOVERY_ENABLED=true` ← **أنت قولت إنك هتضيفه بنفسك بعد ما أخلص**
    - `ADMIN_DATABASE_URL` **متحطّش** على Vercel
 10. **Vercel — إعدادات المشروع** (من الداشبورد، لأن الـ API مش موصول):
