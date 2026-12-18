@@ -9,14 +9,16 @@
 
 | البند | الحالة |
 |---|---|
-| الكود | جاهز ومتحقَّق: **27 migration** · **242 اختبار** (233 عدّي + 9 متخطّاة، **0 فشل**) · **9/9** اختبارات تسجيل |
-| الفرع المحلي | `main` = آخر commit محليًا (فوق base **`dc22bb2`** اللي هو آخر commit مدفوع على `mo-lahza`) |
-| الإنتاج الحالي | `https://lahza-three.vercel.app/` شغّال على **نسخة الطلب الذاتي** (`t.html` = 35,728 بايت · `staff.html` = 31,289 · مسار `/takeaway` شغّال) — **بس من غير تصميم الملخص الجديد** (لسه فيه `period-buttons` القديمة) |
+| الكود | جاهز ومتحقَّق: **29 migration** · **256 اختبار** (247 عدّي + 9 متخطّاة، **0 فشل**) · **9/9** اختبارات تسجيل |
+| الفرع المحلي | `main` = **`6d8b268`** (فوق base **`dc22bb2`**) |
+| الإنتاج الحالي | `https://lahza-three.vercel.app/` شغّال على **commit `cd4ca76`** من فرع `mo-lahza` — و`t.html` = **56,886 بايت** (تصميم المراجع ✅، مطابق بالظبط لـ `5b62a2c` محليًا) · `staff.html` = 31,289 · مسار `/takeaway` شغّال |
 | الجديد (غير منشور) | 19 commits فوق `dc22bb2`: تصميم شريط الفترة في لوحة المدير + ربط `lib/pg-ca.mjs` بشهادة TLS + إصلاح واجهة التسجيل (اختبار `owner-signup-ui` كان فاشل على `dc22bb2` نفسه) + **تصميم لوحة المدير الجديد** + **تصميم المنيو للعميل** + **الترابيزات بالعدد مع QR (عرض/نسخ/تحميل)** + **استيراد المنيو بالذكاء الاصطناعي** + **إعادة تصميم المنيو على طريقة المراجع** (`ceff9b8`: غلاف صورة كامل + شريط علوي عائم + شبكة أقسام عمودين + كروت أصناف بالصور) |
-| الملفات الجاهزة | `/home/user/lahza-prod-hardened.zip` · `/home/user/lahza-ci-and-takeaway.patch` (**19 commits فوق `dc22bb2`** — اتحقّق إنهم بيترapplyوا نضيف على clone نضيف بـ `git am` وبنفس شجرة الـ tree بالظبط) |
+| الملفات الجاهزة | `/home/user/lahza-prod-hardened.zip` · `/home/user/lahza-ci-and-takeaway.patch` (**20 commits فوق `dc22bb2`** — اتحقّق إنهم بيترapplyوا نضيف على clone نضيف بـ `git am` وبنفس شجرة الـ tree بالظبط) · **`/home/user/lahza-green-glass-delta.patch`** (commit واحد فوق `5b62a2c` — **بيترapply نضيف على `cd4ca76` اللي هو المنشور حاليًا** وبيدي شجرة `6d8b268` بالظبط) |
 | Vercel | **مفيش وصول للـ API** لمشروع الإنتاج من الـ connector (المشروع `prj_7lgaKEWwPPKJ4k6hkha8A7tw9OSy` → 404). الإعدادات بتتعمل من الداشبورد (خطوة 9) |
 
 > ✅ اتأكدت إن production شغّال صح دلوقتي: الـ DB متوصل (`/api/t/<token>` بيرجع 404 من غير 500)، و`/api/owner/session` بيرجع 401 صح، و`/api/signup/config` بيرجع 200 بـ Supabase `gjsumlcuqltsgdixllru`، و`POST /api/t/<token>/takeaway` بيوصل الـ DB (404 من غير 500).
+>
+> ⚠️ **الترتيب حاسم للنسخة الزجاجية:** `lib/customer.mjs` بيقرأ `s.tagline` **من غير شرط**، فلو نشرت الكود **قبل** migration `0028` كل طلب منيو عميل هيرجع 500 (`column "tagline" does not exist`). يعني: **migrations (0028/0029) على الإنتاج أولًا، بعدين الـ push/الـ deploy.**
 
 ---
 
@@ -39,6 +41,24 @@
 
 ---
 
+### 1-bis) أسهل طريق لنشر الزجاج الأخضر (الجاهز دلوقتي)
+
+الإنتاج الحالي = `cd4ca76`، والنسخة الجديدة = `6d8b268`. الفرق **commit واحد** بس، جاهز كـ patch:
+
+```bash
+# على جهازك: clone الريبو، خد الـ commit المنشور cd4ca76، وطبّق الـ delta
+git clone https://github.com/lahzamenu-creator/lahza.git && cd lahza
+git checkout cd4ca76
+git am /home/user/lahza-green-glass-delta.patch     # أو: git apply < patch
+git push origin HEAD:mo-lahza                        # الـ Vercel يعمل auto-deploy
+```
+
+**اتحقّق قبل الـ push:** `git am` لازم ينجح من غير تعارض (اتحقّق: ✅ بيترapply نضيف وبيدي شجرة `6d8b268` بالظبط).
+
+> ⚠️ **لازم الـ migrations (0028/0029) تكون اتطبقت على الإنتاج قبل الـ push** — لإن `lib/customer.mjs` بيقرأ `s.tagline` من غير شرط، فالكود الجديد قبل الـ migration = منيو العميل بيرجع 500.
+
+---
+
 ## 2) المرحلة التانية — تجهيز الإنتاج (قبل النشر)
 
 6. **Migrations على الإنتاج** (من جهازك، بعد ما CI يعدّي):
@@ -46,8 +66,8 @@
    # .env فيه ADMIN_DATABASE_URL (دور postgres) + ?sslmode=require
    npm install
    npm run migrate
-   # لازم يطبع 27 migration
-   psql "$ADMIN_DATABASE_URL" -c "select count(*) from app.schema_migrations;"   # = 26
+   # لازم يطبع 29 migration
+   psql "$ADMIN_DATABASE_URL" -c "select count(*) from app.schema_migrations;"   # = 29
    ```
 7. **الأدوار والصلاحيات (بعد الـ migrations — الترتيب ده إجباري)**:
    ```bash
@@ -84,7 +104,7 @@
 
 ## 3) المرحلة التالتة — النشر
 
-11. **تأكيد جاهزية الإنتاج**: migrations ✅ (26) · grants ✅ · storage ✅ · متغيرات ✅.
+11. **تأكيد جاهزية الإنتاج**: migrations ✅ (29) · grants ✅ · storage ✅ · متغيرات ✅.
 12. **فعّل النشر**: Vercel → **Settings → Git → Production Branch = `main`** → (اختياري) **Redeploy** لو مفيش deployment جديد اتعمل. انتظر `READY` واقرأ الـ logs.
 13. **تأكّد إن النسخة الجديدة هي اللي شغّالة**:
     ```bash

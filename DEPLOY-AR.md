@@ -2,7 +2,7 @@
 
 > ده الدليل الرسمي للرفع. اتبعه بالترتيب من غير ما تغيّر حاجة في إعدادات Vercel غير المذكورة.
 >
-> 📌 **مشروع الإنتاج المتحقَّق منه:** `https://lahza-three.vercel.app/` (شغّال دلوقتي على commit `97e6fab`).
+> 📌 **مشروع الإنتاج المتحقَّق منه:** `https://lahza-three.vercel.app/` (شغّال دلوقتي على commit `cd4ca76` من فرع `mo-lahza`).
 > تقرير التحقق الكامل + حالة الـ connector + جدول الإعدادات: **[`VERCEL-TARGET-AR.md`](VERCEL-TARGET-AR.md)**.
 > مشروع `lahza` القديم (`lahza-pi.vercel.app`) هو Demo من ريبو تاني — **متعدّلش**.
 
@@ -14,7 +14,7 @@
 |---|---|
 | حساب GitHub | الريبو يكون **Private** (الكود proprietary) |
 | مشروع Supabase جديد | region مطابق لـ Vercel (Frankfurt / `eu-central-1`) |
-| مشروع Vercel | المشروع اللي بيخدم `lahza-three.vercel.app`، مربوط بريبو `lahzamenu-creator/lahza` (مش بمشروع `lahza` القديم) |
+| مشروع Vercel | المشروع اللي بيخدم `lahza-three.vercel.app`، مربوط بريبو `lahzamenu-creator/lahza` (مش بمشروع `lahza` القديم). **النشر بيحصل بـ push على GitHub + auto-deploy** — الـ connector مالوش وصول للمشروع ده. |
 | Node.js | 24.x (حسب `engines` في `package.json`) |
 
 ---
@@ -33,7 +33,7 @@
    npm install
    npm run migrate
    ```
-   لازم يطبع **26 migration** و `select count(*) from app.schema_migrations;` يطلع **26**.
+   لازم يطبع **29 migration** و `select count(*) from app.schema_migrations;` يطلع **29**.
 5. **لازم تعمل ده بعد الـ migrations** (مش migration — صلاحيات أدوار):
    ```sql
    -- في SQL Editor على Supabase

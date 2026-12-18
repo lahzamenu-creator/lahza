@@ -9,7 +9,7 @@
 
 | البند | النتيجة |
 |---|---|
-| **مشروع الإنتاج** | `https://lahza-three.vercel.app/` — شغّال دلوقتي على **commit `97e6fab`** من `lahzamenu-creator/lahza` (فرع `mo-lahza`) |
+| **مشروع الإنتاج** | `https://lahza-three.vercel.app/` — شغّال دلوقتي على **commit `cd4ca76`** من `lahzamenu-creator/lahza` (فرع `mo-lahza`) |
 | **النسخة الجديدة** | `main` = `9e9048f` (إصلاح CI + ميزة الاستلام الذاتي) — **لسه مش منشورة**؛ بعد الـ push + الـ deploy هتبقى هي اللي شغّالة |
 | **المشروع اللي في الـ connector** | `lahza` (`prj_AIsoXZIFZQZ1qztUAhalGo2HuPdz`) — ده **مشروع تاني قديم** (Demo) بيخدم `lahza-pi.vercel.app` من ريبو `mohamed1data/---Lahza` — **مش هدفنا ومينفعش نعدّله** |
 

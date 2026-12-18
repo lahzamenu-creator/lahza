@@ -930,6 +930,11 @@ async function renderSettings() {
         <input id="st_color_accent" value="${esc(s.color_accent)}" placeholder="#F59E0B" dir="ltr">
       </div>
     </div>
+    <div class="field">
+      <label>الجملة المميزة في منيو العملاء ${hint('taglineHint','بتظهر تحت اسم المطعم في صفحة العميل. مثال: «قهوتك الطازة كل يوم» — سطر واحد، و سيبها فاضية لو مش عايز حاجة.')}</label>
+      <textarea id="st_tagline" rows="2" maxlength="160" placeholder="اكتب جملة قصيرة بتظهر للعميل…">${esc(s.tagline || '')}</textarea>
+      <p class="muted" style="margin-top:6px">الحد الأقصى ١٦٠ حرف.</p>
+    </div>
   </div>
 
   <div class="card">
@@ -1015,6 +1020,7 @@ function readSettingsForm() {
     business_type: g('st_business_type').value,
     color_primary: g('st_color_primary').value.trim(),
     color_accent: g('st_color_accent').value.trim(),
+    tagline: g('st_tagline').value.trim(),
     table_ordering: g('st_table_ordering').checked,
     counter_ordering: g('st_counter_ordering').checked,
     takeaway_enabled: g('st_takeaway_enabled').checked,

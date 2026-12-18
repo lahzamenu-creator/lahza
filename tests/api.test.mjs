@@ -629,6 +629,33 @@ test('رفع الصور وربطها بمكانها فقط مع رفض رواب�
   }finally {for(const url of [logo,item,cover])if(url?.startsWith(`/uploads/${A.id}/`))await rm('public'+url,{force:true})}
 });
 
+test('الجملة المميزة: المدير يحفظها، بتظهر للعميل، وبتتقيّد بالطول',async()=>{
+  const {rm}=await import('node:fs/promises');
+  const h=await hashSecret('Tagline-test-pass-42');
+  await withTenant(A.id,c=>c.query("INSERT INTO app.staff_users(tenant_id,role,display_name,login,secret_hash) VALUES($1,'manager','جملة','tagline-manager',$2)",[A.id,h]));
+  const a=await staffLogin(A,'tagline-manager','Tagline-test-pass-42');
+  const text='قهوتك الطازجة كل يوم — اطلب في ثانية';
+  try {
+    const saved=await a.patch(`/api/s/${A.slug}/settings`,{tagline:text});
+    assert.equal(saved.status,200);
+    assert.equal(saved.body.settings.tagline,text);
+    // العميل بيشوف الجملة في منيو المطعم
+    assert.equal((await browser().get(`/api/t/${A.tables[0].token}`)).body.restaurant.tagline,text);
+    // سطر واحد: سطر جديد بيتشال
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{tagline:'سطر ١\nسطر ٢'})).status,200);
+    assert.equal((await browser().get(`/api/t/${A.tables[0].token}`)).body.restaurant.tagline,'سطر ١ سطر ٢');
+    // حد الطول
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{tagline:'ا'.repeat(161)})).status,422);
+    // تفريغ الجملة
+    assert.equal((await a.patch(`/api/s/${A.slug}/settings`,{tagline:''})).status,200);
+    assert.equal((await browser().get(`/api/t/${A.tables[0].token}`)).body.restaurant.tagline,null);
+    // اسم المطعم لسه بيتحفظ (صلاحاحية UPDATE على app.tenants)
+    const renamed=await a.patch(`/api/s/${A.slug}/settings`,{name:'مطعم الجملة'});
+    assert.equal(renamed.status,200);
+    assert.equal(renamed.body.settings.name,'مطعم الجملة');
+  }finally { /* رول التطبيق مالوش صلاحية DELETE على staff_users — السجل بيتنضف مع الداتابيز */ }
+});
+
 test('محاولات تغيير الرقم السري محكومة ومتزامنة والجلسات القديمة تتوقف',async()=>{
  const name='change-guard',old='829471',next='493827';const hash=await hashSecret(old);
  await withTenant(A.id,c=>c.query("INSERT INTO app.staff_users(tenant_id,role,display_name,login,secret_hash) VALUES($1,'cashier','اختبار تغيير',$2,$3)",[A.id,name,hash]));

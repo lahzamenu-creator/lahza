@@ -7,7 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--brand:#7C2D12;--accent:#F59E0B;--ink:#1C1917;--muted:#78716C;--line:#E7E5E4;--bg:#FBF7F1;--card:#fff;--ok:#15803D;--warn:#B45309}
+:root{
+--brand:#0F766E;--accent:#10B981;--deep:#064E3B;
+--ink:#0B2019;--muted:#5C7C73;--line:#D8E9E2;--bg:#EFF7F3;--card:#fff;--ok:#15803D;--warn:#B45309;
+--glass:rgba(255,255,255,.62);--glass-2:rgba(255,255,255,.42);--glass-3:rgba(255,255,255,.22);
+--glass-line:rgba(13,148,136,.20);--glass-line-2:rgba(13,148,136,.12);
+--glow:rgba(16,185,129,.34);--glow-soft:rgba(16,185,129,.16);
+--blur:blur(18px) saturate(1.25);--r:20px}
 *{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%}body{overflow-x:clip}
 body{font:16px/1.6 "Readex Pro",system-ui,sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(700px 380px at 100% -8%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);background-attachment:fixed;background-repeat:no-repeat;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 button,input,textarea{font:inherit;color:inherit}
@@ -174,6 +180,143 @@ section h2 .cnt{margin-inline-start:auto;padding:4px 11px;border-radius:999px;ba
 .item.out .shade{background:linear-gradient(180deg,rgba(10,12,16,.2) 38%,rgba(10,12,16,.85) 100%)}
 .tag{font-size:.74rem;color:#FFD9A0;font-weight:700;margin-top:4px;display:block;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 
+/* ═══════════════════════════════════════════════════════════════
+  Treatment: زجاج أخضر شفاف حديث + حركة هادية
+   ═══════════════════════════════════════════════════════════════ */
+body{background-image:
+ radial-gradient(760px 420px at 100% -10%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 68%),
+ radial-gradient(620px 420px at -10% 10%,color-mix(in srgb,var(--brand) 20%,transparent),transparent 70%),
+ radial-gradient(900px 620px at 50% 118%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 72%)}
+.glass{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--glass-line);box-shadow:0 18px 40px -28px color-mix(in srgb,var(--brand) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.55)}
+
+.btn{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 94%,#fff),var(--brand));color:#fff;border-radius:14px;font-weight:700;box-shadow:0 14px 28px -14px color-mix(in srgb,var(--brand) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .16s,filter .16s,box-shadow .16s}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--glass);color:var(--brand);border:1px solid var(--glass-line);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:0 10px 24px -20px color-mix(in srgb,var(--brand) 70%,transparent)}
+.btn.ghost:hover{background:rgba(255,255,255,.8)}
+
+.modes{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:0 14px 32px -26px color-mix(in srgb,var(--brand) 70%,transparent)}
+.modes button.on{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 60%,var(--brand)));box-shadow:0 12px 24px -14px color-mix(in srgb,var(--brand) 90%,transparent)}
+.pickup,#gate{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:0 18px 40px -30px color-mix(in srgb,var(--brand) 70%,transparent)}
+.pickup .num{background:linear-gradient(140deg,var(--brand),var(--deep));box-shadow:0 14px 26px -14px color-mix(in srgb,var(--brand) 90%,transparent)}
+
+.code{gap:10px;margin-top:12px}
+.code input{border-radius:14px;border:1px solid var(--glass-line);background:rgba(255,255,255,.78);color:var(--ink);font-weight:700;box-shadow:inset 0 1px 3px rgba(4,32,24,.07);transition:border-color .18s,box-shadow .18s}
+.code input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--glow-soft),inset 0 1px 3px rgba(4,32,24,.06)}
+
+/* ── شريط السلة: زجاج أخضر متوهج ── */
+#bar{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 92%,#fff),var(--brand));color:#fff;box-shadow:0 20px 40px -16px color-mix(in srgb,var(--brand) 78%,transparent),0 0 34px -8px var(--glow),inset 0 1px 0 rgba(255,255,255,.32);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);transition:transform .18s,box-shadow .18s}
+#bar:active{transform:scale(.985)}
+#bar.pulse{animation:barPulse .55s cubic-bezier(.2,.8,.3,1)}
+@keyframes barPulse{0%{transform:scale(1)}38%{transform:scale(1.045);box-shadow:0 22px 46px -14px color-mix(in srgb,var(--brand) 78%,transparent),0 0 52px -2px var(--glow)}100%{transform:scale(1)}}
+body.sheetOpen #bar{opacity:0;pointer-events:none;transform:translateY(16px)}
+body.sheetOpen .floatBar{opacity:0;pointer-events:none;transition:opacity .18s}
+
+/* ── الورقة (Sheet): فوق كل حاجة، وزجاج شفاف ── */
+#sheet{z-index:45;background:rgba(4,32,24,.5);backdrop-filter:blur(9px) saturate(1.15);-webkit-backdrop-filter:blur(9px) saturate(1.15)}
+#sheet>div{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.8));backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--glass-line);border-bottom:0;border-radius:28px 28px 0 0;box-shadow:0 -26px 64px -26px color-mix(in srgb,var(--brand) 62%,transparent),inset 0 1px 0 rgba(255,255,255,.7)}
+#sheetBody.cartSheet{padding-bottom:0}
+.sheetGrip{background:var(--glass-line);width:46px}
+.sheetX{background:var(--glass);border-color:var(--glass-line);color:var(--brand)}
+.sheetX:hover{background:#fff}
+.stepper{background:var(--glass-2);border-color:var(--glass-line)}
+.stepper .step.on{background:#fff;box-shadow:0 6px 16px -10px color-mix(in srgb,var(--brand) 70%,transparent)}
+.stepper .step.on i{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 62%,var(--brand)))}
+.totalRow{background:var(--glass-2);border-color:var(--glass-line)}
+.pickChoice{background:var(--glass-2);border-color:var(--glass-line)}
+.pickChoice.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,#fff)}
+label.opt{border-bottom-color:var(--glass-line-2)}
+label.opt input{accent-color:var(--brand)}
+.qty button{background:var(--glass);border-color:var(--glass-line);color:var(--brand)}
+textarea,.field{background:rgba(255,255,255,.78);border-color:var(--glass-line);border-radius:14px}
+textarea:focus,.field:focus{border-color:var(--accent);outline:0;box-shadow:0 0 0 4px var(--glow-soft)}
+.order{background:var(--glass);border-color:var(--glass-line);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+
+/* ── السلة: قائمة بتتمرّر + زرار الإرسال ثابت دايمًا ── */
+.cartScroll{max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-inline:-4px;padding-inline:4px;scrollbar-width:thin}
+.cartScroll::-webkit-scrollbar{width:6px}
+.cartScroll::-webkit-scrollbar-thumb{background:var(--glass-line);border-radius:99px}
+.cartRow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--glass-line-2)}
+.cartRow:last-child{border-bottom:0}
+.cartRow b{font-weight:700}
+.cartRow .cQty{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;margin-inline-end:7px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--brand));color:#fff;font-weight:700;font-size:.84rem}
+.cartRow .rm{color:#B91C1C;font-size:.82rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;margin-top:4px}
+.cartFoot{position:sticky;bottom:0;z-index:3;margin-inline:-18px;padding:12px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.93) 34%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cartFoot .btn.full{margin-top:10px}
+.cartHint{color:var(--muted);font-size:.9rem;margin:10px 0 0}
+.joinCard{margin:0 0 12px;padding:13px 14px;border-radius:16px;background:color-mix(in srgb,var(--accent) 9%,rgba(255,255,255,.72));border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.joinCard b{display:block;font-size:.95rem}
+
+/* ── خانة كود الترابيزة في الهيدر: واضحة من أول ثانية ── */
+.heroJoin{width:min(420px,100%);margin-top:16px;padding:13px 15px;border-radius:18px;background:rgba(255,255,255,.14);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border:1px solid rgba(255,255,255,.34);box-shadow:0 18px 40px -22px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.3);text-align:center}
+.heroJoin .hjHead{display:flex;align-items:center;justify-content:center;gap:7px;color:#fff;font-size:.9rem;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+.heroJoin .hjRow{display:flex;gap:8px;margin-top:10px}
+.heroJoin .code{margin-top:0}
+.heroJoin .code input{background:rgba(255,255,255,.92);border-color:rgba(255,255,255,.5);box-shadow:0 8px 20px -14px rgba(0,0,0,.7)}
+.heroJoin .err{color:#FFD9D0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.heroChip{display:inline-block;margin-top:10px;padding:5px 13px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.78rem;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+/* ── الهيدر:绿 زجاجي فوق صورة الغلاف ── */
+.hero{background:linear-gradient(160deg,color-mix(in srgb,var(--brand) 88%,#000),color-mix(in srgb,var(--accent) 46%,var(--brand)))}
+.hero::before{background:linear-gradient(180deg,rgba(3,26,20,.6) 0%,rgba(3,26,20,.24) 34%,rgba(3,26,20,.84) 100%)}
+.heroLogo{border-color:rgba(255,255,255,.6);box-shadow:0 22px 46px -20px rgba(0,0,0,.8),0 0 34px -12px var(--glow)}
+.hero h1 em{background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--accent) 92%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.heroCta{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 94%,#fff),var(--brand));color:#fff;box-shadow:0 18px 38px -16px rgba(0,0,0,.8),0 0 30px -8px var(--glow);transition:transform .18s,filter .18s,box-shadow .18s}
+.heroCta:hover{filter:brightness(1.05);box-shadow:0 22px 44px -16px rgba(0,0,0,.8),0 0 42px -6px var(--glow)}
+
+/* ── الشريط العائم: زجاج أخضر ── */
+.fb{background:rgba(6,58,46,.6);border-color:rgba(255,255,255,.22);box-shadow:0 12px 28px -16px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .16s,background .16s,box-shadow .16s}
+.fb:hover{background:rgba(6,58,46,.72);box-shadow:0 14px 30px -14px rgba(0,0,0,.8),0 0 22px -8px var(--glow)}
+.fbOrder{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 92%,#fff),var(--brand));color:#fff;border-color:transparent;box-shadow:0 12px 26px -14px color-mix(in srgb,var(--brand) 85%,transparent),0 0 22px -8px var(--glow)}
+.fbOrder .n{background:rgba(0,0,0,.26)}
+
+/* ── الأقسام والأصناف: زجاج ── */
+.catChip{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:0 12px 26px -22px color-mix(in srgb,var(--brand) 70%,transparent);transition:transform .18s,border-color .18s,box-shadow .18s,background .2s,color .2s}
+.catChip:hover{border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 16px 30px -20px color-mix(in srgb,var(--brand) 80%,transparent)}
+.catChip.on{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 62%,var(--brand)));box-shadow:0 16px 30px -16px color-mix(in srgb,var(--brand) 92%,transparent),0 0 24px -10px var(--glow)}
+.item{border-color:rgba(255,255,255,.5);box-shadow:0 18px 36px -24px color-mix(in srgb,var(--brand) 60%,transparent);transition:transform .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s,border-color .2s}
+.item:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 26px 44px -22px color-mix(in srgb,var(--brand) 75%,transparent)}
+.item .ph{background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.92) 0 19%,transparent 20%),linear-gradient(150deg,color-mix(in srgb,var(--brand) 22%,#fff),color-mix(in srgb,var(--accent) 42%,#fff));color:color-mix(in srgb,var(--brand) 86%,#000)}
+.item .shade{background:linear-gradient(180deg,rgba(4,32,24,.06) 24%,rgba(4,32,24,.62) 60%,rgba(4,32,24,.94) 100%)}
+.item .price{background:rgba(255,255,255,.94);color:var(--deep)}
+.item .addBtn{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 60%,var(--brand)));box-shadow:0 10px 20px -10px color-mix(in srgb,var(--brand) 95%,transparent),0 0 18px -6px var(--glow);transition:transform .16s,box-shadow .16s}
+.item .addBtn.added{animation:added .5s cubic-bezier(.2,.8,.3,1)}
+@keyframes added{0%{transform:scale(1)}40%{transform:scale(1.22);box-shadow:0 0 0 8px var(--glow-soft)}100%{transform:scale(1)}}
+
+/* ── الترحيب: زجاج نظيف من غير إيموجي ── */
+#hi{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:0 16px 34px -26px color-mix(in srgb,var(--brand) 70%,transparent)}
+#hi .hiIco{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,var(--accent),var(--brand));box-shadow:0 10px 20px -10px color-mix(in srgb,var(--brand) 90%,transparent),0 0 18px -6px var(--glow);flex:none}
+#hi .hiIco svg{width:19px;height:19px;color:#fff;display:block}
+
+/* ── الفوتر: زجاج + مربعات سوشيال متوهجة ── */
+.footCard{background:linear-gradient(150deg,color-mix(in srgb,var(--brand) 92%,#000),color-mix(in srgb,var(--accent) 42%,var(--brand)));border:1px solid rgba(255,255,255,.16);box-shadow:0 22px 44px -24px color-mix(in srgb,var(--brand) 92%,transparent),0 0 46px -18px var(--glow);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.footCard::after{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 26%,transparent),transparent 70%)}
+.footCard .social-list{gap:15px}
+.footCard .social-link{position:relative;width:56px;height:56px;padding:0;margin:0;border-radius:19px;border:1px solid rgba(255,255,255,.26);gap:0;background:linear-gradient(145deg,var(--s1),var(--s2));color:#fff;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 12px 26px -12px var(--sGlow),0 0 24px -4px var(--sGlow);
+transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s}
+.footCard .social-link:hover{transform:translateY(-4px) scale(1.05);background:linear-gradient(145deg,var(--s1),var(--s2));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 18px 32px -12px var(--sGlow),0 0 38px -2px var(--sGlow)}
+.footCard .social-link:active{transform:translateY(-1px) scale(.98)}
+.footCard .social-link svg{width:25px;height:25px}
+.footCard .social-link span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sl-instagram{--s1:#F9A825;--s2:#DD2A7B;--sGlow:rgba(221,42,123,.6)}
+.sl-facebook{--s1:#3B82F6;--s2:#0B5ED7;--sGlow:rgba(24,119,242,.6)}
+.sl-tiktok{--s1:#2b2b33;--s2:#05050a;--sGlow:rgba(37,244,238,.42)}
+.sl-maps{--s1:#4ADE80;--s2:#12804A;--sGlow:rgba(34,197,94,.55)}
+@media (prefers-reduced-motion:no-preference){
+ .footCard .social-link{animation:socGlow 4.5s ease-in-out infinite}
+ .sl-instagram{animation-delay:.1s}.sl-facebook{animation-delay:.5s}.sl-tiktok{animation-delay:.9s}.sl-maps{animation-delay:1.3s}
+ @keyframes socGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
+ .item{animation:rise .5s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:calc(var(--i,0) * 45ms)}
+ @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+ .catChip{animation:rise .5s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:calc(var(--i,0) * 40ms)}
+}
+@media (prefers-reduced-motion:reduce){
+ #foot .social-link{transition:none;animation:none}
+ .item,.catChip{animation:none}
+ #bar,.btn,.item,.catChip{transition:none}
+}
+
 </style>
 </head>
 <body>
@@ -189,7 +332,7 @@ section h2 .cnt{margin-inline-start:auto;padding:4px 11px;border-radius:999px;ba
 <div class="modes" id="modes" hidden></div>
 <div id="gate" hidden></div>
 <div id="mine"><h2 style="font-size:1.1rem;margin-bottom:8px">طلباتك</h2><div id="orders"></div></div>
-<div class="actions" id="acts" hidden><button class="btn ghost" data-call="call_waiter">نادي الجرسون</button><button class="btn ghost" data-call="request_bill">اطلب الحساب</button></div>
+<div class="actions" id="acts" hidden><button class="btn ghost" data-call="call_waiter">الكابتن</button><button class="btn ghost" data-call="request_bill">اطلب الحساب</button></div>
 <div id="loyal"></div>
 <div class="catGrid" id="catGrid" role="tablist" aria-label="أقسام المنيو"></div>
 <main id="menu"></main>
@@ -208,6 +351,99 @@ function safeHttps(v) {
   try { const u=new URL(v); return u.protocol==='https:' && !!u.hostname && !u.username && !u.password; } catch { return false; }
 }
 function safeImage(v) { return typeof v==='string' && (/^\/uploads\/[A-Za-z0-9._\/-]+$/.test(v) || safeHttps(v)); }
+
+/* ── لوحة الزجاج الأخضر: الألوان بتتشتق من لوجو المطعم نفسه ──
+   بندوّر على أخضر غني في اللوجو، وبنبني عليه اللون الأساسي
+   ولون التمييز. لو مفيش لوجو أو مفيش أخضر، بنستخدم أخضر «لحظة»
+   الافتراضي عشان الواجهة تفضل خضراء دايمًا. */
+const GLASS_FALLBACK = { brand: '#0F766E', accent: '#10B981', deep: '#064E3B' };
+function hexRgb(hex) {
+  const h = String(hex || '').replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  if (!Number.isFinite(n)) return [0, 0, 0];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function hexA(hex, a) { const [r, g, b] = hexRgb(hex); return `rgba(${r},${g},${b},${a})`; }
+function rgb2hsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+  }
+  return [h, mx ? d / mx : 0, mx];
+}
+function hsv2hex(h, s, v) {
+  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+  const to = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+  return `#${to(r)}${to(g)}${to(b)}`.toUpperCase();
+}
+function applyPalette(p) {
+  const st = document.documentElement.style;
+  st.setProperty('--brand', p.brand);
+  st.setProperty('--accent', p.accent);
+  st.setProperty('--deep', p.deep);
+  st.setProperty('--glow', hexA(p.accent, .34));
+  st.setProperty('--glow-soft', hexA(p.accent, .16));
+  st.setProperty('--glass-line', hexA(p.brand, .20));
+  st.setProperty('--glass-line-2', hexA(p.brand, .12));
+}
+// بنجيب أخضر اللوجو الغني (أعلى تشبّع × إضاءة)
+function greenFromLogo(logoUrl) {
+  return new Promise((resolve) => {
+    if (!logoUrl) return resolve(null);
+    const img = new Image();
+    let done = false;
+    const finish = (v) => { if (!done) { done = true; resolve(v); } };
+    const timer = setTimeout(() => finish(null), 6000);
+    const read = () => {
+      try {
+        const cv = document.createElement('canvas'); cv.width = 44; cv.height = 44;
+        const cx = cv.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(img, 0, 0, 44, 44);
+        const px = cx.getImageData(0, 0, 44, 44).data;
+        let best = null;
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i + 3] < 60) continue;
+          const [h, sa, v] = rgb2hsv(px[i], px[i + 1], px[i + 2]);
+          if (sa < 0.25 || v < 0.2) continue;
+          if (h < 88 || h > 178) continue;          // نطاق الأخضر بس
+          const score = sa * v;
+          if (!best || score > best.score) best = { h, sa, v, score };
+        }
+        clearTimeout(timer); finish(best);
+      } catch { clearTimeout(timer); finish(null); }   // صورة من سيرفر تاني من غير CORS
+    };
+    img.crossOrigin = 'anonymous';
+    img.referrerPolicy = 'no-referrer';
+    img.onload = read;
+    img.onerror = () => { img.crossOrigin = ''; img.src = logoUrl; };
+    img.src = logoUrl;
+  });
+}
+async function derivePalette(logoUrl, primary) {
+  let g = await greenFromLogo(logoUrl);
+  if (!g && typeof primary === 'string' && /^#[0-9a-f]{6}$/i.test(primary)) {
+    const [h, sa, v] = rgb2hsv(...hexRgb(primary));
+    if (h >= 88 && h <= 178 && sa > 0.2) g = { h, sa, v, score: 1 };
+  }
+  if (!g) return GLASS_FALLBACK;
+  const h = g.h;
+  const sa = Math.max(0.42, Math.min(g.sa, 0.95));
+  const v = Math.max(0.5, Math.min(g.v, 1));
+  return {
+    brand: hsv2hex(h, Math.min(0.92, sa * 1.02), Math.max(0.3, v * 0.62)),
+    accent: hsv2hex(h, Math.min(0.95, sa), v),
+    deep: hsv2hex(h, Math.min(0.95, sa * 1.12), Math.max(0.18, v * 0.38)),
+  };
+}
 
 
 let language = 'ar'; try { if (localStorage.getItem('lahza_menu_language') === 'en') language = 'en'; } catch {}
@@ -278,14 +514,15 @@ async function load() {
   try { D = await api(''); } catch (e) { $('#top').innerHTML = `<h1>${esc(say(e))}</h1>`; return; }
   const R = D.restaurant;
   document.title = R.name;
-  document.documentElement.style.setProperty('--brand', R.color_primary);
-  document.documentElement.style.setProperty('--accent', R.color_accent);
+  // الألوان بتتشتق من لوجو المطعم (أخضر)، مع افتراضي أخضر آمن
+  applyPalette(GLASS_FALLBACK);
+  derivePalette(safeImage(R.logo_path) ? R.logo_path : null, R.color_primary).then(applyPalette).catch(() => {});
   renderHeader();
   cart = store.get('cart') || []; idem = store.get('idem');
   mode = D.table.kind === 'pickup' ? 'pickup' : 'table';
   renderModes(); renderGate(); renderMenu(); renderBar(); renderFoot();
   $('#mine h2').textContent = tr('طلباتك','Your orders');
-  document.querySelector('[data-call="call_waiter"]').textContent = tr('نادي الجرسون','Call waiter');
+  document.querySelector('[data-call="call_waiter"]').textContent = tr('الكابتن','Call captain');
   document.querySelector('[data-call="request_bill"]').textContent = tr('اطلب الحساب','Request bill');
   renderHi(); welcome();
   // تنبيه غير معطّل للمنيو؛ فشله لا يمنع العميل من التصفح.
@@ -317,12 +554,15 @@ function renderHeader() {
   const R = D.restaurant;
   const cover = safeImage(R.cover_path);
   const logo = safeImage(R.logo_path);
+  const tagline = typeof R.tagline === 'string' ? R.tagline.trim().slice(0, 160) : '';
   const sub = isPickup() ? tr('استلام من الفرع','Takeaway') : `${tr('ترابيزة','Table')} ${esc(D.table.label)}`;
   $('#top').classList.toggle('has-cover', !!cover);
   $('#top').innerHTML = `${cover ? `<img class="cover-photo" src="${esc(R.cover_path)}" alt="" aria-hidden="true">` : ''}
     ${logo ? `<img class="heroLogo" src="${esc(R.logo_path)}" alt="">` : `<span class="heroLogo ph" aria-hidden="true">${esc((R.name || '?').trim().charAt(0) || '?')}</span>`}
     <h1>${esc(R.name)}</h1>
-    <p class="tag">${esc(sub)}</p>
+    ${tagline ? `<p class="tag">${esc(tagline)}</p>` : `<p class="tag">${sub}</p>`}
+    ${tagline && !isPickup() ? `<span class="heroChip">${sub}</span>` : ''}
+    <div class="heroJoin" id="heroJoin" hidden></div>
     <button type="button" class="heroCta" id="heroCta"><span>${tr('اتفرج على المنيو','Explore the menu')}</span><span class="arr" aria-hidden="true">↓</span></button>
     <p class="heroHint">${tr('انزل لتشوف الأطباق','Scroll down to explore')}</p>`;
   $('#heroCta').onclick = () => {
@@ -337,12 +577,12 @@ function renderHeader() {
   $('#fbOrder').onclick = openCart;
 }
 function changeLanguage() {
-  const priorCode = $('#code')?.value || '';
+  const priorCode = $('#heroCode')?.value || '';
   setLanguage(language === 'ar' ? 'en' : 'ar');
-  renderModes(); renderHeader(); renderGate(); if ($('#code')) $('#code').value = priorCode; renderMenu(); renderBar(); renderFoot(); renderHi();
+  renderModes(); renderHeader(); renderGate(); if ($('#heroCode')) $('#heroCode').value = priorCode; renderMenu(); renderBar(); renderFoot(); renderHi();
   $('#mine h2').textContent = tr('طلباتك','Your orders');
   const waiter = document.querySelector('[data-call="call_waiter"]'), bill = document.querySelector('[data-call="request_bill"]');
-  waiter.textContent = waiter.disabled ? tr('الجرسون جاي','Waiter requested') : tr('نادي الجرسون','Call waiter');
+  waiter.textContent = waiter.disabled ? tr('الكابتن جاي','Captain requested') : tr('الكابتن','Call captain');
   bill.textContent = bill.disabled ? tr('الحساب جاي','Bill requested') : tr('اطلب الحساب','Request bill');
   if (latestOrders) renderOrders(latestOrders);
 }
@@ -380,7 +620,7 @@ function lastLines() {
 function renderHi() {
   const h = $('#hi'), name = local.get('nick'), lines = lastLines(), L = D.loyalty;
   h.hidden = !name && !lines.length && !L;
-  h.innerHTML = `<span class="hiIco" aria-hidden="true">👋</span><h2>${lines.length ? tr('نورتنا تاني','Welcome back') : tr('أهلاً','Welcome')}${name ? ` ${esc(name)}` : ''}</h2>
+  h.innerHTML = `<span class="hiIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l1.5 4.3 4.3 1.5-4.3 1.5L12 14.8l-1.5-4.3L6.2 9l4.3-1.5z"/><path d="M18.6 15.2l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></span><h2>${lines.length ? tr('نورتنا تاني','Welcome back') : tr('أهلاً','Welcome')}${name ? ` ${esc(name)}` : ''}</h2>
     ${L ? `<p>${L.reward ? tr('ليك هدية مستنياك','You have a reward waiting') : `${tr('زياراتك','Visits')}: ${L.visits.toLocaleString(locale())} / ${D.restaurant.loyalty_visits.toLocaleString(locale())}`}</p>` : ''}
     ${lines.length ? `<p style="color:var(--muted)">${tr('آخر مرة','Last time')}: ${lines.map((l) => esc(l.name)).join('، ')}</p>${(D.restaurant.table_ordering || isPickup()) ? `<button class="btn full" id="again">${tr('اطلب تاني','Order again')}</button>` : ''}` : ''}`;
   if ($('#again')) $('#again').onclick = () => { cart.push(...lines); idem = null; save(); renderBar(); openCart(); };
@@ -399,33 +639,59 @@ function welcome() {
   $('#go').onclick = () => { local.set('nick', $('#wn').value.trim()); hide(); renderHi(); gift(); };
 }
 
-function renderGate() {
-  const g = $('#gate'); const T = D.table;
-  $('#acts').hidden = !T.joined || isPickup();
-  if (isPickup()) { g.hidden = true; return; }
-  if (T.joined || !D.restaurant.table_ordering) { g.hidden = true; return; }
-  g.hidden = false;
-  g.innerHTML = !T.open
-    ? `<h2>${tr('الترابيزة لسه مش مفتوحة','This table is not open yet')}</h2><p>${tr('تقدر تتفرج على المنيو. عشان تطلب، اطلب من الكاشير يفتح الترابيزة ويديك الكود.','You can browse the menu. Ask the cashier to open your table and give you the code before ordering.')}</p>`
-    : `<h2>${tr("دخّل كود الترابيزة","Enter your table code")}</h2><p>${tr("الكود ٤ أرقام، هتلاقيه مع الكاشير.","Ask the cashier for the four-digit code.")}</p>
-       <div class="code"><input id="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" aria-label="${tr('كود الترابيزة','Table code')}"><button class="btn" id="joinB">${tr("دخول","Join")}</button></div><p class="err" id="joinE"></p>`;
-  const b = $('#joinB'); if (!b) return;
-  const input = $('#code');
+// خانة كود الترابيزة: بتظهر في الهيدر ( joining ) وكمان جوّه سلة الطلب
+function codeField(prefix, label) {
+  return `<div class="code"><input id="${prefix}Code" class="codeIn" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••" aria-label="${esc(label || tr('كود الترابيزة','Table code'))}"><button class="btn" id="${prefix}JoinB" type="button">${tr("دخول","Join")}</button></div><p class="err" id="${prefix}JoinE"></p>`;
+}
+function wireJoin(prefix, onDone) {
+  const b = document.getElementById(prefix + 'JoinB');
+  const input = document.getElementById(prefix + 'Code');
+  const err = document.getElementById(prefix + 'JoinE');
+  if (!b || !input) return;
   const join = async () => {
     if (b.disabled) return;
-    b.disabled = true; $('#joinE').textContent = '';
-    try { await api('/join', { code: input.value }); D.table.joined = true; renderGate(); poll(); }
-    catch (e) { $('#joinE').textContent = say(e); input.value = ''; } finally { b.disabled = false; }
+    b.disabled = true; if (err) err.textContent = '';
+    try {
+      await api('/join', { code: input.value });
+      D.table.joined = true;
+      if (onDone) onDone();
+    } catch (e) {
+      if (err) err.textContent = say(e);
+      input.value = '';
+    } finally { b.disabled = false; }
   };
   b.onclick = join;
   // أرقام عربي أو إنجليزي، وأول ما يبقوا ٤ يدخل لوحده
   input.oninput = () => { input.value = input.value.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 1632).replace(/\D/g, ''); if (input.value.length === 4) join(); };
 }
 
+function renderGate() {
+  const g = $('#gate'), hj = $('#heroJoin'); const T = D.table;
+  $('#acts').hidden = !T.joined || isPickup();
+  if (hj) hj.hidden = true;
+  if (isPickup()) { g.hidden = true; return; }
+  if (T.joined || !D.restaurant.table_ordering) { g.hidden = true; return; }
+  // الترابيزة مفتوحة: خانة الكود بتظهر في الهيدر فوق الـ CTA
+  if (T.open) {
+    g.hidden = true;
+    if (!hj) return;
+    hj.hidden = false;
+    hj.innerHTML = `<div class="hjHead"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;vertical-align:-3px"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg></span><span>${tr("دخّل كود الترابيزة","Enter your table code")}</span></div>
+      ${codeField('hero')}
+      <p style="margin:8px 0 0;color:rgba(255,255,255,.75);font-size:.78rem">${tr("الكود ٤ أرقام، هتلاقيه مع الكاشير.","Ask the cashier for the four-digit code.")}</p>`;
+    wireJoin('hero', () => { renderGate(); renderHi(); poll(); });
+    return;
+  }
+  // الترابيزة لسه مش مفتوحة
+  g.hidden = false;
+  g.innerHTML = `<h2>${tr('الترابيزة لسه مش مفتوحة','This table is not open yet')}</h2><p>${tr('تقدر تتفرج على المنيو. عشان تطلب، اطلب من الكاشير يفتح الترابيزة ويديك الكود.','You can browse the menu. Ask the cashier to open your table and give you the code before ordering.')}</p>`;
+}
+
 function renderMenu() {
-  $('#catGrid').innerHTML = D.menu.map((k, i) => `<button type="button" role="tab" data-k="${esc(k.id)}" class="catChip ${i ? '' : 'on'}"><span class="ce" aria-hidden="true">${catEmoji(k.name) || '🍽️'}</span><span>${esc(k.name)}</span></button>`).join('');
+  $('#catGrid').innerHTML = D.menu.map((k, i) => `<button type="button" role="tab" data-k="${esc(k.id)}" class="catChip ${i ? '' : 'on'}" style="--i:${i}"><span class="ce" aria-hidden="true">${catEmoji(k.name) || '🍽️'}</span><span>${esc(k.name)}</span></button>`).join('');
+  let seq = 0;
   $('#menu').innerHTML = D.menu.map((k) => `<section id="k${esc(k.id)}"><h2><span aria-hidden="true">${catEmoji(k.name) || '🍽️'}</span><span>${esc(k.name)}</span><span class="cnt">${n2(k.items.length)} ${tr('صنف','items')}</span></h2><div class="menuList">${k.items.map((it) => `
-    <button class="item ${it.is_available ? '' : 'out'}" data-i="${esc(it.id)}" ${it.is_available ? '' : 'disabled'}>
+    <button class="item ${it.is_available ? '' : 'out'}" data-i="${esc(it.id)}" style="--i:${seq++}" ${it.is_available ? '' : 'disabled'}>
       ${safeImage(it.image_path) ? `<img src="${esc(it.image_path)}" alt="" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(itemName(it)[0] || '?')}</span>`}
       <span class="shade" aria-hidden="true"></span>
       <span class="txt"><b>${esc(itemName(it))}</b>${it.description ? `<small>${esc(it.description)}</small>` : ''}
@@ -570,9 +836,12 @@ function suggest(justAdded) {
 function save() { store.set('cart', cart); store.set('idem', idem); }
 const total = () => cart.reduce((s, l) => s + l.unit * l.qty, 0);
 
+let barCount = 0;
 function renderBar() {
   const b = $('#bar'); const n = cart.reduce((s, l) => s + l.qty, 0);
+  const grew = n > barCount; barCount = n;
   b.style.display = n ? 'flex' : 'none';
+  if (grew) { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
   $('#barN').textContent = `${tr("شوف طلبك","View order")} (${n.toLocaleString(locale())})`; $('#barT').textContent = egp(total());
   b.onclick = openCart;
   // العداد في الشريط العائم فوق
@@ -581,15 +850,27 @@ function renderBar() {
 }
 
 function openCart() {
-  show(`<div class="sheetHead"><h3>${tr("طلبك","Your order")}</h3><button type="button" class="sheetX" id="sheetClose" aria-label="${tr('اقفل','Close')}">✕</button></div>${cart.map((l, i) => `<div class="row"><span>${l.qty.toLocaleString(locale())}× ${esc(itemName(findItem(l.item_id) || l))}${l.extra ? `<br><small style="color:var(--muted)">${esc(l.extra)}</small>` : ''}</span>
-    <span>${egp(l.unit * l.qty)}<br><button data-rm="${i}" style="color:#B91C1C;font-size:.85rem">${tr("شيل","Remove")}</button></span></div>`).join('')}
-    <div class="row"><b>${tr("الإجمالي","Total")}</b><b>${egp(total())}</b></div>
-    <p style="color:var(--muted);font-size:.92rem;margin-top:10px">${isPickup() ? tr("الطلب ده هيتبعت للمطبخ، وتستلمه من الكاونتر برقم الاستلام.","This order goes to the kitchen. Collect it at the counter with your pickup number.") : tr("معاك حد لسه ماطلبش؟ ضيف طلبه هنا، أو يطلب من موبايله بنفس كود الترابيزة.","Add another person’s order here, or they can order from their phone using the same table code.")}</p>
-    <textarea id="note" rows="2" maxlength="300" placeholder="${tr('ملاحظة للمطبخ (اختياري)','Kitchen note (optional)')}"></textarea>
-    <p class="err" id="sendE"></p><button class="btn full" id="send">${tr("ابعت الطلب","Send order")}</button>`);
+  // لازم يدخل الترابيزة الأول قبل ما يقدر يبعت
+  const needJoin = !isPickup() && !D.table.joined && !!D.restaurant.table_ordering && !!D.table.open;
+  const joinCard = needJoin ? `<div class="joinCard"><b>${tr("دخّل كود الترابيزة الأول","Enter your table code first")}</b>
+      <p class="cartHint" style="margin-top:4px">${tr("الكود ٤ أرقام، هتلاقيه مع الكاشير.","The code is 4 digits — ask the cashier.")}</p>
+      ${codeField('cart')}</div>` : '';
+  show(`<div class="sheetHead"><h3>${tr("طلبك","Your order")}</h3><button type="button" class="sheetX" id="sheetClose" aria-label="${tr('اقفل','Close')}">✕</button></div>
+    ${joinCard}
+    <div class="cartScroll">
+      ${cart.map((l, i) => `<div class="cartRow"><span><span class="cQty">${l.qty.toLocaleString(locale())}</span><b>${esc(itemName(findItem(l.item_id) || l))}</b>${l.extra ? `<br><small style="color:var(--muted)">${esc(l.extra)}</small>` : ''}</span>
+        <span style="text-align:end">${egp(l.unit * l.qty)}<br><button class="rm" data-rm="${i}">${tr("شيل","Remove")}</button></span></div>`).join('')}
+      <p class="cartHint">${isPickup() ? tr("الطلب ده هيتبعت للمطبخ، وتستلمه من الكاونتر برقم الاستلام.","This order goes to the kitchen. Collect it at the counter with your pickup number.") : tr("معاك حد لسه ماطلبش؟ ضيف طلبه هنا، أو يطلب من موبايله بنفس كود الترابيزة.","Add another person’s order here, or they can order from their phone using the same table code.")}</p>
+      <textarea id="note" rows="2" maxlength="300" placeholder="${tr('ملاحظة للمطبخ (اختياري)','Kitchen note (optional)')}"></textarea>
+    </div>
+    <div class="cartFoot">
+      <div class="totalRow" style="margin-top:0"><span>${tr("الإجمالي","Total")}</span><b>${egp(total())}</b></div>
+      <p class="err" id="sendE"></p><button class="btn full" id="send" ${needJoin ? 'disabled' : ''}>${tr("ابعت الطلب","Send order")}</button>
+    </div>`, 'cartSheet');
   $('#sheetBody').onclick = (e) => { const r = e.target.dataset.rm; if (r === undefined) return;
     cart.splice(+r, 1); idem = null; save(); renderBar(); cart.length ? openCart() : hide(); };
   $('#sheetClose').onclick = hide;
+  if (needJoin) wireJoin('cart', () => { openCart(); poll(); });
   $('#send').onclick = async () => {
     const b = $('#send'); b.disabled = true; b.textContent = tr('بيتبعت…','Sending…');
     idem ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''); save(); // نفس المفتاح لو اتبعت تاني بعد فشل النت
@@ -634,7 +915,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (D
 
 document.querySelectorAll('[data-call]').forEach((b) => b.onclick = async () => {
   b.disabled = true;
-  try { await api('/calls', { kind: b.dataset.call }); b.textContent = b.dataset.call === 'call_waiter' ? tr('الجرسون جاي','Waiter requested') : tr('الحساب جاي','Bill requested'); }
+  try { await api('/calls', { kind: b.dataset.call }); b.textContent = b.dataset.call === 'call_waiter' ? tr('الكابتن جاي','Captain requested') : tr('الحساب جاي','Bill requested'); }
   catch (e) { alert(say(e)); b.disabled = false; }
 });
 
@@ -663,11 +944,12 @@ function safeSocialUrl(value) {
   if (!safeHttps(value)) return null;
   return new URL(value).href;
 }
+const SOCIAL_GLOW = { instagram_url: 'sl-instagram', facebook_url: 'sl-facebook', tiktok_url: 'sl-tiktok', maps_url: 'sl-maps' };
 function renderFoot() {
   const R = D.restaurant, links = [['instagram_url', tr('إنستجرام','Instagram')], ['facebook_url', tr('فيسبوك','Facebook')], ['tiktok_url', tr('تيك توك','TikTok')], ['maps_url', tr('قيّمنا على جوجل','Rate us on Google')]];
   const rendered = links.map(([key, label]) => {
     const url = safeSocialUrl(R[key]);
-    return url ? `<a class="social-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${SOCIAL_ICONS[key]}<span>${label}</span></a>` : '';
+    return url ? `<a class="social-link ${SOCIAL_GLOW[key]}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(label)}" title="${esc(label)}">${SOCIAL_ICONS[key]}<span>${label}</span></a>` : '';
   }).join('');
   $('#foot').innerHTML = `<div class="footCard">
       <div class="footHead"><span class="footIco" aria-hidden="true">✨</span><span>${rendered ? tr('تابعنا على','Follow us on') : tr('شكراً لزيارتك','Thanks for visiting')}</span></div>
@@ -675,8 +957,16 @@ function renderFoot() {
     <p class="footNote">${esc(R.name)}</p>`;
 }
 
-function show(html) { $('#sheetBody').onclick = null; $('#sheetBody').innerHTML = '<div class="sheetGrip" aria-hidden="true"></div>' + html; $('#sheet').style.display = 'block'; }
-function hide() { $('#sheet').style.display = 'none'; }
+function show(html, cls) {
+  const b = $('#sheetBody');
+  b.onclick = null; b.className = cls || '';
+  b.innerHTML = '<div class="sheetGrip" aria-hidden="true"></div>' + html;
+  $('#sheet').style.display = 'block';
+  document.body.classList.add('sheetOpen');
+}
+function hide() { $('#sheet').style.display = 'none'; document.body.classList.remove('sheetOpen'); }
+// الورقةModal: الضغط على الخلفية يقفلها
+$('#sheet').addEventListener('click', (e) => { if (e.target === $('#sheet')) hide(); });
 $('#sheet').onclick = (e) => { if (e.target.id === 'sheet') hide(); };
 load();
 </script>
