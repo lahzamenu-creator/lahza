@@ -41,14 +41,14 @@
 | `POST /categories` | إضافة قسم |
 | `PATCH /categories/:id` | تعديل قسم (اسم/ترتيب/إظهار) |
 | `DELETE /categories/:id` | حذف قسم (لو فاضي) |
-| `POST /items` | إضافة صنف |
-| `PATCH /items/:id` | تعديل صنف (سعر/اسم/صورة/متاح/مميز/قسم...) |
+| `POST /items` | إضافة صنف (واختياري `is_special` — إعلان) |
+| `PATCH /items/:id` | تعديل صنف (سعر/اسم/صورة/متاح/مميز/قسم/**إعلان**...) |
 | `DELETE /items/:id` | حذف صنف |
 | `POST /items/:id/groups` | إضافة مجموعة إضافات لصنف |
 | `PATCH /groups/:id` | تعديل مجموعة إضافات |
 | `DELETE /groups/:id` | حذف مجموعة إضافات |
-| `POST /groups/:id/options` | إضافة اختيار داخل مجموعة |
-| `PATCH /options/:id` | تعديل اختيار |
+| `POST /groups/:id/options` | إضافة اختيار داخل مجموعة (`price_delta_piasters` فرق السعر و/أو `price_piasters` **سعر نهائي**) |
+| `PATCH /options/:id` | تعديل اختيار (`price_piasters: null` = رجوع للفرق العادي) |
 | `DELETE /options/:id` | حذف اختيار |
 | `GET /manager-tables` | ترابيزات المطعم (مع التوكن بتاع QR ونوعها `kind`) |
 | `POST /manager-tables` `{label, kind?}` | إضافة ترابيزة (`kind: table` أو `pickup` لنقطة استلام — محتاجة `takeaway_enabled`) |

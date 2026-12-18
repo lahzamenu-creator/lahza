@@ -147,15 +147,23 @@ h1,section h2,#hi h2,#sheet h2{font-family:"El Messiri","Readex Pro",sans-serif}
 .fbOrder .n{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.24);font-size:.76rem;font-weight:700;font-variant-numeric:tabular-nums}
 .fbOrder.empty{opacity:.82}
 
-/* ── شريط الأقسام: كبسولات بتتحرك أفقياً (زي ROOH) ── */
-.catRow{display:flex;gap:9px;overflow-x:auto;padding:16px 14px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+/* ── شريط الأقسام: الأسماء هي اللي بتتحرك (دوائر صغيرة خفيفة) ── */
+.catRow{position:sticky;top:0;z-index:14;overflow:hidden;padding:11px 10px 7px;touch-action:pan-y;scrollbar-width:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 92%,transparent) 58%,transparent);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}
 .catRow::-webkit-scrollbar{display:none}
-.catChip{flex:none;display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:.9rem;font-weight:600;color:var(--ink);text-align:start;box-shadow:0 8px 20px -18px rgba(0,0,0,.75);transition:transform .16s,border-color .16s,box-shadow .16s,background .2s,color .2s}
-.catChip:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--brand) 28%,var(--line))}
-.catChip:active{transform:scale(.97)}
-.catChip .ce{font-size:1.1rem;line-height:1;flex:none}
-.catChip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22ch}
-.catChip.on{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 58%,var(--brand)));color:#fff;border-color:transparent;box-shadow:0 14px 26px -16px color-mix(in srgb,var(--brand) 95%,transparent)}
+.catTrack{display:flex;align-items:flex-start;gap:8px;width:max-content;will-change:transform}
+.catGroup{display:flex;align-items:flex-start;gap:8px}
+.catClone{display:flex;align-items:flex-start;gap:8px;pointer-events:none}
+.catChip{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:58px;padding:0;border:0;background:none;color:var(--ink);text-align:center}
+.catChip .ce{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1rem;line-height:1;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 18px -14px rgba(0,0,0,.7);transition:transform .18s,background .2s,border-color .2s,box-shadow .2s}
+.catChip .cn{font-size:.71rem;font-weight:600;line-height:1.25;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catChip:hover .ce{transform:translateY(-2px);border-color:color-mix(in srgb,var(--brand) 30%,var(--line))}
+.catChip:active .ce{transform:scale(.94)}
+.catChip.on .ce{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 58%,var(--brand)));color:#fff;border-color:transparent;box-shadow:0 12px 22px -12px color-mix(in srgb,var(--brand) 95%,transparent)}
+.catChip.on .cn{color:color-mix(in srgb,var(--brand) 78%,var(--ink))}
 .catEmoji{font-size:.95rem;line-height:1}
 
 /* ── بانر القسم (فيه صورة القسم لو المدير رفعها) ── */
@@ -168,32 +176,46 @@ h1,section h2,#hi h2,#sheet h2{font-family:"El Messiri","Readex Pro",sans-serif}
 .catBanner.hasImg h2,.catBanner.hasImg .cnt{color:#fff}
 .catBanner.hasImg .cnt{background:rgba(255,255,255,.22);color:#fff}
 
-/* ── شريط الأصناف: بيتحرك لوحده وبيستجيب للسحب ── */
-.strip{position:relative;overflow:hidden;padding:12px 0 2px;touch-action:pan-y;cursor:grab;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);
-  mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}
-.strip.dragging{cursor:grabbing}
-.stripTrack{display:flex;gap:10px;width:max-content;will-change:transform}
-.stripHint{margin:6px 16px 0;color:var(--muted);font-size:.78rem;display:flex;align-items:center;gap:6px}
-.stripHint::before{content:"";width:22px;height:2px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--accent))}
+/* ── الأصناف: مكدّسة تحت بعض (ثابتة، مش شريط متحرك) ── */
+.itemList{display:flex;flex-direction:column;gap:9px;padding:12px 14px 0}
 
 /* ── كارت الصنف: نضيف، ومن غير صورة افتراضية ── */
-.item{position:relative;flex:0 0 auto;width:178px;min-height:106px;display:flex;flex-direction:column;gap:5px;padding:13px;border-radius:21px;overflow:hidden;background:var(--card);border:1px solid var(--line);text-align:start;box-shadow:0 14px 30px -26px rgba(0,0,0,.8);transition:transform .18s,box-shadow .18s,border-color .18s}
-.item::after{content:"";position:absolute;inset-block-start:-52px;inset-inline-end:-52px;width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 24%,transparent),transparent 70%);pointer-events:none}
-.item:hover:not(:disabled){transform:translateY(-3px);border-color:color-mix(in srgb,var(--brand) 32%,var(--line));box-shadow:0 22px 38px -24px color-mix(in srgb,var(--brand) 70%,transparent)}
+.item{position:relative;flex:0 0 auto;width:100%;display:flex;flex-direction:row;align-items:center;gap:12px;padding:11px 12px;border-radius:19px;overflow:hidden;background:var(--card);border:1px solid var(--line);text-align:start;box-shadow:0 14px 30px -26px rgba(0,0,0,.8);transition:transform .18s,box-shadow .18s,border-color .18s}
+.item::after{content:"";position:absolute;inset-block-start:-44px;inset-inline-end:-44px;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);pointer-events:none}
+.item:hover:not(:disabled){transform:translateY(-2px);border-color:color-mix(in srgb,var(--brand) 32%,var(--line));box-shadow:0 20px 34px -24px color-mix(in srgb,var(--brand) 70%,transparent)}
 .item:disabled{opacity:.6;cursor:default}
-.item .itemMedia{position:relative;height:104px;margin:-4px -4px 2px;border-radius:16px;overflow:hidden;border:1px solid var(--glass-line-2)}
+.item .itemMedia{position:relative;width:70px;height:70px;flex:none;border-radius:15px;overflow:hidden;border:1px solid var(--glass-line-2);background:color-mix(in srgb,var(--brand) 5%,transparent)}
 .item .itemMedia img{width:100%;height:100%;object-fit:cover;display:block}
-.item .itemBody{position:relative;z-index:1;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
-.item .itemBody b{font-weight:700;font-size:.96rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.item .itemBody small{color:var(--muted);font-size:.79rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.item .itemFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
-.item .price{padding:5px 11px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,#fff);color:color-mix(in srgb,var(--deep) 92%,#000);font-weight:700;font-size:.82rem;white-space:nowrap}
-.item .addBtn{flex:none;width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 55%,var(--brand)));color:#fff;display:grid;place-items:center;font-size:1.2rem;line-height:1;font-weight:500;box-shadow:0 8px 16px -9px color-mix(in srgb,var(--brand) 95%,transparent)}
+.item .itemBody{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.item .itemBody b{font-weight:700;font-size:.9rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item .itemBody small{color:var(--muted);font-size:.75rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item .from{font-size:.7rem;font-weight:700;color:color-mix(in srgb,var(--brand) 85%,var(--ink))}
+.item .itemFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px}
+.item .price{padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,#fff);color:color-mix(in srgb,var(--deep) 92%,#000);font-weight:700;font-size:.78rem;white-space:nowrap}
+.item .addBtn{flex:none;width:32px;height:32px;border-radius:11px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 55%,var(--brand)));color:#fff;display:grid;place-items:center;font-size:1.1rem;line-height:1;font-weight:500;box-shadow:0 8px 16px -9px color-mix(in srgb,var(--brand) 95%,transparent)}
 .addBtn:hover{filter:brightness(1.1)}
 .addBtn:active{transform:scale(.94)}
-.item .tag{font-size:.72rem;color:#B45309;font-weight:700;margin-top:2px}
+.item .tag{font-size:.7rem;color:#B45309;font-weight:700;margin-top:2px}
 .item.out{opacity:.6}
+
+/* ── الإعلانات: أول المنيو، كارت كبير زي الإعلان ── */
+.specials{display:flex;flex-direction:column;gap:11px;margin:12px 14px 0}
+.specialCard{position:relative;width:100%;display:flex;align-items:center;gap:13px;padding:13px;border-radius:22px;overflow:hidden;color:#fff;text-align:start;
+  background:linear-gradient(135deg,#7C2D12 0%,#B45309 55%,#D97706 100%);
+  border:1px solid rgba(255,255,255,.24);box-shadow:0 22px 42px -24px rgba(0,0,0,.85),0 0 32px -16px rgba(217,119,6,.75);
+  transition:transform .18s,box-shadow .18s}
+.specialCard:hover{transform:translateY(-2px);box-shadow:0 26px 48px -22px rgba(0,0,0,.85),0 0 36px -14px rgba(217,119,6,.8)}
+.specialCard::after{content:"";position:absolute;inset-block-start:-44px;inset-inline-end:-44px;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.24),transparent 70%);pointer-events:none}
+.specialMedia{position:relative;width:84px;height:84px;flex:none;border-radius:17px;overflow:hidden;border:1px solid rgba(255,255,255,.36);background:rgba(255,255,255,.16)}
+.specialMedia img{width:100%;height:100%;object-fit:cover;display:block}
+.specialBody{position:relative;z-index:1;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.specialTag{align-self:flex-start;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.24);font-size:.68rem;font-weight:700}
+.specialBody b{font-size:1rem;font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.specialBody small{font-size:.76rem;opacity:.93;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.specialFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.specialFoot .price{background:rgba(255,255,255,.94);color:#7C2D12;font-weight:800;font-size:.88rem;padding:5px 13px}
+.specialFoot .addBtn{background:#fff;color:#7C2D12;width:38px;height:38px;border-radius:13px;font-size:1.25rem;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)}
+.specialCard.out{opacity:.75}
 
 /* ═══════════════════════════════════════════════════════════════
   Treatment: زجاج أخضر شفاف حديث + حركة هادية
@@ -295,9 +317,9 @@ textarea:focus,.field:focus{border-color:var(--accent);outline:0;box-shadow:0 0 
 .fbOrder .n{background:rgba(0,0,0,.26)}
 
 /* ── الأقسام والأصناف: زجاج ── */
-.catChip{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:0 12px 26px -22px color-mix(in srgb,var(--brand) 70%,transparent);transition:transform .18s,border-color .18s,box-shadow .18s,background .2s,color .2s}
-.catChip:hover{border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 16px 30px -20px color-mix(in srgb,var(--brand) 80%,transparent)}
-.catChip.on{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 62%,var(--brand)));box-shadow:0 16px 30px -16px color-mix(in srgb,var(--brand) 92%,transparent),0 0 24px -10px var(--glow)}
+.catChip .ce{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:0 12px 26px -22px color-mix(in srgb,var(--brand) 70%,transparent);transition:transform .18s,border-color .18s,box-shadow .18s,background .2s}
+.catChip:hover .ce{border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 16px 30px -20px color-mix(in srgb,var(--brand) 80%,transparent)}
+.catChip.on .ce{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 62%,var(--brand)));box-shadow:0 16px 30px -16px color-mix(in srgb,var(--brand) 92%,transparent),0 0 24px -10px var(--glow)}
 .catBanner{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:0 16px 34px -26px color-mix(in srgb,var(--brand) 70%,transparent)}
 .item{border-color:rgba(255,255,255,.5);box-shadow:0 18px 36px -24px color-mix(in srgb,var(--brand) 60%,transparent);transition:transform .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s,border-color .2s}
 .item:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 26px 44px -22px color-mix(in srgb,var(--brand) 75%,transparent)}
@@ -363,6 +385,7 @@ transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s}
 <div id="mine"><h2 style="font-size:1.1rem;margin-bottom:8px">طلباتك</h2><div id="orders"></div></div>
 <div class="actions" id="acts" hidden><button class="btn ghost" data-call="call_waiter">الكابتن</button><button class="btn ghost" data-call="request_bill">اطلب الحساب</button></div>
 <div id="loyal"></div>
+<section class="specials" id="specials" aria-label="عروض اليوم"></section>
 <div class="catRow" id="catGrid" role="tablist" aria-label="أقسام المنيو"></div>
 <main id="menu"></main>
 <footer id="foot"></footer>
@@ -649,7 +672,7 @@ function lastLines() {
       picked.push(...on);
     }
     if (picked.length !== l.options.length) return [];
-    return [{ item_id: it.id, qty: l.qty, option_ids: picked.map((o) => o.id), name: itemName(it), extra: picked.map((o) => o.name).join('، '), unit: it.price_piasters + picked.reduce((s, o) => s + o.price_delta_piasters, 0) }];
+    return [{ item_id: it.id, qty: l.qty, option_ids: picked.map((o) => o.id), name: itemName(it), extra: picked.map((o) => o.name).join('، '), unit: it.price_piasters + picked.reduce((s, o) => s + optionDelta(it, o), 0) }];
   });
 }
 
@@ -726,57 +749,140 @@ function renderGate() {
 /* ═══════════════════════════════════════════════════════════════
    المنيو: قسم واحد في كل مرة + شريط أصناف بيتحرك لوحده.
    ═══════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════
+   منيو العميل: الأسماء (الأقسام) بتتحرك في شريط، والأصناف مكدّسة تحت.
+   ═══════════════════════════════════════════════════════════════ */
+
 function renderMenu() {
   const cats = D.menu || [];
   if (!cats.length) {
-    stopStrip();
+    stopMarquee();
     $('#catGrid').innerHTML = '';
+    $('#specials').innerHTML = '';
+    $('#specials').hidden = true;
     $('#menu').innerHTML = `<p style="margin:22px 16px;color:var(--muted)">${tr('المنيو فاضي دلوقتي. استنى شوية وجرب تاني.','The menu is empty right now. Please check again soon.')}</p>`;
     return;
   }
   if (!selectedCat || !cats.some((c) => c.id === selectedCat)) selectedCat = cats[0].id;
-  $('#catGrid').innerHTML = cats.map((k, i) => `<button type="button" role="tab" aria-selected="${k.id === selectedCat ? 'true' : 'false'}" data-k="${esc(k.id)}" class="catChip ${k.id === selectedCat ? 'on' : ''}" style="--i:${i}"><span class="ce" aria-hidden="true">${catEmoji(k.name) || '🍽️'}</span><span>${esc(k.name)}</span></button>`).join('');
-  $('#catGrid').onclick = (e) => {
-    const b = e.target.closest('button[data-k]'); if (!b) return;
-    selectCategory(b.dataset.k);
-  };
+  renderCatStrip(cats);
+  renderSpecials();
+  $('#menu').innerHTML = '<section class="catSection" id="catSection"></section>';
   renderCatSection(cats.find((c) => c.id === selectedCat) || cats[0]);
   // زرار + السريع: نفس ورقة الإضافات — مفيش طلب من غير ما تشوف التفاصيل
-  $('#menu').onclick = (e) => {
-    if (strip.suppress) { strip.suppress = false; return; }
+  const onMenuClick = (e) => {
+    if (marquee.suppress) { marquee.suppress = false; return; }
     const add = e.target.closest('[data-add]');
     if (add) { e.stopPropagation(); quickAdd(add.dataset.add); return; }
     const b = e.target.closest('.item'); if (b && !b.disabled) openItem(b.dataset.i);
+  };
+  $('#menu').onclick = onMenuClick;
+  $('#specials').onclick = (e) => {
+    const add = e.target.closest('[data-add]');
+    if (add) { e.stopPropagation(); quickAdd(add.dataset.add); return; }
+    const card = e.target.closest('.specialCard');
+    if (card && !card.classList.contains('out')) openItem(card.dataset.i);
   };
   $('#menu').onkeydown = (e) => {
     const add = e.target.closest('[data-add]');
     if (add && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); quickAdd(add.dataset.add); }
   };
+  $('#specials').onkeydown = (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const add = e.target.closest('[data-add]');
+    if (add) { e.preventDefault(); quickAdd(add.dataset.add); return; }
+    const card = e.target.closest('.specialCard');
+    if (card && !card.classList.contains('out')) { e.preventDefault(); openItem(card.dataset.i); }
+  };
 }
 
-// اختيار قسم: بيغيّر محتوى الشريط على طول.
+// ── شريط الأقسام: الأسماء في دوائر صغيرة وبتتحرك ──
+function catChipHtml(k, i, clone) {
+  const on = k.id === selectedCat;
+  return `<button type="button" ${clone ? 'tabindex="-1" aria-hidden="true"' : `role="tab" aria-selected="${on ? 'true' : 'false'}"`} data-k="${esc(k.id)}" class="catChip ${on ? 'on' : ''}" style="--i:${i}"><span class="ce" aria-hidden="true">${catEmoji(k.name) || '🍽️'}</span><span class="cn">${esc(k.name)}</span></button>`;
+}
+
+function renderCatStrip(cats) {
+  const grid = $('#catGrid');
+  if (!grid) return;
+  const chips = cats.map((k, i) => catChipHtml(k, i, false)).join('');
+  grid.innerHTML = `<div class="catTrack" id="catTrack"><div class="catGroup" id="catGroup">${chips}</div></div>`;
+  setupMarquee(grid, $('#catTrack'), '#catGroup', 'catClone');
+  grid.onclick = (e) => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    selectCategory(b.dataset.k);
+  };
+}
+
+// ── الإعلانات: أصناف المدير اللي عليها علامة «إعلان» ──
+function specialItems() {
+  return (D.menu || []).flatMap((c) => (c.items || []).map((it) => ({ ...it, catName: c.name }))).filter((it) => it.is_special);
+}
+function renderSpecials() {
+  const box = $('#specials'); if (!box) return;
+  const list = specialItems();
+  box.innerHTML = list.length ? list.map((it, i) => specialCard(it, i)).join('') : '';
+  box.hidden = !list.length;
+}
+function specialCard(it, i) {
+  const img = safeImage(it.image_path);
+  return `<article class="specialCard ${it.is_available ? '' : 'out'}" data-i="${esc(it.id)}" style="--i:${i}" role="button" tabindex="0" aria-label="${esc(itemName(it))}">
+      ${img ? `<span class="specialMedia"><img src="${esc(it.image_path)}" alt="" loading="lazy"></span>` : ''}
+      <div class="specialBody">
+        <span class="specialTag">🔥 ${tr('عرض خاص','Special offer')}</span>
+        <b>${esc(itemName(it))}</b>
+        ${it.description ? `<small>${esc(it.description)}</small>` : ''}
+        <span class="specialFoot">
+          <span class="price">${egp(it.price_piasters)}</span>
+          ${it.is_available ? `<span class="addBtn" data-add="${esc(it.id)}" role="button" tabindex="0" aria-label="${tr('ضيف للطلب','Add to order')}">+</span>` : `<span class="tag">${tr('خلص النهارده','Sold out')}</span>`}
+        </span>
+      </div>
+    </article>`;
+}
+
+// اختيار قسم: بيغيّر محتوى القائمة على طول (والأسماء بتفضل متحركة).
 function selectCategory(id) {
   if (!id || id === selectedCat) return;
   selectedCat = id;
   document.querySelectorAll('#catGrid .catChip').forEach((x) => {
     const on = x.dataset.k === id;
     x.classList.toggle('on', on);
-    x.setAttribute('aria-selected', on ? 'true' : 'false');
+    if (!x.closest('.catClone')) x.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   const cat = (D.menu || []).find((c) => c.id === id);
   if (cat) renderCatSection(cat);
 }
 
+// فرق سعر الاختيار: لو الاختيار له سعر نهائي، الفرق = السعر النهائي - سعر الصنف.
+function optionDelta(it, o) {
+  return (o.price_piasters === null || o.price_piasters === undefined)
+    ? (o.price_delta_piasters || 0)
+    : (o.price_piasters - it.price_piasters);
+}
+// أقل/أعلى سعر للصنف حسب اختياراته (أحجام/أنواع بسعر مختلف).
+function priceRange(it) {
+  const groups = (it.option_groups || []).filter((g) => (g.options || []).some((o) => o.is_available));
+  if (!groups.length) return null;
+  let min = it.price_piasters, max = it.price_piasters;
+  for (const g of groups) {
+    const ds = g.options.filter((o) => o.is_available).map((o) => optionDelta(it, o));
+    if (!ds.length) continue;
+    if ((g.min_select || 0) > 0) { min += Math.min(...ds); max += Math.max(...ds); }
+  }
+  return { min: Math.max(0, min), max: Math.max(0, max) };
+}
+
 // كارت الصنف: نضيف من غير صورة افتراضية — الصورة بتظهر بس لو المدير رفعها.
-function itemCard(it, i, dup) {
+function itemCard(it, i) {
   const img = safeImage(it.image_path);
-  const a11y = dup ? ' aria-hidden="true" tabindex="-1"' : '';
-  return `<button type="button" class="item ${it.is_available ? '' : 'out'} ${img ? 'hasImg' : ''}" data-i="${esc(it.id)}" style="--i:${i}" ${it.is_available ? '' : 'disabled'}${a11y}>
+  const range = priceRange(it);
+  const from = (range && range.min !== it.price_piasters) ? `<span class="from">${tr('يبدأ من','From')} ${egp(range.min)}</span>` : '';
+  return `<button type="button" class="item ${it.is_available ? '' : 'out'} ${img ? 'hasImg' : ''}" data-i="${esc(it.id)}" style="--i:${i}" ${it.is_available ? '' : 'disabled'}>
       ${img ? `<span class="itemMedia"><img src="${esc(it.image_path)}" alt="" loading="lazy"></span>` : ''}
       <span class="itemBody">
         <b>${esc(itemName(it))}</b>
         ${it.description ? `<small>${esc(it.description)}</small>` : ''}
         ${it.is_available ? '' : `<span class="tag">${tr('خلص النهارده','Sold out')}</span>`}
+        ${from}
         <span class="itemFoot">
           <span class="price">${egp(it.price_piasters)}</span>
           ${it.is_available ? `<span class="addBtn" data-add="${esc(it.id)}" role="button" tabindex="0" aria-label="${tr('ضيف للطلب','Add to order')}">+</span>` : ''}
@@ -785,30 +891,28 @@ function itemCard(it, i, dup) {
     </button>`;
 }
 
-// قسم واحد + شريط متحرك بأصناف القسم ده بس.
+// قسم واحد: عنوان القسم + الأصناف مكدّسة تحت بعض (ثابتة، مش متحركة).
 function renderCatSection(cat) {
+  const host = $('#catSection') || $('#menu');
+  if (!host) return;
   const img = safeImage(cat.image_path);
   const items = cat.items || [];
-  const cards = items.map((it, i) => itemCard(it, i, false)).join('');
-  $('#menu').innerHTML = `<section class="catSection" id="catSection">
+  host.innerHTML = `
       <div class="catBanner ${img ? 'hasImg' : ''}">
         ${img ? `<img class="catImg" src="${esc(cat.image_path)}" alt="">` : ''}
         <div class="catHead"><h2><span aria-hidden="true">${catEmoji(cat.name) || '🍽️'}</span><span>${esc(cat.name)}</span><span class="cnt">${n2(items.length)} ${tr('صنف','items')}</span></h2></div>
       </div>
-      <div class="strip" id="strip"><div class="stripTrack" id="stripTrack">${cards}</div></div>
-      ${items.length > 1 ? `<p class="stripHint">${tr('اسحب بصوابعك لتشوف باقي الأصناف','Swipe to see the rest of the items')}</p>` : ''}
-    </section>`;
-  setupStrip(cat);
+      <div class="itemList" id="itemList">${items.map((it, i) => itemCard(it, i)).join('')}</div>`;
 }
 
-/* ── شريط الأصناف المتحرك: بيتحرك لوحده، وبيستجيب للسحب ──
+/* ── شريط الأقسام المتحرك: الأسماء بتتحرك لوحده وبيستجيب للسحب ──
    الشريط بيتحسب على أساس العرض الفعلي؛ لو المتصفح مقدرش يقيس
    (زي بيئة الاختبارات) بنستخدم عرض تقريبي عشان الحركة تشتغل. */
-const CARD_W = 178, CARD_GAP = 10;
-const strip = {
-  el: null, track: null, cat: null,
-  p: 0, copy: 0, max: 0, speed: 30,
-  raf: 0, last: 0, active: false,
+const CAT_CHIP_W = 58, CAT_GAP = 8;
+const marquee = {
+  el: null, track: null, group: null,
+  p: 0, cycle: 0, speed: 24, count: 0,
+  raf: 0, last: 0,
   dragging: false, moved: 0, startX: 0, startP: 0,
   vel: 0, lastX: 0, lastT: 0, suppress: false,
 };
@@ -819,121 +923,117 @@ const reducedMotion = () => { try { return !!matchMedia('(prefers-reduced-motion
 // اتجاه الحركة: في العربية الشريط بيتقدم من اليمين للشمال.
 const stripSign = () => (document.documentElement.dir === 'rtl' ? 1 : -1);
 
-function stripApply() {
-  const s = strip; if (!s.track || !s.el) return;
-  const x = stripSign() * s.p;
-  s.track.style.transform = `translate3d(${x}px,0,0)`;
-  s.el.dataset.offset = String(Math.round(s.p));
+function mqApply() {
+  const m = marquee; if (!m.track || !m.el) return;
+  m.track.style.transform = `translate3d(${stripSign() * m.p}px,0,0)`;
+  m.el.dataset.offset = String(Math.round(m.p));
 }
-function stripClamp(p) {
-  const s = strip;
-  s.p = Math.max(0, Math.min(s.max, p));
-  stripApply();
+function mqClamp(p) {
+  const m = marquee;
+  m.p = Math.max(0, Math.min(m.cycle, p));
+  mqApply();
 }
-function setupStrip(cat) {
-  const el = $('#strip'), track = $('#stripTrack');
+function setupMarquee(el, track, groupSel, cloneClass) {
   if (!el || !track) return;
-  if (strip.raf) { caf(strip.raf); strip.raf = 0; }
-  strip.el = el; strip.track = track; strip.cat = cat;
-  strip.p = 0; strip.vel = 0; strip.moved = 0; strip.suppress = false; strip.active = false;
-  const count = (cat.items || []).length;
-  const one = (cat.items || []).map((it, i) => itemCard(it, i, false)).join('');
-  track.innerHTML = one;
-  // قياس النسخة الواحدة وعرض الشاشة
-  const measured = track.getBoundingClientRect().width;
-  const copy = measured > 0 ? measured : count * (CARD_W + CARD_GAP);
-  const stripW = el.getBoundingClientRect().width || el.clientWidth || 360;
-  strip.copy = copy;
-  if (!copy || copy <= stripW || count < 2) {
-    // المحتوى أضيق من الشاشة: مفيش حاجة تتحرك، والأكوابتن بتفضل زي ما هي.
-    strip.max = 0;
+  if (marquee.raf) { caf(marquee.raf); marquee.raf = 0; }
+  marquee.el = el; marquee.track = track; marquee.group = track.querySelector(groupSel);
+  marquee.p = 0; marquee.vel = 0; marquee.moved = 0; marquee.suppress = false; marquee.cycle = 0;
+  const group = marquee.group;
+  const count = group ? group.children.length : 0;
+  marquee.count = count;
+  const measured = group ? group.getBoundingClientRect().width : 0;
+  const copy = measured > 0 ? measured : count * (CAT_CHIP_W + CAT_GAP);
+  const viewW = el.getBoundingClientRect().width || el.clientWidth || 360;
+  el.dataset.count = String(count);
+  if (!copy || count < 2 || copy <= viewW) {
+    // الأسماء أضيق من الشاشة: مفيش حاجة تتحرك، والأكوابتن بتفضل زي ما هي.
     el.dataset.auto = '0';
-    stripApply();
-    wireStrip();
+    mqApply();
+    wireMarquee(el);
     return;
   }
-  // نكرر النسخة عشان الحركة ما تخلصش في نص الأكوابتن
-  const reps = Math.max(2, Math.ceil(stripW / copy) + 1);
-  const dup = (r) => (cat.items || []).map((it, i) => itemCard(it, i, r > 0)).join('');
-  track.innerHTML = Array.from({ length: reps }, (_, r) => dup(r)).join('');
-  strip.max = Math.max(0, reps * copy - stripW);
+  // نكرر الأسماء عشان الحركة ما تخلصش في النص.
+  const html = group.innerHTML;
+  const reps = Math.max(2, Math.ceil(viewW / copy) + 2);
+  const clones = Array.from({ length: reps - 1 }, () => `<div class="${cloneClass}" aria-hidden="true">${html}</div>`).join('');
+  track.innerHTML = `<div class="${group.className}" id="${group.id}">${html}</div>${clones}`;
+  marquee.cycle = copy * 2 + CAT_GAP;
   el.dataset.auto = reducedMotion() ? '0' : '1';
-  el.dataset.count = String(count);
-  stripApply();
-  wireStrip();
-  if (!reducedMotion()) startStrip();
+  mqApply();
+  wireMarquee(el);
+  if (!reducedMotion()) startMarquee();
 }
-function startStrip() {
-  if (strip.raf || !strip.el) return;
-  strip.last = nowMs();
-  strip.raf = raf(stripTick);
+function startMarquee() {
+  if (marquee.raf || !marquee.el) return;
+  marquee.last = nowMs();
+  marquee.raf = raf(mqTick);
 }
-function stopStrip() {
-  if (strip.raf) { caf(strip.raf); strip.raf = 0; }
-  strip.el = null; strip.track = null; strip.active = false; strip.dragging = false;
+function stopMarquee() {
+  if (marquee.raf) { caf(marquee.raf); marquee.raf = 0; }
+  marquee.el = null; marquee.track = null; marquee.group = null; marquee.cycle = 0;
+  marquee.dragging = false;
 }
-function stripTick(ts) {
-  const s = strip; if (!s.active && !s.el) return;
-  const dt = Math.min(0.05, Math.max(0, (ts - s.last) / 1000));
-  s.last = ts;
-  if (!s.dragging) {
-    if (Math.abs(s.vel) > 14) { s.p += s.vel * dt; s.vel *= 0.92; }
-    else { s.vel = 0; s.p += s.speed * dt; }
-    if (s.p > s.max) { s.p -= s.copy; if (s.p < 0) s.p = 0; }
-    if (s.p > s.max) s.p = s.max;
-    stripApply();
+function mqTick(ts) {
+  const m = marquee; if (!m.el) return;
+  const dt = Math.min(0.05, Math.max(0, (ts - m.last) / 1000));
+  m.last = ts;
+  if (!m.dragging) {
+    if (Math.abs(m.vel) > 14) { m.p += m.vel * dt; m.vel *= 0.92; }
+    else { m.vel = 0; m.p += m.speed * dt; }
+    if (m.cycle > 0) { while (m.p >= m.cycle) m.p -= m.cycle; if (m.p < 0) m.p += m.cycle; }
+    mqApply();
   }
-  s.raf = raf(stripTick);
+  m.raf = raf(mqTick);
 }
-function wireStrip() {
-  const el = strip.el; if (!el || el.dataset.wired === '1') return;
+function wireMarquee(el) {
+  if (!el || el.dataset.wired === '1') return;
   el.dataset.wired = '1';
   el.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    strip.dragging = true; strip.moved = 0;
-    strip.startX = e.clientX; strip.startP = strip.p;
-    strip.vel = 0; strip.lastX = e.clientX; strip.lastT = nowMs();
+    marquee.dragging = true; marquee.moved = 0;
+    marquee.startX = e.clientX; marquee.startP = marquee.p;
+    marquee.vel = 0; marquee.lastX = e.clientX; marquee.lastT = nowMs();
     try { el.setPointerCapture?.(e.pointerId); } catch {}
     el.classList.add('dragging');
   });
   el.addEventListener('pointermove', (e) => {
-    if (!strip.dragging) return;
-    const dx = e.clientX - strip.startX;
-    strip.moved = Math.max(strip.moved, Math.abs(dx));
+    if (!marquee.dragging) return;
+    const dx = e.clientX - marquee.startX;
+    marquee.moved = Math.max(marquee.moved, Math.abs(dx));
     if (Math.abs(dx) > 6) {
-      strip.suppress = true;                 // ده سحب مش ضغطة
+      marquee.suppress = true;                 // ده سحب مش ضغطة
       if (e.cancelable) e.preventDefault();
     }
-    const t = nowMs(), dt = Math.max(1, t - strip.lastT);
-    strip.vel = stripSign() * ((e.clientX - strip.lastX) / dt) * 1000;
-    strip.lastX = e.clientX; strip.lastT = t;
-    stripClamp(strip.startP + stripSign() * dx);
+    const t = nowMs(), dt = Math.max(1, t - marquee.lastT);
+    marquee.vel = stripSign() * ((e.clientX - marquee.lastX) / dt) * 1000;
+    marquee.lastX = e.clientX; marquee.lastT = t;
+    mqClamp(marquee.startP + stripSign() * dx);
   });
   const end = (e) => {
-    if (!strip.dragging) return;
-    strip.dragging = false;
-    strip.el?.classList.remove('dragging');
-    try { if (e && e.pointerId != null) strip.el?.releasePointerCapture?.(e.pointerId); } catch {}
-    if (strip.moved > 8) {
-      // سحب مش ضغطة: نمنع فتح ورقة الصنف، والضغطة الجاية تشتغل عادي.
-      strip.suppress = true;
-      setTimeout(() => { strip.suppress = false; }, 400);
+    if (!marquee.dragging) return;
+    marquee.dragging = false;
+    marquee.el?.classList.remove('dragging');
+    try { if (e && e.pointerId != null) marquee.el?.releasePointerCapture?.(e.pointerId); } catch {}
+    if (marquee.moved > 8) {
+      // سحب مش ضغطة: الضغطة الجاية تشتغل عادي بس من غير اختيار قسم.
+      marquee.suppress = true;
+      setTimeout(() => { marquee.suppress = false; }, 400);
     }
   };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
-  // بعد سحب، الضغطة ما تفتحش ورقة الصنف
+  // بعد سحب، الضغطة ما تختارش قسم.
   el.addEventListener('click', (e) => {
-    if (!strip.suppress) return;
-    strip.suppress = false;
+    if (!marquee.suppress) return;
+    marquee.suppress = false;
     e.stopPropagation(); e.preventDefault();
   }, true);
 }
 // شبكة أمان: لو الإيد رُفع بره الشريط، السحب يخلص على طول.
 document.addEventListener('pointerup', () => {
-  if (!strip.dragging) return;
-  strip.dragging = false;
-  strip.el?.classList.remove('dragging');
+  if (!marquee.dragging) return;
+  marquee.dragging = false;
+  marquee.el?.classList.remove('dragging');
 });
 
 const findItem = (id) => (D.menu || []).flatMap((k) => k.items).find((i) => i.id === id);
@@ -952,7 +1052,7 @@ function pickedNames(it) {
   return (it.option_groups || []).flatMap((g) => g.options).filter((o) => itemFlow.picked.has(o.id));
 }
 function unitPrice(it) {
-  return it.price_piasters + pickedNames(it).reduce((s, o) => s + (o.price_delta_piasters || 0), 0);
+  return it.price_piasters + pickedNames(it).reduce((s, o) => s + optionDelta(it, o), 0);
 }
 function renderItemSheet(it) {
   const groups = it.option_groups || [];
@@ -961,7 +1061,11 @@ function renderItemSheet(it) {
   const extras = groups.length ? groups.map((g) => `<fieldset data-g="${esc(g.id)}" data-min="${esc(g.min_select)}" data-max="${esc(g.max_select)}">
       <legend>${esc(g.name)} <small>${g.min_select ? tr('مطلوب','Required') : tr('اختياري','Optional')}${g.max_select > 1 ? ` · ${tr('لحد','up to')} ${esc(g.max_select)}` : ''}</small></legend>
       ${g.options.map((o) => `<label class="opt"><input type="${g.max_select === 1 ? 'radio' : 'checkbox'}" name="g${esc(g.id)}" value="${esc(o.id)}" ${o.is_available ? '' : 'disabled'} ${itemFlow.picked.has(o.id) ? 'checked' : ''}>
-        <span>${esc(o.name)}${o.is_available ? '' : tr(' (خلص)',' (Sold out)')}</span>${o.price_delta_piasters ? `<small>+${egp(o.price_delta_piasters)}</small>` : ''}</label>`).join('')}
+        <span>${esc(o.name)}${o.is_available ? '' : tr(' (خلص)',' (Sold out)')}</span>${
+          (o.price_piasters !== null && o.price_piasters !== undefined)
+            ? `<small>${egp(o.price_piasters)}</small>`
+            : (o.price_delta_piasters ? `<small>+${egp(o.price_delta_piasters)}</small>` : '')
+        }</label>`).join('')}
     </fieldset>`).join('') : `<p class="noExtras">${tr('من غير إضافات — جاهز على طول','No extras needed — ready straight away')}</p>`;
 
   show(`${head}

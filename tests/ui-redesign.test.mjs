@@ -174,7 +174,7 @@ test('زر تصدير Excel لونه أخضر', async () => {
 
 // ─────────────────────────── منيو العميل: الشريط المتحرك والإضافات المباشرة
 
-test('المنيو: شريط أفقي بأصناف القسم المختار بس', async () => {
+test('المنيو: الأصناف مكدّسة تحت عنوان القسم (مش شريط متحرك)', async () => {
   const twoCats = { ...MENU_DATA, menu: [
     { id: 'c1', name: 'مشروبات', items: [menuItem({ id: 'i1', name: 'شاي' })] },
     { id: 'c2', name: 'حلويات', items: [menuItem({ id: 'i2', name: 'كيك' })] },
@@ -182,12 +182,13 @@ test('المنيو: شريط أفقي بأصناف القسم المختار ب�
   const { dom, d } = await menuPage(twoCats);
   try {
     await until(() => d.querySelector('#menu .item'));
-    assert.ok(d.querySelector('#menu .strip'), 'لازم فيه شريط أفقي');
-    assert.ok(d.querySelector('#menu .stripTrack'), 'لازم فيه مسار الشريط');
-    const names = () => [...new Set([...d.querySelectorAll('#menu .stripTrack .item')].map((x) => x.querySelector('b').textContent))];
+    assert.ok(d.querySelector('#menu .itemList'), 'الأصناف في قائمة مكدّسة');
+    assert.equal(d.querySelector('#menu .strip'), null, 'مفيش شريط أصناف متحرك');
+    assert.equal(d.querySelector('#menu .stripTrack'), null, 'مفيش مسار شريط أصناف');
+    const names = () => [...new Set([...d.querySelectorAll('#menu .itemList .item')].map((x) => x.querySelector('b').textContent))];
     assert.deepEqual(names(), ['شاي'], 'الظاهر أصناف القسم الأول بس');
     [...d.querySelectorAll('#catGrid .catChip')].find((b) => b.textContent.includes('حلويات')).click();
-    await until(() => [...d.querySelectorAll('#menu .stripTrack .item')].some((x) => x.querySelector('b').textContent.includes('كيك')));
+    await until(() => [...d.querySelectorAll('#menu .itemList .item')].some((x) => x.querySelector('b').textContent.includes('كيك')));
     assert.deepEqual(names(), ['كيك'], 'بعد اختيار القسم التاني ظهرت أصنافه وبس');
   } finally { dom.window.close(); }
 });
@@ -262,23 +263,29 @@ test('المنيو: الضغط على (+) بيفتح نفس ورقة الإضا�
   } finally { dom.window.close(); }
 });
 
-test('المنيو: الشريط بيتحرك لوحده وبيستجيب للسحب', async () => {
-  const many = Array.from({ length: 8 }, (_, i) => menuItem({ id: 'i' + i, name: 'صنف' + i }));
-  const { dom, d } = await menuPage({ ...MENU_DATA, menu: [{ id: 'c1', name: 'مشروبات', items: many }] });
+test('المنيو: أسماء الأقسام هي اللي بتتحرك، والأصناف ساكنة', async () => {
+  const cats = Array.from({ length: 8 }, (_, i) => ({
+    id: 'c' + i, name: 'قسم' + i, items: [menuItem({ id: 'i' + i, name: 'صنف' + i })],
+  }));
+  const { dom, d } = await menuPage({ ...MENU_DATA, menu: cats });
   try {
-    await until(() => d.querySelector('#strip .item'));
-    const stripEl = d.querySelector('#strip');
-    assert.equal(stripEl.dataset.auto, '1', 'الحركة التلقائية شغالة');
+    await until(() => d.querySelector('#catGrid .catChip'));
+    const stripEl = d.querySelector('#catGrid');
+    assert.equal(stripEl.dataset.auto, '1', 'الحركة التلقائية شغالة على أسماء الأقسام');
+    assert.ok(d.querySelector('#catGrid .catClone'), 'الأسماء بتتكرر عشان الحركة ماتخلصش');
     const before = Number(stripEl.dataset.offset);
     await new Promise((r) => setTimeout(r, 220));
     const after = Number(stripEl.dataset.offset);
-    assert.ok(after > before, `الشريط لازم يتحرك لوحده (${before} → ${after})`);
-    // سحب بالإيد: المحتوى لازم يتحرك مع الإيد
+    assert.ok(after > before, `أسماء الأقسام لازم تتحرك لوحدها (${before} → ${after})`);
+    // سحب بالإيد: الأسماء لازم تتحرك مع الإيد
     stripEl.dispatchEvent(new dom.window.MouseEvent('pointerdown', { clientX: 200, bubbles: true, cancelable: true }));
     stripEl.dispatchEvent(new dom.window.MouseEvent('pointermove', { clientX: 260, bubbles: true, cancelable: true }));
     const dragged = Number(stripEl.dataset.offset);
     stripEl.dispatchEvent(new dom.window.MouseEvent('pointerup', { clientX: 260, bubbles: true, cancelable: true }));
-    assert.ok(dragged > after, `السحب لازم يحرّك الشريط (${after} → ${dragged})`);
+    assert.ok(dragged > after, `السحب لازم يحرّك الأسماء (${after} → ${dragged})`);
+    // الأصناف نفسها ساكنة: مفيش شريط متحرك بياخد الأصناف
+    assert.equal(d.querySelector('#menu .strip'), null, 'الأصناف مش في شريط متحرك');
+    assert.ok(d.querySelector('#menu .itemList .item'), 'الأصناف مكدّسة تحت العنوان');
   } finally { dom.window.close(); }
 });
 

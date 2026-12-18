@@ -120,6 +120,7 @@ a.link{color:var(--brand);text-decoration:underline}
 .badge.off{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
 .badge.on{background:#ECFDF5;color:#166534;border-color:#BBF7D0}
 .badge.warn{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
+.badge.ad{background:linear-gradient(135deg,#7C2D12,#B45309);color:#fff;border-color:transparent;font-weight:700}
 .editor{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#FCFCFB}
 .editor h4{margin-bottom:8px;font-size:.98rem}
 .groupBox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#fff}
@@ -1466,6 +1467,7 @@ function renderItemRow(cat, it) {
               ${it.is_visible ? '<span class="badge on">ظاهر</span>' : '<span class="badge off">مخفي</span>'}
               ${it.is_available ? '<span class="badge on">متاح</span>' : '<span class="badge warn">خلص</span>'}
               ${it.is_featured ? '<span class="badge warn">مميز</span>' : ''}
+              ${it.is_special ? '<span class="badge ad">إعلان</span>' : ''}
               ${(it.option_groups||[]).length ? `<span class="badge">${n2(it.option_groups.length)} مجموعة إضافات</span>` : ''}
             </div>
           </div>
@@ -1737,6 +1739,7 @@ function showItemEditor(catId, itemId, quiet) {
         <label class="sw"><input type="checkbox" id="ieVisible-${itemId||'new'}" ${(!it || it.is_visible)?'checked':''}> <span>ظاهر في المنيو</span></label>
         <label class="sw"><input type="checkbox" id="ieAvail-${itemId||'new'}" ${(!it || it.is_available)?'checked':''}> <span>متاح (مش خلص)</span></label>
         <label class="sw"><input type="checkbox" id="ieFeatured-${itemId||'new'}" ${(it && it.is_featured)?'checked':''}> <span>مميز (يظهر كاقتراح)</span></label>
+        <label class="sw"><input type="checkbox" id="ieSpecial-${itemId||'new'}" ${(it && it.is_special)?'checked':''}> <span>إعلان (يظهر في أول المنيو بشكل كبير)</span></label>
       </div>
       <div class="actions">
         <button class="btn sm" id="ieSave-${itemId||'new'}">${isNew ? 'إضافة الصنف' : 'حفظ التعديل'}</button>
@@ -1777,6 +1780,7 @@ async function saveItem(catId, itemId) {
     is_visible: document.getElementById('ieVisible-' + key).checked,
     is_available: document.getElementById('ieAvail-' + key).checked,
     is_featured: document.getElementById('ieFeatured-' + key).checked,
+    is_special: document.getElementById('ieSpecial-' + key).checked,
   };
   if (!body.name) { err.textContent = 'اكتب اسم الصنف.'; return; }
   try {
@@ -1855,12 +1859,17 @@ function renderGroups(itemId) {
         <h4 style="margin:0">الإضافات / الاختيارات</h4>
         <p class="muted">مثلاً: الحجم (إجباري)، الإضافات (اختياري)، نوع اللبن... </p>
       </div>
-      <button class="btn sec sm" id="btnAddGroup-${itemId}">+ مجموعة</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sec sm" id="btnTpl-${itemId}">قوالب سريعة</button>
+        <button class="btn sec sm" id="btnAddGroup-${itemId}">+ مجموعة</button>
+      </div>
     </div>
+    <div id="tplBox-${itemId}"></div>
     <div id="newGroup-${itemId}"></div>
     ${groups.length ? groups.map(g => renderGroupBox(itemId, g)).join('') : `<p class="muted" style="margin-top:8px">مفيش إضافات لهذا الصنف.</p>`}
   `;
   document.getElementById('btnAddGroup-' + itemId).onclick = () => showNewGroupForm(itemId);
+  document.getElementById('btnTpl-' + itemId).onclick = () => showTemplates(itemId);
   // wire group actions
   box.querySelectorAll('[data-gact]').forEach(btn => {
     btn.onclick = () => handleGroupAction(btn.dataset.gact, itemId, btn.dataset.gid, btn.dataset.oid);
@@ -1886,7 +1895,7 @@ function renderGroupBox(itemId, g) {
           <div class="optRow">
             <div class="grow">
               <b>${esc(o.name)}</b>
-              <span class="muted">${Number(o.price_delta_piasters) ? `(+${egp(o.price_delta_piasters)})` : '(بدون زيادة)'}</span>
+              <span class="muted">${o.price_piasters !== null && o.price_piasters !== undefined ? `السعر: ${egp(o.price_piasters)}` : (Number(o.price_delta_piasters) ? `(+${egp(o.price_delta_piasters)})` : '(بدون زيادة)')}</span>
               ${o.is_available ? '' : '<span class="badge off">غير متاح</span>'}
             </div>
             <div class="catActions">
@@ -1902,6 +1911,42 @@ function renderGroupBox(itemId, g) {
       <div id="newOpt-${esc(g.id)}"></div>
       <button class="btn sec sm" data-gact="showNewOpt" data-gid="${esc(g.id)}">+ اختيار</button>
     </div>`;
+}
+
+// قوالب جاهزة للأحجام: المدير يختار قالب فيتبعت جاهز وبيسهل تعديل الأسعار بعدين.
+const SIZE_TEMPLATES = [
+  { name: 'الحجم', min: 1, max: 1, options: [['صغير', 0], ['وسط', 0], ['كبير', 0]] },
+  { name: 'الحجم', min: 1, max: 1, options: [['S', 0], ['M', 0], ['L', 0]] },
+  { name: 'الحجم', min: 1, max: 1, options: [['كوب', 0], ['علبة', 0]] },
+  { name: 'نوع التقديم', min: 1, max: 1, options: [['عادي', 0], ['ماست', 0], ['ويك', 0]] },
+  { name: 'عدد القطع', min: 1, max: 1, options: [['قطع واحد', 0], ['قطعتين', 0], ['٣ قطع', 0], ['٤ قطع', 0]] },
+];
+function showTemplates(itemId) {
+  const box = document.getElementById('tplBox-' + itemId);
+  if (!box) return;
+  if (box.dataset.open === '1') { box.innerHTML = ''; box.dataset.open = '0'; return; }
+  box.dataset.open = '1';
+  box.innerHTML = `
+    <div class="editor" style="margin-top:10px">
+      <div class="muted" style="margin-bottom:8px">اختار قالب جاهز — بعدين تقدر تعدّل الأسماء والأسعار.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${SIZE_TEMPLATES.map((t, i) => `<button class="btn sec sm" data-tpl="${i}">${esc(t.options.map((o) => o[0]).join(' / '))}</button>`).join('')}
+      </div>
+      <p class="err" id="tplErr-${itemId}"></p>
+    </div>`;
+  box.querySelectorAll('[data-tpl]').forEach((b) => {
+    b.onclick = async () => {
+      const t = SIZE_TEMPLATES[Number(b.dataset.tpl)];
+      const err = document.getElementById('tplErr-' + itemId); err.textContent = '';
+      try {
+        const g = await api('/items/' + encodeURIComponent(itemId) + '/groups', 'POST', { name: t.name, min_select: t.min, max_select: t.max, sort: 0 });
+        for (const [nm, delta] of t.options) {
+          await api('/groups/' + encodeURIComponent(g.group.id) + '/options', 'POST', { name: nm, price_delta_piasters: delta });
+        }
+        await renderMenuKeep(itemId);
+      } catch (e) { err.textContent = say(e); }
+    };
+  });
 }
 
 function showNewGroupForm(itemId) {
@@ -2011,6 +2056,9 @@ function showNewOptForm(itemId, groupId) {
         <div class="field"><label>اسم الاختيار</label><input id="noName-${groupId}" placeholder="مثلاً: كبير / كراميل"></div>
         <div class="field"><label>سعر إضافي (جنيه)</label><input id="noPrice-${groupId}" dir="ltr" inputmode="decimal" value="0"></div>
       </div>
+      <div class="field"><label>سعر نهائي (جنيه) — اختياري</label><input id="noFinal-${groupId}" dir="ltr" inputmode="decimal" placeholder="سيبه فاضي = سعر الصنف + الفرق">
+        <p class="muted" style="margin-top:4px">لو كتبت سعر نهائي، ده بيستبدل سعر الصنف الأساسي (مثلاً: كبير = ٤٥ جنيه).</p>
+      </div>
       <div class="actions">
         <button class="btn sm" id="noSave-${groupId}">إضافة</button>
         <button class="btn sec sm" id="noCancel-${groupId}">إلغاء</button>
@@ -2022,10 +2070,13 @@ function showNewOptForm(itemId, groupId) {
     const err = document.getElementById('noErr-' + groupId); err.textContent = '';
     const name = document.getElementById('noName-' + groupId).value.trim();
     const p = piastersFromEgp(document.getElementById('noPrice-' + groupId).value);
+    const finalRaw = document.getElementById('noFinal-' + groupId).value.trim();
+    const fp = finalRaw === '' ? null : piastersFromEgp(finalRaw);
     if (!name) { err.textContent = 'اكتب اسم الاختيار.'; return; }
     if (p === null) { err.textContent = 'السعر الإضافي مش صحيح.'; return; }
+    if (finalRaw !== '' && fp === null) { err.textContent = 'السعر النهائي مش صحيح.'; return; }
     try {
-      await api('/groups/' + encodeURIComponent(groupId) + '/options', 'POST', { name, price_delta_piasters: p });
+      await api('/groups/' + encodeURIComponent(groupId) + '/options', 'POST', { name, price_delta_piasters: p, price_piasters: fp });
       await renderMenuKeep(itemId);
     } catch (e) { err.textContent = say(e); }
   };
@@ -2040,6 +2091,9 @@ function showEditOptForm(itemId, groupId, optionId) {
         <div class="field"><label>اسم الاختيار</label><input id="eoName-${optionId}" value="${esc(o.name)}"></div>
         <div class="field"><label>سعر إضافي (جنيه)</label><input id="eoPrice-${optionId}" dir="ltr" inputmode="decimal" value="${esc((Number(o.price_delta_piasters)/100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1'))}"></div>
       </div>
+      <div class="field"><label>سعر نهائي (جنيه) — اختياري</label><input id="eoFinal-${optionId}" dir="ltr" inputmode="decimal" placeholder="سيبه فاضي = سعر الصنف + الفرق" value="${o.price_piasters === null || o.price_piasters === undefined ? '' : esc((Number(o.price_piasters)/100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1'))}">
+        <p class="muted" style="margin-top:4px">لو كتبت سعر نهائي، ده بيستبدل سعر الصنف الأساسي (مثلاً: كبير = ٤٥ جنيه).</p>
+      </div>
       <div class="actions">
         <button class="btn sm" id="eoSave-${optionId}">حفظ</button>
         <button class="btn sec sm" id="eoCancel-${optionId}">إلغاء</button>
@@ -2051,10 +2105,13 @@ function showEditOptForm(itemId, groupId, optionId) {
     const err = document.getElementById('eoErr-' + optionId); err.textContent = '';
     const name = document.getElementById('eoName-' + optionId).value.trim();
     const p = piastersFromEgp(document.getElementById('eoPrice-' + optionId).value);
+    const finalRaw = document.getElementById('eoFinal-' + optionId).value.trim();
+    const fp = finalRaw === '' ? null : piastersFromEgp(finalRaw);
     if (!name) { err.textContent = 'اكتب اسم الاختيار.'; return; }
     if (p === null) { err.textContent = 'السعر الإضافي مش صحيح.'; return; }
+    if (finalRaw !== '' && fp === null) { err.textContent = 'السعر النهائي مش صحيح.'; return; }
     try {
-      await api('/options/' + encodeURIComponent(optionId), 'PATCH', { name, price_delta_piasters: p });
+      await api('/options/' + encodeURIComponent(optionId), 'PATCH', { name, price_delta_piasters: p, price_piasters: fp });
       await renderMenuKeep(itemId);
     } catch (e) { err.textContent = say(e); }
   };

@@ -267,9 +267,12 @@ function renderCounter() {
 }
 function addLine(it, ids) {
   const picked = it.option_groups.flatMap((g) => g.options).filter((o) => ids.includes(o.id));
+  // الاختيار اللي له سعر نهائي بيستبدل سعر الصنف الأساسي.
+  const optDelta = (item, o) => (o.price_piasters === null || o.price_piasters === undefined)
+    ? (o.price_delta_piasters || 0) : (o.price_piasters - item.price_piasters);
   const same = cart.find((l) => l.item_id === it.id && l.option_ids.join() === picked.map((o) => o.id).join());
   if (same) same.qty = Math.min(20, same.qty + 1);
-  else cart.push({ item_id: it.id, qty: 1, option_ids: picked.map((o) => o.id), name: it.name, extra: picked.map((o) => o.name).join('، '), unit: it.price_piasters + picked.reduce((s, o) => s + o.price_delta_piasters, 0) });
+  else cart.push({ item_id: it.id, qty: 1, option_ids: picked.map((o) => o.id), name: it.name, extra: picked.map((o) => o.name).join('، '), unit: it.price_piasters + picked.reduce((s, o) => s + optDelta(it, o), 0) });
   key = null; renderCounter();
 }
 $('#counter').onclick = async (e) => {
