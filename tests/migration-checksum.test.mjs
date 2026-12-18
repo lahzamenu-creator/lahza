@@ -39,6 +39,17 @@ test('ملف 0026 المرفوع: البصمة canonical هي نفسها الم�
   assert.equal(checksumMatches(sum, sql.replace(/\n/g, '\r\n')), true);
 });
 
+test('0026 مسجّلة في الإنتاج بالبصمة دي — الـ runner مش هيرفض التطبيق', async () => {
+  // نفس البصمة اللي اتسجّلت في الإنتاج (app.schema_migrations).
+  // لو الـ runner رفضها، معناه إن الملف اتعدّل بعد ما اتطبّق في الإنتاج،
+  // وكل نشر هيفصل. البصمة دي لازم تفضل ثابتة — أي تعديل لازم يكون
+  // في migration جديد، أو في ملف إعادة تطبيق منفصل (db/manual/).
+  const sql = await readFile(new URL('../db/migrations/0026_takeaway.sql', import.meta.url), 'utf8');
+  const PRODUCTION_CHECKSUM = 'cb98957b5acb64573eca20d2dba43532bbd43deefb5123b348848c049b0984fb';
+  assert.equal(checksumMatches(PRODUCTION_CHECKSUM, sql), true,
+    'الملف اتغيّر عن اللي اتسجّل في الإنتاج — ده يوقّف النشر كله');
+});
+
 test('كل ملفات الـ migrations بتاخد بصمة canonical مستقرّة', async () => {
   const dir = new URL('../db/migrations/', import.meta.url);
   const names = ['0028_tenant_tagline.sql', '0029_tenant_name_update.sql'];
