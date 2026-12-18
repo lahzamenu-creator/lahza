@@ -5,33 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>لحظة | لوحة المدير</title>
-<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--brand:#7C2D12;--accent:#F59E0B;--ink:#1C1917;--muted:#78716C;--line:#E7E5E4;--bg:#FBF7F1;--card:#fff;--ok:#15803D;--bad:#B91C1C;--warn:#B45309;--excel:#217346}
+:root{--brand:#7C2D12;--accent:#F59E0B;--ink:#1C1917;--muted:#78716C;--line:#E7E5E4;--line-soft:#F1EFEB;--bg:#FBF7F1;--card:#fff;--ok:#15803D;--bad:#B91C1C;--warn:#B45309;--excel:#217346;--r:12px;--r-sm:9px;--fs:15px}
 *{box-sizing:border-box;margin:0}
-body{font:15px/1.55 "Readex Pro",system-ui,sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(900px 460px at 92% -12%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 68%);background-attachment:fixed;background-repeat:no-repeat;padding-bottom:48px}
+html{scroll-padding-top:58px;-webkit-text-size-adjust:100%}
+body{font:var(--fs)/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(900px 460px at 92% -12%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 68%);background-attachment:fixed;background-repeat:no-repeat;padding-bottom:calc(28px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.btn{background:var(--brand);color:#fff;padding:12px 16px;border-radius:12px;font-weight:500}
-.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn{background:var(--brand);color:#fff;padding:9px 14px;border-radius:var(--r-sm);font-weight:600;font-size:.9rem;line-height:1.45;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:filter .15s,transform .12s,background .15s,border-color .15s}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:scale(.975)}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn.sec:hover{background:#FAFAF9;border-color:#D6D3D1}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid transparent;font-weight:500}
+.btn.ghost:hover{background:#F5F5F4;color:var(--ink)}
 .btn.ok{background:var(--ok)}.btn.bad{background:var(--bad);color:#fff}
 .btn[disabled]{opacity:.55}.full{width:100%;margin-top:12px}
 .box{max-width:420px;margin:10vh auto 0;background:var(--card);padding:24px;border-radius:18px;border:1px solid var(--line)}
 .box h1{font-size:1.4rem;margin-bottom:4px}.box p{color:var(--muted);font-size:.92rem;margin-bottom:8px}
-.field{margin-top:10px}.field label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:4px}
-input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
-textarea{resize:vertical;min-height:72px}
+.field{margin-top:9px}.field label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:3px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;font-size:16px;line-height:1.45;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--brand) 45%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+textarea{resize:vertical;min-height:64px}
+input[type=file]{font-size:.8rem;padding:6px;border-radius:8px;background:var(--card)}
+input[type=file]::file-selector-button{font:inherit;font-size:.8rem;font-weight:600;padding:6px 12px;margin-inline-end:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+input[type=file]::file-selector-button:hover{background:#F5F5F4}
 .err{color:var(--bad);font-size:.9rem;min-height:1.2em;margin-top:8px}.okmsg{color:var(--ok);font-size:.9rem;min-height:1.2em;margin-top:8px}
-#top{background:linear-gradient(135deg,var(--brand) 0%,color-mix(in srgb,var(--accent) 58%,var(--brand)) 100%);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;z-index:5;box-shadow:0 14px 30px -22px color-mix(in srgb,var(--brand) 95%,transparent)}
+#top{background:linear-gradient(135deg,var(--brand) 0%,color-mix(in srgb,var(--accent) 58%,var(--brand)) 100%);color:#fff;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:5;box-shadow:0 14px 30px -22px color-mix(in srgb,var(--brand) 95%,transparent)}
 #top b{font-size:1rem;display:block}#top small{opacity:.85;font-size:.78rem}
 /* هوية المطعم: لوجو (أو أول حرف) + اسم المطعم + اسم المدير */
 .whoBox{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto}
-.whoAvatar{flex:0 0 auto;width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 14px -8px rgba(0,0,0,.55)}
+.whoAvatar{flex:0 0 auto;width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.34);display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 14px -8px rgba(0,0,0,.55)}
 .whoAvatar img{width:100%;height:100%;object-fit:cover;display:block}
-.whoAvatar .mono{font:700 1.2rem "El Messiri","Readex Pro",sans-serif;color:#fff;line-height:1}
+.whoAvatar .mono{font:700 1.08rem "Tajawal","IBM Plex Sans Arabic",sans-serif;color:#fff;line-height:1}
 .whoText{min-width:0;display:flex;flex-direction:column;line-height:1.25}
-#top b{font-family:"Readex Pro",system-ui,sans-serif;font-weight:700;letter-spacing:-.015em;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#top b{font-family:"Tajawal","IBM Plex Sans Arabic",system-ui,sans-serif;font-weight:700;letter-spacing:-.015em;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #who{display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden;font-size:.78rem;opacity:.92;min-width:0}
 #who b{font-weight:700;font-size:.82rem;color:#fff;opacity:1}
 #who span{overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -39,9 +49,9 @@ textarea{resize:vertical;min-height:72px}
 .topRest{display:none}
 .topActions .btn{white-space:nowrap;line-height:1.2}
 .goArrow{opacity:.75;margin-inline-start:3px;font-size:.9em;direction:ltr;unicode-bidi:isolate;display:inline-block}
-.btn.out{background:#DC2626;color:#fff;border:1px solid #B91C1C}
-.btn.out:hover{background:#B91C1C}
-.btn.out.sm{padding:5px 10px;font-size:.78rem;border-radius:9px;line-height:1.25}
+.btn.out{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);font-weight:600}
+.btn.out:hover{background:#B91C1C;border-color:#B91C1C}
+.btn.out.sm{padding:6px 11px;font-size:.78rem;border-radius:8px;line-height:1.35}
 #top .btn.sec{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.24)}
 #top .btn.sec:hover{background:rgba(255,255,255,.2)}
 /* شاشة الترحيب قبل اللوحة */
@@ -53,31 +63,30 @@ textarea{resize:vertical;min-height:72px}
 @keyframes welcomeIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes welcomeWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(12deg)}}
 @media(prefers-reduced-motion:reduce){#welcome *{animation:none!important}}
-#tabs{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}
+#tabWrap{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--line)}
+#tabs{display:flex;gap:2px;padding:0 10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}
 #tabs::-webkit-scrollbar{display:none}
-#tabWrap{position:relative}
-#tabWrap::before,#tabWrap::after{content:"";position:absolute;top:0;bottom:0;width:26px;pointer-events:none;z-index:1}
-#tabWrap::before{inset-inline-start:0;background:linear-gradient(to var(--fade-dir,left),var(--bg),transparent)}
-#tabWrap::after{inset-inline-end:0;background:linear-gradient(to var(--fade-dir,left),transparent,var(--bg))}
-#tabs button{flex:0 0 auto;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:500;white-space:nowrap}
-#tabs button.on{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 55%,var(--brand)));color:#fff;border-color:transparent;box-shadow:0 10px 20px -12px color-mix(in srgb,var(--brand) 90%,transparent)}
+#tabs button{flex:0 0 auto;padding:11px 12px;border-radius:0;background:none;border:0;border-bottom:2px solid transparent;font-weight:600;font-size:.88rem;color:var(--muted);white-space:nowrap;transition:color .15s,border-color .15s}
+#tabs button:hover{color:var(--ink)}
+#tabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
 main{padding:0 12px;max-width:860px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(28,25,23,.03),0 18px 36px -32px rgba(28,25,23,.55)}
-.card h2{font-size:1.05rem;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;margin-bottom:10px;box-shadow:0 1px 2px rgba(28,25,23,.03),0 10px 24px -22px rgba(28,25,23,.4)}
+.card h2{font-size:1rem;font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
 .grid{display:grid;grid-template-columns:1fr;gap:10px}
 @media(min-width:700px){.grid.two{grid-template-columns:1fr 1fr}}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row .meta{color:var(--muted);font-size:.85rem}
-.sw{display:flex;align-items:center;gap:10px}
-.sw input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:0 0 auto}
+.sw{display:flex;align-items:center;gap:9px;font-size:.87rem;cursor:pointer}
+.sw input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand);flex:0 0 auto}
 .pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#F5F5F4;font-size:.8rem;color:var(--muted)}
 .logoRow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.logoPrev{width:72px;height:72px;border-radius:16px;border:1px solid var(--line);object-fit:cover;background:#fafafa;display:grid;place-items:center;color:var(--muted);font-size:.8rem;overflow:hidden}
+.logoPrev{width:54px;height:54px;border-radius:11px;border:1px dashed color-mix(in srgb,var(--ink) 16%,transparent);object-fit:cover;background:color-mix(in srgb,var(--accent) 6%,var(--card));display:grid;place-items:center;color:var(--muted);font-size:.72rem;overflow:hidden}
+.logoPrev svg{width:17px;height:17px;opacity:.6}
 .logoPrev img{width:100%;height:100%;object-fit:cover}
-.muted{color:var(--muted);font-size:.88rem}
+.muted{color:var(--muted);font-size:.82rem}
 .hr{height:1px;background:var(--line);margin:14px 0}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
 .note{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;padding:10px 12px;border-radius:12px;font-size:.88rem;margin-top:10px}
 .danger{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;padding:10px 12px;border-radius:12px;font-size:.88rem;margin-top:10px}
 /* تنبيه قابل للإغلاق: ✕ يقفله، و(!) يفتحه تاني — والكلام مخفي طول ما يكون مقفول */
@@ -105,25 +114,31 @@ main{padding:0 12px;max-width:860px;margin:0 auto}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
 a.link{color:var(--brand);text-decoration:underline}
-.catHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.catHead h3{font-size:1rem;margin:0}
-.catActions{display:flex;gap:6px;flex-wrap:wrap}
-.btn.sm{padding:7px 10px;border-radius:10px;font-size:.85rem}
-.itemRow{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.catHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.catHead h3{font-size:.95rem;font-weight:700;letter-spacing:-.01em;margin:0}
+.catMain{display:flex;align-items:center;gap:10px;min-width:0}
+.catActions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.btn.sm{padding:6px 10px;border-radius:8px;font-size:.8rem;font-weight:600}
+.itemRow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line-soft)}
 .itemRow:last-child{border-bottom:0}
-.thumb{width:58px;height:58px;border-radius:12px;background:#f3f4f6;border:1px solid var(--line);object-fit:cover;flex:0 0 auto;display:grid;place-items:center;color:var(--muted);font-size:.75rem;overflow:hidden}
+.itemTop{display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px}
+.itemPrice{font-weight:700;font-size:.86rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.itemRow .catActions{margin-inline-start:auto}
+@media(max-width:520px){.itemRow{flex-wrap:wrap}.itemRow .catActions{width:100%;margin-inline-start:0;padding-inline-start:56px}}
+.thumb{width:46px;height:46px;border-radius:10px;background:color-mix(in srgb,var(--accent) 6%,var(--card));border:1px dashed color-mix(in srgb,var(--ink) 16%,transparent);object-fit:cover;flex:0 0 auto;display:grid;place-items:center;color:var(--muted);font-size:.68rem;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover}
+.thumb svg{width:16px;height:16px;opacity:.6}
 .itemMain{flex:1;min-width:0}
-.itemName{font-weight:500}
-.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
-.badge{font-size:.74rem;padding:2px 8px;border-radius:999px;background:#F5F5F4;color:var(--muted);border:1px solid #eee}
+.itemName{flex:1 1 auto;min-width:0;font-weight:600;font-size:.93rem;line-height:1.45}
+.badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.badge{font-size:.7rem;padding:2px 7px;border-radius:999px;background:#F5F5F4;color:var(--muted);border:1px solid #eee;font-weight:500}
 .badge.off{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
 .badge.on{background:#ECFDF5;color:#166534;border-color:#BBF7D0}
 .badge.warn{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
 .badge.ad{background:linear-gradient(135deg,#7C2D12,#B45309);color:#fff;border-color:transparent;font-weight:700}
-.editor{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#FCFCFB}
-.editor h4{margin-bottom:8px;font-size:.98rem}
-.groupBox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#fff}
+.editor{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:color-mix(in srgb,var(--ink) 2.5%,var(--card))}
+.editor h4{margin-bottom:6px;font-size:.94rem;font-weight:700}
+.groupBox{border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-top:10px;background:var(--card)}
 .optRow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .optRow:last-child{border-bottom:0}
 .optRow .grow{flex:1;min-width:140px}
@@ -143,7 +158,7 @@ a.link{color:var(--brand);text-decoration:underline}
 .aiTabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 .aiBox{border:1px dashed var(--line);border-radius:14px;padding:14px;background:#FCFCFB}
 .aiBox textarea{min-height:130px;font-size:.92rem}
-.aiBox input[type=file]{font-size:.86rem;padding:9px}
+.aiBox input[type=file]{font-size:.8rem;padding:6px;border-radius:8px}
 .aiBox .btn{margin-top:10px}
 .aiReview{border:1px solid #BFDBFE;background:#F5F9FF;border-radius:16px;padding:14px;margin-bottom:12px}
 .aiReview h3{font-size:1rem;margin-bottom:2px}
@@ -294,6 +309,13 @@ a.link{color:var(--brand);text-decoration:underline}
 const slug = location.pathname.split('/').filter(Boolean).pop();
 const API = `/api/s/${slug}`;
 const $ = (s) => document.querySelector(s);
+// أيقونة الكاميرا: بديل كلمة «صورة» في المربعات الفاضية
+const CAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.8h3.2L7.9 6.4h8.2l1.7 2.4H21a1 1 0 0 1 1 1v8.4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9.8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.6" r="3.3"/></svg>';
+const camBox = (path) => (path ? `<img src="${esc(path)}" alt="">` : CAM_SVG);
+// عدّ عربي مضبوط: صنف / صنفان / أصناف
+const itemsWord = (n) => (n === 1 ? 'صنف واحد' : n === 2 ? 'صنفان' : n <= 10 ? `${n2(n)} أصناف` : `${n2(n)} صنفاً`);
+// عدّ عربي مضبوط: إضافة / إضافتان / إضافات
+const groupsWord = (n) => (n === 1 ? 'مجموعة إضافات' : n === 2 ? 'مجموعتان إضافات' : n <= 10 ? `${n2(n)} مجموعات إضافات` : `${n2(n)} مجموعة إضافات`);
 // علامة الإغلاق: رسمة SVG خفيفة بدل الرمز
 const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -904,7 +926,7 @@ async function renderSettings() {
     <div class="field">
       <label>اللوجو</label>
       <div class="logoRow">
-        <div class="logoPrev" id="logoPrev">${s.logo_path ? `<img src="${esc(s.logo_path)}" alt="logo">` : 'لوجو'}</div>
+        <div class="logoPrev" id="logoPrev">${s.logo_path ? `<img src="${esc(s.logo_path)}" alt="logo">` : CAM_SVG}</div>
         <div style="flex:1;min-width:220px">
           <input id="st_logo_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
           <div class="actions" style="margin-top:8px">
@@ -917,7 +939,7 @@ async function renderSettings() {
     </div>
     <div class="field">
       <label class="cardHead">صورة غلاف صفحة العميل ${hint('coverHint','يفضل صورة أفقية؛ أقصى حجم 500KB. قد تُقص الأطراف على بعض الشاشات.')}</label>
-      <div id="coverPrev" style="max-width:360px;aspect-ratio:2/1;border-radius:12px;overflow:hidden;background:#eee;display:flex;align-items:center;justify-content:center">${s.cover_path ? `<img src="${esc(s.cover_path)}" alt="معاينة الغلاف" style="width:100%;height:100%;object-fit:cover">` : 'الشكل الافتراضي'}</div>
+      <div id="coverPrev" style="max-width:260px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--accent) 6%,var(--card));border:1px dashed color-mix(in srgb,var(--ink) 16%,transparent);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.76rem">${s.cover_path ? `<img src="${esc(s.cover_path)}" alt="معاينة الغلاف" style="width:100%;height:100%;object-fit:cover">` : 'الشكل الافتراضي'}</div>
       <input id="st_cover_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
       <div class="actions" style="margin-top:8px"><button class="btn sec" id="btnUploadCover" type="button">رفع الغلاف</button><button class="btn sec" id="btnRemoveCover" type="button">إزالة الغلاف</button></div>
 
@@ -1106,7 +1128,7 @@ async function removeLogo() {
   try {
     await api('/settings', 'PATCH', { logo_path: null });
     SETTINGS.logo_path = null;
-    $('#logoPrev').innerHTML = 'لوجو';
+    $('#logoPrev').innerHTML = CAM_SVG;
     ok.textContent = 'اللوجو اتشال.';
   } catch (e) { err.textContent = say(e); }
   finally { btn.disabled = false; }
@@ -1428,18 +1450,18 @@ function renderCats() {
   el.innerHTML = MENU.map(cat => `
     <div class="card" style="padding:14px" id="cat-${esc(cat.id)}">
       <div class="catHead">
-        <div style="display:flex;gap:10px;align-items:center;min-width:0">
-          <div class="thumb" style="width:48px;height:48px" id="catThumb-${esc(cat.id)}">${cat.image_path ? `<img src="${esc(cat.image_path)}" alt="">` : 'صورة'}</div>
+        <div class="catMain">
+          <div class="thumb" style="width:40px;height:40px" id="catThumb-${esc(cat.id)}">${camBox(cat.image_path)}</div>
           <div style="min-width:0">
-            <h3>${esc(cat.name)} ${!cat.is_visible ? '<span class="badge off">مخفي</span>' : '<span class="badge on">ظاهر</span>'}</h3>
-            <div class="muted">${n2(cat.items.length)} صنف</div>
+            <h3>${esc(cat.name)}${!cat.is_visible ? ' <span class="badge off">مخفي</span>' : ''}</h3>
+            <div class="muted">${itemsWord(cat.items.length)}</div>
           </div>
         </div>
         <div class="catActions">
-          <button class="btn sec sm" data-act="addItem" data-cat="${esc(cat.id)}">+ صنف</button>
+          <button class="btn sm" data-act="addItem" data-cat="${esc(cat.id)}">+ صنف</button>
           <button class="btn sec sm" data-act="editCat" data-cat="${esc(cat.id)}">تعديل</button>
-          <button class="btn sec sm" data-act="toggleCat" data-cat="${esc(cat.id)}">${cat.is_visible ? 'إخفاء' : 'إظهار'}</button>
-          <button class="btn sec sm" data-act="delCat" data-cat="${esc(cat.id)}">حذف</button>
+          <button class="btn ghost sm" data-act="toggleCat" data-cat="${esc(cat.id)}">${cat.is_visible ? 'إخفاء' : 'إظهار'}</button>
+          <button class="btn ghost sm" data-act="delCat" data-cat="${esc(cat.id)}" style="color:var(--bad)">حذف</button>
         </div>
       </div>
       <div id="catEdit-${esc(cat.id)}"></div>
@@ -1454,28 +1476,28 @@ function renderCats() {
 }
 
 function renderItemRow(cat, it) {
-  const img = it.image_path ? `<img src="${esc(it.image_path)}" alt="">` : 'صورة';
+  const img = camBox(it.image_path);
+  // شارات النشوذج ما بتتكررش: بن.show غير لما الصنف يكون مختلف عن الافتراضي
+  const flags = [
+    it.is_visible ? '' : '<span class="badge off">مخفي</span>',
+    it.is_available ? '' : '<span class="badge warn">خلص</span>',
+    it.is_featured ? '<span class="badge warn">مميز</span>' : '',
+    it.is_special ? '<span class="badge ad">إعلان</span>' : '',
+    (it.option_groups||[]).length ? `<span class="badge">${groupsWord(it.option_groups.length)}</span>` : '',
+  ].join('');
   return `
     <div class="itemRow" id="item-${esc(it.id)}">
       <div class="thumb">${img}</div>
       <div class="itemMain">
-        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
-          <div>
-            <div class="itemName">${esc(it.name)}</div>
-            <div class="muted">${egp(it.price_piasters)}</div>
-            <div class="badges">
-              ${it.is_visible ? '<span class="badge on">ظاهر</span>' : '<span class="badge off">مخفي</span>'}
-              ${it.is_available ? '<span class="badge on">متاح</span>' : '<span class="badge warn">خلص</span>'}
-              ${it.is_featured ? '<span class="badge warn">مميز</span>' : ''}
-              ${it.is_special ? '<span class="badge ad">إعلان</span>' : ''}
-              ${(it.option_groups||[]).length ? `<span class="badge">${n2(it.option_groups.length)} مجموعة إضافات</span>` : ''}
-            </div>
-          </div>
+        <div class="itemTop">
+          <div class="itemName">${esc(it.name)}</div>
+          <div class="itemPrice">${egp(it.price_piasters)}</div>
           <div class="catActions">
             <button class="btn sec sm" data-act="editItem" data-item="${esc(it.id)}" data-cat="${esc(cat.id)}">تعديل</button>
-            <button class="btn sec sm" data-act="toggleAvail" data-item="${esc(it.id)}">${it.is_available ? 'خلص' : 'متاح'}</button>
+            <button class="btn ghost sm" data-act="toggleAvail" data-item="${esc(it.id)}">${it.is_available ? 'خلص' : 'متاح'}</button>
           </div>
         </div>
+        ${flags ? `<div class="badges">${flags}</div>` : ''}
         <div id="itemEdit-${esc(it.id)}"></div>
       </div>
     </div>
@@ -1494,7 +1516,7 @@ function showNewCatForm() {
       <div class="field">
         <label>صورة القسم (اختياري)</label>
         <div class="logoRow">
-          <div class="thumb" style="width:72px;height:72px" id="newCatImgPrev">صورة</div>
+          <div class="thumb" style="width:56px;height:56px" id="newCatImgPrev">${CAM_SVG}</div>
           <div style="flex:1;min-width:220px">
             <input id="newCatImgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
             <p class="muted" style="margin-top:6px">صورة واضحة وصغيرة (حد أقصى 500KB). من غير صورة المنيو بيفضل نضيف.</p>
@@ -1571,7 +1593,7 @@ function showCatEditor(catId) {
       <div class="field">
         <label>صورة القسم (اختياري)</label>
         <div class="logoRow">
-          <div class="thumb" style="width:72px;height:72px" id="ecImgPrev-${catId}">${cat.image_path ? `<img src="${esc(cat.image_path)}" alt="">` : 'صورة'}</div>
+          <div class="thumb" style="width:56px;height:56px" id="ecImgPrev-${catId}">${camBox(cat.image_path)}</div>
           <div style="flex:1;min-width:220px">
             <input id="ecImgFile-${catId}" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
             <div class="actions" style="margin-top:8px">
@@ -1724,7 +1746,7 @@ function showItemEditor(catId, itemId, quiet) {
       <div class="field">
         <label>صورة الصنف</label>
         <div class="logoRow">
-          <div class="thumb" style="width:72px;height:72px" id="ieImgPrev-${itemId||'new'}">${it?.image_path ? `<img src="${esc(it.image_path)}" alt="">` : 'صورة'}</div>
+          <div class="thumb" style="width:56px;height:56px" id="ieImgPrev-${itemId||'new'}">${camBox(it?.image_path)}</div>
           <div style="flex:1;min-width:220px">
             <input id="ieImgFile-${itemId||'new'}" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
             <div class="actions" style="margin-top:8px">

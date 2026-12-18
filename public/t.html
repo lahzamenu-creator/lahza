@@ -129,20 +129,29 @@ h1,section h2,#hi h2,#sheet h2{font-family:"Tajawal","IBM Plex Sans Arabic",sans
 .heroChip{display:inline-block;margin-top:10px;padding:5px 13px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.78rem;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 
 /* ── الشريط العلوي العائم فوق الهيدر ── */
-.floatBar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 24px));z-index:30;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+.floatBar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 24px));z-index:30;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;transition:top .22s ease}
+.floatBar.compact{top:calc(6px + env(safe-area-inset-top))}
+.floatBar.compact .fb{height:36px;border-radius:11px}
+.floatBar.compact .fbLogo,.floatBar.compact .fbIcon{width:36px;height:36px;border-radius:11px}
+.floatBar.compact .fbIcon .n{inset-block-start:1px;inset-inline-end:1px;min-width:15px;height:15px;font-size:.6rem}
+.floatBar.compact .fbOrder{min-width:36px;padding:0 10px}
+.floatBar.compact .fbOrder .n{min-width:19px;height:19px;font-size:.7rem}
 .floatBar > *{pointer-events:auto}
-.fb{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 14px;border-radius:14px;background:rgba(20,22,18,.66);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:.82rem;font-weight:600;box-shadow:0 10px 26px -14px rgba(0,0,0,.75);transition:transform .16s,background .16s}
+.fb{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 14px;border-radius:14px;background:rgba(20,22,18,.66);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:.82rem;font-weight:600;box-shadow:0 10px 26px -14px rgba(0,0,0,.75);transition:transform .16s,background .16s,height .22s ease,width .22s ease,border-radius .22s ease}
 .fb:active{transform:scale(.95)}
 .fbLogo{width:42px;height:42px;padding:0;border-radius:13px;overflow:hidden;background:none}
 .fbMono{display:grid;place-items:center;width:100%;height:100%;font:600 1.15rem "Tajawal","IBM Plex Sans Arabic",sans-serif;color:var(--tile)}
 .fbLogo img{width:100%;height:100%;object-fit:cover;display:block}
+.floatBar .fbLang{height:34px;padding:0 11px;border-radius:11px;font-size:.74rem;font-weight:700;letter-spacing:.01em;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--tile) 96%,#fff),var(--tile));color:color-mix(in srgb,var(--deep) 92%,#000);
+  border-color:color-mix(in srgb,var(--brand) 22%,transparent);box-shadow:0 10px 22px -14px rgba(0,0,0,.7)}
 .fbIcon{width:42px;padding:0;position:relative}
 .fbIcon svg{width:20px;height:20px}
 .fbIcon .n{position:absolute;inset-block-start:3px;inset-inline-end:3px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--accent);color:#0B2019;font-size:.66rem;font-weight:800;display:grid;place-items:center;line-height:1;font-variant-numeric:tabular-nums}
-.fbOrder{min-width:42px;padding:0 12px;gap:6px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 90%,#fff),var(--accent));color:#20170a;border-color:transparent;font-weight:700}
-.fbOrder svg{width:19px;height:19px;flex:none}
-.fbOrder .n{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.24);font-size:.76rem;font-weight:700;font-variant-numeric:tabular-nums}
-.fbOrder.empty{opacity:.82}
+.floatBar .fbOrder{min-width:42px;padding:0 12px;gap:6px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 90%,#fff),var(--accent));color:#0B2019;border-color:transparent;font-weight:700;box-shadow:0 12px 26px -14px color-mix(in srgb,var(--brand) 85%,transparent)}
+.floatBar .fbOrder svg{width:19px;height:19px;flex:none}
+.floatBar .fbOrder .n{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:rgba(11,32,25,.26);color:#0B2019;font-size:.76rem;font-weight:800;font-variant-numeric:tabular-nums}
+.floatBar .fbOrder.empty{opacity:.9}
 
 /* ── شريط الأقسام: كلام بس (المدير بيختار الأسماء والصور بنفسه) ──
    الشريط ما يتحركش لوحده — الإيد بس هي اللي بتحرّكه (سحب أفقي عادي). */
@@ -299,7 +308,7 @@ textarea:focus,.field:focus{border-color:var(--accent);outline:0;box-shadow:0 0 
 .heroCta{font-weight:500}
 
 /* ── الشريط العائم: زجاج أخضر ── */
-.fb{background:rgba(6,58,46,.6);border-color:rgba(255,255,255,.22);box-shadow:0 12px 28px -16px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .16s,background .16s,box-shadow .16s}
+.fb{background:rgba(6,58,46,.6);border-color:rgba(255,255,255,.22);box-shadow:0 12px 28px -16px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .16s,background .16s,box-shadow .16s,height .22s ease,width .22s ease,border-radius .22s ease}
 .fb:hover{background:rgba(6,58,46,.72);box-shadow:0 14px 30px -14px rgba(0,0,0,.8),0 0 22px -8px var(--glow)}
 .fbOrder{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 92%,#fff),var(--brand));color:#fff;border-color:transparent;box-shadow:0 12px 26px -14px color-mix(in srgb,var(--brand) 85%,transparent),0 0 22px -8px var(--glow)}
 .fbOrder .n{background:rgba(0,0,0,.26)}
@@ -353,9 +362,8 @@ transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s}
 <header id="top" class="hero"></header>
 <div class="floatBar" id="floatBar">
   <span class="fb fbLogo" id="fbLogo" aria-hidden="true"></span>
-  <span style="display:flex;gap:8px">
-    <button type="button" class="fb" id="langButton" aria-label="Language">EN / ع</button>
-    <button type="button" class="fb fbIcon" id="fbOrders" aria-label="طلباتك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l1.2 17.2a1.5 1.5 0 0 1-1.5 1.8H6.3a1.5 1.5 0 0 1-1.5-1.8z"/><path d="M9 3.4V2.6a3 3 0 0 1 6 0v.8"/></svg><span class="n" id="fbOrdersN">0</span></button>
+  <span style="display:flex;gap:7px;align-items:center">
+    <button type="button" class="fb fbLang" id="langButton" aria-label="Language">EN / ع</button>
     <button type="button" class="fb fbOrder empty" id="fbOrder" aria-label="طلبك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7"/></svg><span class="n" id="fbN">0</span></button>
   </span>
 </div>
@@ -580,7 +588,6 @@ function renderHeader() {
   $('#langButton').setAttribute('aria-label', language === 'en' ? 'التبديل إلى العربية' : 'Switch to English');
   $('#langButton').onclick = changeLanguage;
   $('#fbOrder').onclick = openCart;
-  $('#fbOrders').onclick = openOrders;
 }
 function changeLanguage() {
   const priorCode = $('#heroCode')?.value || '';
@@ -964,7 +971,6 @@ function renderBar() {
   // العداد في الشريط العائم فوق
   const fb = $('#fbN'); if (fb) fb.textContent = n.toLocaleString('en-US');
   const fbo = $('#fbOrder'); if (fbo) fbo.classList.toggle('empty', !n);
-  const fo = $('#fbOrdersN'); if (fo) fo.textContent = (latestOrders || []).length.toLocaleString('en-US');
 }
 
 function openCart() {
@@ -1125,6 +1131,18 @@ $('#sheet').onclick = (e) => { if (e.target.id === 'sheet') hide(); };
 // السحب/التمرير على خلفية الورقة ما يحرّكش المنيو اللي تحتها
 $('#sheet').addEventListener('touchmove', (e) => { if (e.target === $('#sheet')) e.preventDefault(); }, { passive: false });
 $('#sheet').addEventListener('wheel', (e) => { if (e.target === $('#sheet')) e.preventDefault(); }, { passive: false });
+// الشريط العايم: يفضل فوق دايماً، ويصغر شوية بعد ما تعدّي الهيدر
+(function () {
+  const bar = $('#floatBar');
+  if (!bar) return;
+  const sync = () => {
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+    bar.classList.toggle('compact', y > 80);
+  };
+  window.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('resize', sync, { passive: true });
+  sync();
+})();
 load();
 </script>
 </body>

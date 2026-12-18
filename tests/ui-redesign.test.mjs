@@ -350,6 +350,81 @@ test('المنيو: مفيش أسطح بيضاء stark — كله أخضر', () 
   assert.match(menuHtml, /--tile:#E4F3EA/, 'مربع اللوجو أخضر فاتح');
 });
 
+test('المنيو: سلة واحدة بس في الشريط العايم — «طلباتك» جوه ورقة الطلب', async () => {
+  const { dom, d } = await menuPage(MENU_DATA);
+  try {
+    await until(() => d.querySelector('#menu .item'));
+    const bar = d.querySelector('#floatBar');
+    const bagButtons = [...bar.querySelectorAll('button')].filter((b) => b.querySelector('svg'));
+    assert.equal(bagButtons.length, 1, 'في سلة واحدة بس');
+    assert.ok(bagButtons[0].id === 'fbOrder', 'السلة هي طلبك');
+    assert.equal(d.querySelector('#fbOrders'), null, 'مفيش زرار سلّة تاني');
+    // «طلباتك» لسه موجودة جوّه ورقة الطلب
+    d.querySelector('#fbOrder').click();
+    await until(() => d.querySelector('#cartOrders'));
+    assert.ok(d.querySelector('#cartOrders').textContent.includes('طلباتك'), 'زر «طلباتك» موجود جوّه السلة');
+  } finally { dom.window.close(); }
+});
+
+test('المنيو: زرار اللغة أصغر ولونه أخضر فاتح', () => {
+  const lang = menuHtml.match(/\.floatBar \.fbLang\{([^}]*)\}/);
+  assert.ok(lang, 'لازم فيه ستايل زرار اللغة');
+  assert.match(lang[1], /height:34px/, 'الزرار أصغر');
+  assert.match(lang[1], /font-size:\.74rem/, 'خط أصغر');
+  assert.match(lang[1], /var\(--tile\)/, 'لون أخضر فاتح');
+  assert.match(lang[1], /var\(--deep\)/, 'كتابة غامقة فوق الفاتح');
+});
+
+test('المنيو: الشريط العايم يفضل فوق ويصغر بعد السكرول', async () => {
+  const { dom, d } = await menuPage(MENU_DATA);
+  try {
+    await until(() => d.querySelector('#menu .item'));
+    const bar = d.querySelector('#floatBar');
+    assert.match(menuHtml, /\.floatBar\{position:fixed/, 'الشريط مثبّت فوق');
+    assert.match(menuHtml, /\.floatBar\.compact\{top:/, 'فيه وضع مصغّر');
+    assert.match(menuHtml, /\.floatBar\.compact \.fb\{height:36px/, 'الأزرار بتصغر');
+    assert.match(menuHtml, /bar\.classList\.toggle\('compact', y > 80\)/, 'التصغير بيتبّع السكرول');
+    // محاكاة السكرول
+    d.documentElement.dispatchEvent(new dom.window.Event('scroll'));
+    assert.ok(bar, 'الشريط موجود');
+  } finally { dom.window.close(); }
+});
+
+test('لوحة المدير: شكل احترافي — مربعات صغيرة وتبويبات رفيعة', () => {
+  // الخطوط moderne زي المنيو
+  assert.match(managerHtml, /family=Tajawal/, 'خط العناوين Tajawal');
+  assert.match(managerHtml, /family=IBM\+Plex\+Sans\+Arabic/, 'خط النص IBM Plex Sans Arabic');
+  assert.equal(managerHtml.includes('El+Messiri'), false, 'الخط القديم اتشال');
+  // المربعات أصغر
+  const thumb = managerHtml.match(/\.thumb\{([^}]*)\}/);
+  assert.ok(thumb, 'لازم فيه ستايل المربع');
+  assert.match(thumb[1], /width:46px;height:46px/, 'مربع الصورة أصغر');
+  const catThumb = managerHtml.match(/class="thumb" style="width:(\d+)px;height:\1px" id="catThumb-/);
+  assert.ok(catThumb, 'مربع القسم');
+  assert.ok(Number(catThumb[1]) <= 40, 'مربع القسم صغير');
+  // التبويبات: خط تحت مش حبوب
+  assert.match(managerHtml, /#tabs button\{[^}]*border-radius:0/, 'التبويب من غير حبة');
+  assert.match(managerHtml, /#tabs button\.on\{[^}]*border-bottom-color:var\(--brand\)/, 'التبويب النشط بخط تحت');
+  assert.match(managerHtml, /#tabWrap\{position:sticky/, 'شريط التبويبات لاصق');
+  // مربعات الصور الفاضية: أيقونة كاميرا مش كلمة
+  assert.match(managerHtml, /const CAM_SVG = /, 'فيه رسمة الكاميرا');
+  assert.equal(managerHtml.includes("'صورة'"), false, 'مفيش كلمة «صورة» جوه مربعات');
+});
+
+test('لوحة المدير: موبايل — حقول 16px (آيفون ما يعملش زووم) ومفيش تمرير أفقي', () => {
+  assert.match(managerHtml, /input,select,textarea\{[^}]*font-size:16px/, 'الحقول 16px');
+  assert.match(managerHtml, /-webkit-text-size-adjust:100%/, 'مفيش زووم تلقائي');
+  assert.match(managerHtml, /padding-bottom:calc\(28px \+ env\(safe-area-inset-bottom\)\)/, 'مساحة لأسفل الشاشة');
+  assert.match(managerHtml, /touch-action:manipulation/, 'ما فيش زووم بالضغط المزدوج');
+  assert.match(managerHtml, /@media\(max-width:520px\)/, 'فيه قواعد للموبايل');
+});
+
+test('لوحة المدير: العدّ العربي مضبوط', () => {
+  assert.match(managerHtml, /const itemsWord = /, 'وظيفة عدّ الأصناف');
+  assert.match(managerHtml, /const groupsWord = /, 'وظيفة عدّ الإضافات');
+  assert.equal(managerHtml.includes("${n2(cat.items.length)} صنف"), false, 'العد القديم اتشال');
+});
+
 test('المنيو: ورقة الصنف بتقفل تمرير الخلفية عشان المنيو ما يتحركش', async () => {
   const { dom, d } = await menuPage(MENU_DATA);
   try {
