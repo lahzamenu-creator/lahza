@@ -106,12 +106,23 @@ test('اسم المدير الحقيقي بيتعرض في الهيدر — اس
   } finally { dom.window.close(); }
 });
 
-test('الترحيب بيقول "أهلاً يا محمد" + إيموجي احتفال', async () => {
+test('الترحيب بيقول "أهلاً يا محمد" — من غير إيموجي', async () => {
   const { dom, d } = await managerPage({ name: 'محمد علي' });
   try {
     await until(() => !d.querySelector('#app').hidden);
     assert.equal(d.querySelector('#welcomeTitle').textContent, 'أهلاً يا محمد');
-    assert.equal(d.querySelector('.welcomeEmoji').textContent, '🎉');
+    assert.equal(d.querySelector('.welcomeEmoji'), null, 'مفيش إيموجي ترحيب');
+  } finally { dom.window.close(); }
+});
+
+test('لوحة المدير: مفيش إيموجي ولا رموز متولّدة', async () => {
+  const { dom, d } = await managerPage({ name: 'محمد علي' });
+  try {
+    await until(() => !d.querySelector('#app').hidden);
+    const emoji = /[\u2600-\u27BF\uFE0F\u{1F300}-\u{1FAFF}]/u;
+    const text = d.body.innerText || '';
+    assert.equal(emoji.test(text), false, 'مفيش إيموجي ظاهر في لوحة المدير');
+    assert.equal(/[\u{1F300}-\u{1FAFF}]/u.test(managerHtml), false, 'مفيش إيموجي في كود لوحة المدير');
   } finally { dom.window.close(); }
 });
 
@@ -263,30 +274,99 @@ test('المنيو: الضغط على (+) بيفتح نفس ورقة الإضا�
   } finally { dom.window.close(); }
 });
 
-test('المنيو: أسماء الأقسام هي اللي بتتحرك، والأصناف ساكنة', async () => {
+test('المنيو: الأقسام كلام فوق المنيو — من غير إيموجي ومن غير حركة تلقائية', async () => {
   const cats = Array.from({ length: 8 }, (_, i) => ({
     id: 'c' + i, name: 'قسم' + i, items: [menuItem({ id: 'i' + i, name: 'صنف' + i })],
   }));
   const { dom, d } = await menuPage({ ...MENU_DATA, menu: cats });
   try {
     await until(() => d.querySelector('#catGrid .catChip'));
-    const stripEl = d.querySelector('#catGrid');
-    assert.equal(stripEl.dataset.auto, '1', 'الحركة التلقائية شغالة على أسماء الأقسام');
-    assert.ok(d.querySelector('#catGrid .catClone'), 'الأسماء بتتكرر عشان الحركة ماتخلصش');
-    const before = Number(stripEl.dataset.offset);
+    const grid = d.querySelector('#catGrid');
+    // كلام بس: مفيش إيموجي ولا صور في شريط الأقسام
+    assert.equal(grid.querySelectorAll('.catChip').length, 8, 'كل قسم له كلمة');
+    assert.equal(grid.querySelector('.catChip .ce'), null, 'مفيش إيموجي في الأقسام');
+    assert.equal(grid.querySelector('img'), null, 'مفيش صور في شريط الأقسام');
+    assert.equal(d.querySelector('#catGrid .catClone'), null, 'مفيش تكرار للحر��ة');
+    assert.notEqual(grid.dataset.auto, '1', 'الشريط ما يتحركش لوحده — السحب بس');
+    const before = Number(grid.dataset.offset || 0);
     await new Promise((r) => setTimeout(r, 220));
-    const after = Number(stripEl.dataset.offset);
-    assert.ok(after > before, `أسماء الأقسام لازم تتحرك لوحدها (${before} → ${after})`);
-    // سحب بالإيد: الأسماء لازم تتحرك مع الإيد
-    stripEl.dispatchEvent(new dom.window.MouseEvent('pointerdown', { clientX: 200, bubbles: true, cancelable: true }));
-    stripEl.dispatchEvent(new dom.window.MouseEvent('pointermove', { clientX: 260, bubbles: true, cancelable: true }));
-    const dragged = Number(stripEl.dataset.offset);
-    stripEl.dispatchEvent(new dom.window.MouseEvent('pointerup', { clientX: 260, bubbles: true, cancelable: true }));
-    assert.ok(dragged > after, `السحب لازم يحرّك الأسماء (${after} → ${dragged})`);
-    // الأصناف نفسها ساكنة: مفيش شريط متحرك بياخد الأصناف
+    assert.equal(Number(grid.dataset.offset || 0), before, 'مفيش حركة تلقائية');
+    // القسم المختار بيتكتب ككلام: من غير مربع ولا عدد الأصناف
+    assert.ok(d.querySelector('#menu .catTitle'), 'عنوان القسم كلام');
+    assert.match(d.querySelector('#menu .catTitle').textContent, /قسم0/, 'اسم القسم مكتوب');
+    assert.equal(d.querySelector('#menu .catBanner'), null, 'من غير صورة مفيش مربع');
+    assert.equal(d.querySelector('#menu .cnt'), null, 'مفيش عدد الأصناف');
+    // الأصناف مكدّسة (مش شريط متحرك)
     assert.equal(d.querySelector('#menu .strip'), null, 'الأصناف مش في شريط متحرك');
     assert.ok(d.querySelector('#menu .itemList .item'), 'الأصناف مكدّسة تحت العنوان');
   } finally { dom.window.close(); }
+});
+
+test('المنيو: مربع اللوجو لون واحد فاتح (مش أبيض) ومن غير حرف ملوّن', () => {
+  const logo = menuHtml.match(/\.brandLogo\{([^}]*)\}/);
+  assert.ok(logo, 'لازم فيه ستايل مربع اللوجو');
+  assert.doesNotMatch(logo[1], /background:#fff/, 'المربع مش أبيض');
+  assert.doesNotMatch(logo[1], /linear-gradient/, 'المربع لون واحد مش تدرّج');
+  assert.match(logo[1], /background:var\(--tile\)/, 'المربع بلون واحد (أخضر فاتح) من متغير واحد');
+  assert.equal(menuHtml.match(/\.brandLogo \.ph\{/g), null, 'مفيش حرف بديل بلون تاني');
+  // المتغير نفسه أخضر فاتح
+  const tile = menuHtml.match(/--tile:(#[0-9A-Fa-f]{6})/);
+  assert.ok(tile, 'لازم فيه متغير لون اللوجو');
+  const n = parseInt(tile[1].slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  assert.ok(g > r + 6 && g > b, `لون اللوجو لازم يكون أخضر فاتح (${tile[1]})`);
+  assert.ok(r > 200 && g > 225, `لون اللوجو لازم يكون فاتح (${tile[1]})`);
+});
+
+test('المنيو: مفيش إيموجي ولا زخارف متولّدة أوتوماتيكًا في الصفحة', () => {
+  const emoji = /[\u2600-\u27BF\uFE0F\u{1F300}-\u{1FAFF}]/u;
+  const html = menuHtml.replace(/<\/script>/gi, '</scr' + 'ipt>');
+  const hits = html.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => emoji.test(l));
+  assert.deepEqual(hits, [], 'مفيش إيموجي في منيو العميل');
+  assert.equal(menuHtml.includes('DECO_SVG'), false, 'مفيش زخارف SVG متولّدة جنب اللوجو');
+  assert.equal(/class="deco/.test(menuHtml), false, 'مفيش زخارف deco');
+  assert.equal(/class="hiIco"/.test(menuHtml), false, 'مفيش أيقونة ترحيب متولّدة');
+  assert.equal(/footIco/.test(menuHtml), false, 'مفيش أيقونة فوتر متولّدة');
+});
+
+test('المنيو: الطباعة اتغيّرت لخط حديث خفيف', () => {
+  assert.match(menuHtml, /family=Tajawal/, 'خط العناوين Tajawal');
+  assert.match(menuHtml, /family=IBM\+Plex\+Sans\+Arabic/, 'خط النص IBM Plex Sans Arabic');
+  assert.equal(menuHtml.includes('El+Messiri'), false, 'الخط القديم اتشال');
+  assert.equal(menuHtml.includes('Readex+Pro'), false, 'الخط القديم اتشال');
+});
+
+test('المنيو: مفيش أسطح بيضاء stark — كله أخضر', () => {
+  // أسطح معتمة بيضاء ممنوعة (الباقي زجاج شفاف على خلفيات غامقة)
+  const solid = /background:\s*(#fff\b|#ffffff\b|white\b)/i;
+  const bad = menuHtml.split('\n').map((l, i) => [i + 1, l.trim()]).filter(([, l]) => solid.test(l));
+  assert.deepEqual(bad, [], 'مفيش خلفية بيضاء معتمة');
+  // مفيش طبقة بيضاء شبه معتمة (فوق .5) على أي عنصر
+  const milky = /background:[^;]*rgba\(255,\s*255,\s*255,\s*\.(?:[6-9])\d*\)/i;
+  const milkyLines = menuHtml.split('\n').map((l, i) => [i + 1, l.trim()]).filter(([, l]) => milky.test(l));
+  assert.deepEqual(milkyLines, [], 'مفيش طبقة بيضاء شبه معتمة');
+  assert.match(menuHtml, /--card:#EAF6F0/, 'الكارت أخضر فاتح');
+  assert.match(menuHtml, /--bg:#D9EDE2/, 'الخلفية خضراء');
+  assert.match(menuHtml, /--tile:#E4F3EA/, 'مربع اللوجو أخضر فاتح');
+});
+
+test('المنيو: ورقة الصنف بتقفل تمرير الخلفية عشان المنيو ما يتحركش', async () => {
+  const { dom, d } = await menuPage(MENU_DATA);
+  try {
+    await until(() => d.querySelector('#menu .item'));
+    d.querySelector('#menu .item').click();
+    await until(() => d.querySelector('#sheetBody fieldset') || d.querySelector('#itemSend'));
+    assert.ok(d.body.classList.contains('scrollLock'), 'التمرير مقفول وقت فتح الورقة');
+    assert.ok(d.documentElement.classList.contains('scrollLock'), 'الـ html مقفول برضه');
+    d.querySelector('#sheetClose').click();
+    await until(() => !d.body.classList.contains('scrollLock'));
+    assert.equal(d.body.classList.contains('scrollLock'), false, 'التمرير رجع بعد الإغلاق');
+  } finally { dom.window.close(); }
+});
+
+test('المنيو: مفيش إيموجي تلقائي للأقسام في الكود', () => {
+  assert.equal(menuHtml.includes('catEmoji'), false, 'دالة إيموجي الأقسام اتشالت');
+  assert.equal(/\[(?:🥗|🍢|🍔|🍕|🥪|🍰|🍵|☕|🧃|🍽️)\]/.test(menuHtml), false, 'مفيش إيموجي جاهزة');
 });
 
 test('المنيو: المستطيل الأصفر اتشال نهائيًا والطلبات دايمًا متاحة', async () => {
