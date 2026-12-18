@@ -243,6 +243,20 @@ textarea:focus,.field:focus{border-color:var(--accent);outline:0;box-shadow:0 0 
 .cartRow .rm{color:#B91C1C;font-size:.82rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;margin-top:4px}
 .cartFoot{position:sticky;bottom:0;z-index:3;margin-inline:-18px;padding:12px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.93) 34%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .cartFoot .btn.full{margin-top:10px}
+
+/* ── المستطيل الأصفر (ملخّص الطلب) فوق خانة «إكمال الطلب» ──
+   اللون أصفر عادي مش أخضر عشان يفضل واضح إن ده ملخّص الطلب،
+   ولون التمييز (--accent) في النسخة الزجاج بيبقى أخضر. */
+.orderRect{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 16px;border-radius:16px;background:linear-gradient(135deg,#FFC44D,#F0A428);color:#2B1A02;font-weight:700;box-shadow:0 14px 28px -16px rgba(180,110,10,.85),inset 0 1px 0 rgba(255,255,255,.4)}
+.orderRect .orLabel{display:flex;align-items:center;gap:8px;min-width:0;font-size:.95rem}
+.orderRect .orCount{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:rgba(0,0,0,.18);font-size:.8rem;font-weight:800;font-variant-numeric:tabular-nums}
+.orderRect .orTotal{font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ── خانة «إكمال الطلب»: الزر الأساسي اللي بيبعت الطلب ── */
+.completeBox{display:block;width:100%;margin-top:10px;padding:15px 18px;border:0;border-radius:16px;font-size:1.02rem;font-weight:800;letter-spacing:.2px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 92%,#fff),var(--brand));color:#fff;box-shadow:0 16px 32px -16px color-mix(in srgb,var(--brand) 85%,transparent),inset 0 1px 0 rgba(255,255,255,.3);cursor:pointer;transition:transform .16s,filter .16s,box-shadow .16s}
+.completeBox:hover{filter:brightness(1.05)}
+.completeBox:active{transform:scale(.985)}
+.completeBox[disabled]{opacity:.55;cursor:not-allowed;filter:none}
 .cartHint{color:var(--muted);font-size:.9rem;margin:10px 0 0}
 .joinCard{margin:0 0 12px;padding:13px 14px;border-radius:16px;background:color-mix(in srgb,var(--accent) 9%,rgba(255,255,255,.72));border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
 .joinCard b{display:block;font-size:.95rem}
@@ -865,21 +879,26 @@ function openCart() {
     </div>
     <div class="cartFoot">
       <div class="totalRow" style="margin-top:0"><span>${tr("الإجمالي","Total")}</span><b>${egp(total())}</b></div>
-      <p class="err" id="sendE"></p><button class="btn full" id="send" ${needJoin ? 'disabled' : ''}>${tr("ابعت الطلب","Send order")}</button>
+      <div class="orderRect" id="orderRect">
+        <span class="orLabel">${tr("شوف طلبك","View order")} (<span class="orCount">${cart.reduce((s, l) => s + l.qty, 0).toLocaleString(locale())}</span>)</span>
+        <span class="orTotal">${egp(total())}</span>
+      </div>
+      <p class="err" id="sendE"></p>
+      <button type="button" class="completeBox" id="send" ${needJoin ? 'disabled' : ''}>${tr("إكمال الطلب","Complete order")}</button>
     </div>`, 'cartSheet');
   $('#sheetBody').onclick = (e) => { const r = e.target.dataset.rm; if (r === undefined) return;
     cart.splice(+r, 1); idem = null; save(); renderBar(); cart.length ? openCart() : hide(); };
   $('#sheetClose').onclick = hide;
   if (needJoin) wireJoin('cart', () => { openCart(); poll(); });
   $('#send').onclick = async () => {
-    const b = $('#send'); b.disabled = true; b.textContent = tr('بيتبعت…','Sending…');
+    const b = $('#send'); b.disabled = true; b.textContent = tr('بيكمّل الطلب…','Completing…');
     idem ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''); save(); // نفس المفتاح لو اتبعت تاني بعد فشل النت
     const path = isPickup() ? '/takeaway' : '/orders';
     try {
       const res = await api(path, { idempotency_key: idem, note: $('#note').value, items: cart.map(({ item_id, qty, option_ids }) => ({ item_id, qty, option_ids })) });
       cart = []; idem = null; save(); hide(); renderBar(); poll(true); loyaltyPrompt();
       if (isPickup()) pickupDone(res);
-    } catch (e) { $('#sendE').textContent = say(e); b.disabled = false; b.textContent = tr('ابعت الطلب','Send order'); }
+    } catch (e) { $('#sendE').textContent = say(e); b.disabled = false; b.textContent = tr('إكمال الطلب','Complete order'); }
   };
 }
 

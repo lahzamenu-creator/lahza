@@ -2,8 +2,8 @@
 // الملف اللي اتطبق قبل كده لو اتعدّل → يرفض (التعديل يبقى في ملف جديد).
 import pg from 'pg';
 import { readdir, readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { pgConfig } from '../lib/pg-config.mjs';
+import { canonicalChecksum, checksumMatches } from '../lib/migration-checksum.mjs';
 
 const dir = new URL('../db/migrations/', import.meta.url);
 const client = new pg.Client(pgConfig(process.env.ADMIN_DATABASE_URL, 'ADMIN_DATABASE_URL'));
@@ -22,9 +22,10 @@ try {
   let count = 0;
   for (const f of files) {
     const sql = await readFile(new URL(f, dir), 'utf8');
-    const sum = createHash('sha256').update(sql).digest('hex');
+    const sum = canonicalChecksum(sql);
     if (applied.has(f)) {
-      if (applied.get(f) !== sum) throw new Error(`${f} اتعدّل بعد ما اتطبق. أي تغيير لازم يبقى في migration جديد.`);
+      // نقبل السجل القديم أي شكل اتسجّل بيه (LF/CRLF) — نفس المحتوى.
+      if (!checksumMatches(applied.get(f), sql)) throw new Error(`${f} اتعدّل بعد ما اتطبق. أي تغيير لازم يبقى في migration جديد.`);
       continue;
     }
     await client.query('BEGIN');

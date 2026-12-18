@@ -1,0 +1,7 @@
+# نصوص: خلّي git يقراها بنفس الشكل على كل المنصات (Windows/Linux/Mac).
+# مهم جدًا لملفات db/migrations: الـ checksum بيتحسب على محتوى الملف،
+# فلو السطور اتحوّلت لـ CRLF على Windows الـ hash بيتغيّر والـ migration
+# بتظهر "اتعدّلت بعد ما اتطبّقت" والـ run بيقف. نثبّطها على LF.
+* text=auto eol=lf
+
+*.sql text eol=lf

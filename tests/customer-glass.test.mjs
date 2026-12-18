@@ -194,6 +194,41 @@ test('منيو العميل: ورقة الطلب فوق شريط السلة (م�
   } finally { await wait(40); dom.window.close(); }
 });
 
+test('منيو العميل: خانة «إكمال الطلب» ظاهرة تحت المستطيل الأصفر', async () => {
+  // العميل داخل الترابيزة بالفعل → زر الإكمال لازم يكون متاح ومش مقفول
+  const data = { ...MENU_DATA(), table: { kind: 'table', label: '1', open: true, joined: true } };
+  const { dom, d, errors } = await menuPage(data);
+  try {
+    await until(() => d.querySelector('#menu .item'));
+    d.querySelector('#fbOrder').click();
+    await until(() => d.querySelector('#send'));
+
+    // المستطيل الأصفر (ملخّص الطلب) موجود داخل تذييل السلة
+    const rect = d.querySelector('.orderRect');
+    assert.ok(rect, 'لازم فيه المستطيل الأصفر لملخّص الطلب');
+    const rectBg = dom.window.getComputedStyle(rect).backgroundImage + dom.window.getComputedStyle(rect).backgroundColor;
+    assert.match(rectBg, /255,\s*196,\s*77|240,\s*164,\s*40|#FFC44D|#F0A428/i, 'المستطيل لازم يكون أصفر');
+
+    // خانة «إكمال الطلب» موجودة ظاهرة ومش مقفولة
+    const send = d.querySelector('#send');
+    assert.ok(send, 'خانة «إكمال الطلب» لازم موجودة');
+    assert.match(send.textContent, /إكمال الطلب/, 'الزرار لازم مكتوب عليه «إكمال الطلب»');
+    assert.equal(send.disabled, false, 'خانة «إكمال الطلب» لازم تكون متاحة');
+    assert.match(dom.window.getComputedStyle(send).display, /block|inline-block/, 'خانة «إكمال الطلب» لازم تكون ظاهرة');
+
+    // ترتيب: المستطيل الأصفر فوق خانة «إكمال الطلب»
+    const rectBox = rect.getBoundingClientRect();
+    const sendBox = send.getBoundingClientRect();
+    assert.ok(rectBox.top <= sendBox.top + 1, 'المستطيل الأصفر لازم يكون فوق خانة «إكمال الطلب»');
+
+    // مفيش أي نقاط دفع
+    const footHtml = d.querySelector('.cartFoot').innerHTML;
+    assert.doesNotMatch(footHtml, /دفع|pay|بطاقة|wallet|كاش|card/i, 'مفيش نقاط دفع في السلة');
+
+    assert.deepEqual(errors, []);
+  } finally { await wait(40); dom.window.close(); }
+});
+
 test('منيو العميل: العميل اللي مش داخل لازم يدخل الكود قبل الإرسال', async () => {
   const { dom, d, errors } = await menuPage(MENU_DATA());
   try {
