@@ -98,6 +98,17 @@ test('منيو العميل: جملة المطعم بتظهر في الهيدر'
   } finally { await wait(40); dom.window.close(); }
 });
 
+test('منيو العميل: عنوان السوشيال «انضم ل عيلتنا»', async () => {
+  const data = { ...MENU_DATA(), restaurant: { ...BASE_RESTAURANT, instagram_url: 'https://instagram.com/test' } };
+  const { dom, d, errors } = await menuPage(data);
+  try {
+    await until(() => d.querySelector('#foot .footHead'));
+    assert.match(d.querySelector('#foot .footHead').textContent, /انضم ل عيلتنا/, 'عنوان السوشيال الجديد');
+    assert.ok(!menuHtml.includes('تابعنا على'), 'العنوان القديم «تابعنا على» اتشال');
+    assert.deepEqual(errors, []);
+  } finally { await wait(40); dom.window.close(); }
+});
+
 test('منيو العميل: من غير جملة مميزة مفيش حاجة بتتكسر', async () => {
   const { dom, d, errors } = await menuPage(MENU_DATA());
   try {
@@ -194,7 +205,7 @@ test('منيو العميل: ورقة الطلب فوق شريط السلة (م�
   } finally { await wait(40); dom.window.close(); }
 });
 
-test('منيو العميل: خانة «إكمال الطلب» ظاهرة تحت المستطيل الأصفر', async () => {
+test('منيو العميل: المستطيل الأصفر اتشال نهائيًا وخانة «إكمال الطلب» ظاهرة', async () => {
   // العميل داخل الترابيزة بالفعل → زر الإكمال لازم يكون متاح ومش مقفول
   const data = { ...MENU_DATA(), table: { kind: 'table', label: '1', open: true, joined: true } };
   const { dom, d, errors } = await menuPage(data);
@@ -203,11 +214,11 @@ test('منيو العميل: خانة «إكمال الطلب» ظاهرة تح�
     d.querySelector('#fbOrder').click();
     await until(() => d.querySelector('#send'));
 
-    // المستطيل الأصفر (ملخّص الطلب) موجود داخل تذييل السلة
-    const rect = d.querySelector('.orderRect');
-    assert.ok(rect, 'لازم فيه المستطيل الأصفر لملخّص الطلب');
-    const rectBg = dom.window.getComputedStyle(rect).backgroundImage + dom.window.getComputedStyle(rect).backgroundColor;
-    assert.match(rectBg, /255,\s*196,\s*77|240,\s*164,\s*40|#FFC44D|#F0A428/i, 'المستطيل لازم يكون أصفر');
+    // المستطيل الأصفر (ملخّص الطلب) اتشال نهائيًا: مابيشتغلش خالص
+    assert.equal(d.querySelector('.orderRect'), null, 'المستطيل الأصفر لازم يتشال نهائيًا');
+    assert.equal(d.querySelector('#orderRect'), null, 'المستطيل الأصفر لازم يتشال نهائيًا');
+    const pageHtml = d.documentElement.innerHTML;
+    assert.doesNotMatch(pageHtml, /orderRect|#FFC44D|#F0A428/i, 'مفيش أي أثر للمستطيل الأصفر في الصفحة');
 
     // خانة «إكمال الطلب» موجودة ظاهرة ومش مقفولة
     const send = d.querySelector('#send');
@@ -215,11 +226,6 @@ test('منيو العميل: خانة «إكمال الطلب» ظاهرة تح�
     assert.match(send.textContent, /إكمال الطلب/, 'الزرار لازم مكتوب عليه «إكمال الطلب»');
     assert.equal(send.disabled, false, 'خانة «إكمال الطلب» لازم تكون متاحة');
     assert.match(dom.window.getComputedStyle(send).display, /block|inline-block/, 'خانة «إكمال الطلب» لازم تكون ظاهرة');
-
-    // ترتيب: المستطيل الأصفر فوق خانة «إكمال الطلب»
-    const rectBox = rect.getBoundingClientRect();
-    const sendBox = send.getBoundingClientRect();
-    assert.ok(rectBox.top <= sendBox.top + 1, 'المستطيل الأصفر لازم يكون فوق خانة «إكمال الطلب»');
 
     // مفيش أي نقاط دفع
     const footHtml = d.querySelector('.cartFoot').innerHTML;
@@ -238,6 +244,50 @@ test('منيو العميل: العميل اللي مش داخل لازم يدخ
     assert.ok(d.querySelector('.joinCard'), 'لازم كارت كود الترابيزة في السلة');
     assert.ok(d.querySelector('#cartCode'), 'لازم خانة كود في السلة');
     assert.equal(d.querySelector('#send').disabled, true, 'الإرسال يتفضل مقفول لحد ما يدخل');
+    assert.deepEqual(errors, []);
+  } finally { await wait(40); dom.window.close(); }
+});
+
+// ─────────────────────────── المستطيل الأصفر (اتشال نهائيًا)
+
+// المستطيل الأصفر اتشال خالص: مابيشتغلش أبدًا (لا أول تحميل ولا لما تفتح السلة)،
+// وطلبات العميل بقت دايمًا متاحة من زر «طلباتك» ومن الشريط العائم.
+test('منيو العميل: المستطيل الأصفر مش بيظهر أبدًا وطلبات العميل دايمًا متاحة', async () => {
+  const { dom, d } = await menuPage(MENU_DATA());
+  try {
+    await until(() => d.querySelector('#menu .item'));
+    assert.equal(d.querySelector('.orderRect'), null, 'المستطيل الأصفر مابيشتغلش أول تحميل');
+    assert.equal(d.querySelector('#orderRect'), null, 'المستطيل الأصفر مابيشتغلش أول تحميل');
+
+    d.querySelector('#fbOrder').click();
+    await until(() => d.querySelector('#send'));
+    assert.equal(d.querySelector('.orderRect'), null, 'المستطيل الأصفر مابيشتغلش في السلة');
+    assert.equal(d.querySelector('#orderRect'), null, 'المستطيل الأصفر مابيشتغلش في السلة');
+
+    // طلبات العميل: من زر «طلباتك» جوه السلة
+    const ordersBtn = d.querySelector('#cartOrders');
+    assert.ok(ordersBtn, 'لازم فيه زر «طلباتك» في السلة');
+    ordersBtn.click();
+    await until(() => d.querySelector('#mine').style.display !== 'none');
+    assert.notEqual(d.querySelector('#mine').style.display, 'none', 'قسم الطلبات اتفتح');
+
+    // المستطيل مايرجعش حتى لو فتحنا السلة تاني
+    d.querySelector('#fbOrder').click();
+    await until(() => d.querySelector('#send'));
+    assert.equal(d.querySelector('#orderRect'), null, 'المستطيل مايرجعش تاني');
+  } finally { await wait(40); dom.window.close(); }
+});
+
+test('منيو العميل: كاتر السوشيال فيه «انضم ل عيلتنا» و«خليك متابع عروضنا»', async () => {
+  const data = { ...MENU_DATA(), restaurant: { ...MENU_DATA.restaurant, instagram_url: 'https://instagram.com/test' } };
+  const { dom, d, errors } = await menuPage(data);
+  try {
+    await until(() => d.querySelector('#foot .footCard'));
+    const footText = d.querySelector('#foot .footCard').textContent.replace(/\s+/g, ' ');
+    assert.match(footText, /انضم ل عيلتنا/, 'لازم عنوان «انضم ل عيلتنا»');
+    assert.match(footText, /خليك متابع عروضنا/, 'لازم سطر «خليك متابع عروضنا»');
+    assert.match(d.querySelector('#foot .footHead').textContent, /انضم ل عيلتنا/, 'عنوان السوشيال');
+    assert.match(d.querySelector('#foot .footSub').textContent, /خليك متابع عروضنا/, 'سطر «خليك متابع عروضنا»');
     assert.deepEqual(errors, []);
   } finally { await wait(40); dom.window.close(); }
 });

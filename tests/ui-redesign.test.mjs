@@ -172,71 +172,138 @@ test('زر تصدير Excel لونه أخضر', async () => {
   assert.match(managerHtml, /--excel:#217346/, 'لون إكسل الرسمي');
 });
 
-// ─────────────────────────── منيو العميل: الشبكة والخطوات
+// ─────────────────────────── منيو العميل: الشريط المتحرك والإضافات المباشرة
 
-test('المنيو: الأصناف في عمودين', async () => {
-  assert.match(menuHtml, /\.menuList\{[^}]*display:grid[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'شبكة عمودين');
-  const { dom, d } = await menuPage(MENU_DATA);
+test('المنيو: شريط أفقي بأصناف القسم المختار بس', async () => {
+  const twoCats = { ...MENU_DATA, menu: [
+    { id: 'c1', name: 'مشروبات', items: [menuItem({ id: 'i1', name: 'شاي' })] },
+    { id: 'c2', name: 'حلويات', items: [menuItem({ id: 'i2', name: 'كيك' })] },
+  ] };
+  const { dom, d } = await menuPage(twoCats);
   try {
-    await until(() => d.querySelector('.menuList .item'));
-    assert.ok(d.querySelector('.menuList'), 'قائمة الأصناف موجودة');
+    await until(() => d.querySelector('#menu .item'));
+    assert.ok(d.querySelector('#menu .strip'), 'لازم فيه شريط أفقي');
+    assert.ok(d.querySelector('#menu .stripTrack'), 'لازم فيه مسار الشريط');
+    const names = () => [...new Set([...d.querySelectorAll('#menu .stripTrack .item')].map((x) => x.querySelector('b').textContent))];
+    assert.deepEqual(names(), ['شاي'], 'الظاهر أصناف القسم الأول بس');
+    [...d.querySelectorAll('#catGrid .catChip')].find((b) => b.textContent.includes('حلويات')).click();
+    await until(() => [...d.querySelectorAll('#menu .stripTrack .item')].some((x) => x.querySelector('b').textContent.includes('كيك')));
+    assert.deepEqual(names(), ['كيك'], 'بعد اختيار القسم التاني ظهرت أصنافه وبس');
   } finally { dom.window.close(); }
 });
 
 test('المنيو: كارت الصنف فيه اسم وسعر وزر إضافة', async () => {
   const { dom, d } = await menuPage(MENU_DATA);
   try {
-    await until(() => d.querySelector('.menuList .item'));
-    const item = d.querySelector('.item');
+    await until(() => d.querySelector('#menu .item'));
+    const item = d.querySelector('#menu .item');
     assert.ok(item.querySelector('b').textContent.includes('شاي'));
     assert.ok(item.querySelector('.price'));
     assert.ok(item.querySelector('.addBtn'));
   } finally { dom.window.close(); }
 });
 
-test('المنيو: الضغط على الصنف بيفتح ورقة بخطوات (تفاصيل → إضافات → تأكيد)', async () => {
+test('المنيو: كارت الصنف من غير صورة افتراضية — الصورة بس لو المدير رفعها', async () => {
+  const { dom, d } = await menuPage(MENU_DATA);
+  try {
+    await until(() => d.querySelector('#menu .item'));
+    assert.equal(d.querySelector('#menu .item img'), null, 'من غير صورة تلقائية');
+    assert.equal(d.querySelector('#menu .item .itemMedia'), null, 'من غير إطار صورة');
+    const withImage = { ...MENU_DATA, menu: [{ id: 'c1', name: 'مشروبات', items: [menuItem({ image_path: 'https://cdn.test/x.png' })] }] };
+    const second = await menuPage(withImage);
+    try {
+      await until(() => second.d.querySelector('#menu .item img'));
+      assert.equal(second.d.querySelector('#menu .item img').getAttribute('src'), 'https://cdn.test/x.png');
+    } finally { second.dom.window.close(); }
+  } finally { dom.window.close(); }
+});
+
+test('المنيو: الضغط على الصنف بيفتح الإضافات على طول (من غير خطوات)', async () => {
   const withOptions = { ...MENU_DATA, menu: [{ id: 'c1', name: 'مشروبات', items: [menuItem({ option_groups: [{ id: 'g1', name: 'الحجم', min_select: 1, max_select: 1, options: [{ id: 'o1', name: 'صغير', is_available: true, price_delta_piasters: 0 }] }] })] }] };
   const { dom, d, errors } = await menuPage(withOptions);
   try {
-    await until(() => d.querySelector('.menuList .item'));
-    d.querySelector('.item').click();
-    await until(() => d.querySelector('.stepper .step'));
-    const steps = [...d.querySelectorAll('.stepper .step')];
-    assert.equal(steps.length, 3, '٣ خطوات: تفاصيل، إضافات، تأكيد');
-    assert.ok(d.querySelector('.sheetHero'), 'خطوة التفاصيل فيها الصورة والوصف والسعر');
-    assert.ok(d.querySelector('#stepNext'), 'لازم فيه زرار التالي');
-
-    d.querySelector('#stepNext').click();
+    await until(() => d.querySelector('#menu .item'));
+    d.querySelector('#menu .item').click();
     await until(() => d.querySelector('#sheetBody fieldset'));
-    assert.ok(d.querySelector('#sheetBody fieldset legend').textContent.includes('الحجم'));
+    assert.equal(d.querySelector('.stepper'), null, 'مفيش خطوات');
+    assert.equal(d.querySelector('#stepNext'), null, 'مفيش زرار «التالي»');
+    assert.equal(d.querySelector('#stepBack'), null, 'مفيش زرار «رجوع»');
+    assert.ok(d.querySelector('#sheetBody fieldset legend').textContent.includes('الحجم'), 'الإضافات ظاهرة على طول');
+    assert.ok(d.querySelector('#itemTotal'), 'في الإجمالي');
     assert.deepEqual(errors, []);
   } finally { dom.window.close(); }
 });
 
-test('المنيو: مجموعة مطلوبة بتمنع المتابعة قبل الاختيار', async () => {
+test('المنيو: زرار الإضافة بيظهر بس لما الاختيارات المطلوبة تتعمل', async () => {
   const withOptions = { ...MENU_DATA, menu: [{ id: 'c1', name: 'مشروبات', items: [menuItem({ option_groups: [{ id: 'g1', name: 'الحجم', min_select: 1, max_select: 1, options: [{ id: 'o1', name: 'صغير', is_available: true, price_delta_piasters: 0 }] }] })] }] };
   const { dom, d } = await menuPage(withOptions);
   try {
-    await until(() => d.querySelector('.menuList .item'));
-    d.querySelector('.item').click();
-    await until(() => d.querySelector('#stepNext'));
-    d.querySelector('#stepNext').click();
-    await until(() => d.querySelector('#sheetBody fieldset'));
-    d.querySelector('#stepNext').click();
-    await wait();
+    await until(() => d.querySelector('#menu .item'));
+    d.querySelector('#menu .item').click();
+    await until(() => d.querySelector('#itemSend'));
+    const send = d.querySelector('#itemSend');
+    assert.equal(send.hidden, true, 'الزرار مخفي قبل الاختيار');
     assert.match(d.querySelector('#optE').textContent, /الحجم/, 'لازم يقولّه يختار من مجموعة مطلوبة');
-    assert.ok(d.querySelector('#sheetBody fieldset'), 'يفضل في خطوة الإضافات');
+    d.querySelector('#sheetBody fieldset input').checked = true;
+    d.querySelector('#sheetBody fieldset input').dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    await until(() => d.querySelector('#itemSend').hidden === false);
+    assert.equal(d.querySelector('#itemSend').hidden, false, 'الزرار ظهر بعد الاختيار');
   } finally { dom.window.close(); }
 });
 
-test('المنيو: الضغط على (+) بيفتح نفس ورقة الخطوات — مفيش طلب من غير ما يشوف التفاصيل', async () => {
+test('المنيو: الضغط على (+) بيفتح نفس ورقة الإضافات — مفيش طلب من غير ما تشوف التفاصيل', async () => {
   const { dom, d } = await menuPage(MENU_DATA);
   try {
     await until(() => d.querySelector('.addBtn'));
     d.querySelector('.addBtn').click();
-    await until(() => d.querySelector('.stepper .step'));
-    assert.ok(d.querySelector('.sheetHero'), 'زر (+) بيفتح ورقة التفاصيل');
+    await until(() => d.querySelector('#itemSend'));
+    assert.ok(d.querySelector('#itemSend'), 'زر (+) بيفتح ورقة الإضافات');
     assert.ok(d.querySelector('#bar').style.display !== 'flex', 'الصنف ميتزودش في السلة لوحده');
+  } finally { dom.window.close(); }
+});
+
+test('المنيو: الشريط بيتحرك لوحده وبيستجيب للسحب', async () => {
+  const many = Array.from({ length: 8 }, (_, i) => menuItem({ id: 'i' + i, name: 'صنف' + i }));
+  const { dom, d } = await menuPage({ ...MENU_DATA, menu: [{ id: 'c1', name: 'مشروبات', items: many }] });
+  try {
+    await until(() => d.querySelector('#strip .item'));
+    const stripEl = d.querySelector('#strip');
+    assert.equal(stripEl.dataset.auto, '1', 'الحركة التلقائية شغالة');
+    const before = Number(stripEl.dataset.offset);
+    await new Promise((r) => setTimeout(r, 220));
+    const after = Number(stripEl.dataset.offset);
+    assert.ok(after > before, `الشريط لازم يتحرك لوحده (${before} → ${after})`);
+    // سحب بالإيد: المحتوى لازم يتحرك مع الإيد
+    stripEl.dispatchEvent(new dom.window.MouseEvent('pointerdown', { clientX: 200, bubbles: true, cancelable: true }));
+    stripEl.dispatchEvent(new dom.window.MouseEvent('pointermove', { clientX: 260, bubbles: true, cancelable: true }));
+    const dragged = Number(stripEl.dataset.offset);
+    stripEl.dispatchEvent(new dom.window.MouseEvent('pointerup', { clientX: 260, bubbles: true, cancelable: true }));
+    assert.ok(dragged > after, `السحب لازم يحرّك الشريط (${after} → ${dragged})`);
+  } finally { dom.window.close(); }
+});
+
+test('المنيو: المستطيل الأصفر اتشال نهائيًا والطلبات دايمًا متاحة', async () => {
+  const { dom, d } = await menuPage(MENU_DATA);
+  try {
+    await until(() => d.querySelector('#menu .item'));
+    // المستطيل الأصفر مابيشتغلش أول تحميل
+    assert.equal(d.querySelector('.orderRect'), null, 'المستطيل الأصفر مابيشتغلش');
+    assert.equal(d.querySelector('#orderRect'), null, 'المستطيل الأصفر مابيشتغلش');
+    // ولا لما السلة تفتح
+    d.querySelector('#fbOrder').click();
+    await until(() => d.querySelector('#send'));
+    assert.equal(d.querySelector('.orderRect'), null, 'المستطيل الأصفر مابيشتغلش في السلة');
+    assert.equal(d.querySelector('#orderRect'), null, 'المستطيل الأصفر مابيشتغلش في السلة');
+    // الطلبات متاحة من زر «طلباتك» في السلة
+    const ordersBtn = d.querySelector('#cartOrders');
+    assert.ok(ordersBtn, 'لازم فيه زر «طلباتك» في السلة');
+    ordersBtn.click();
+    await until(() => d.querySelector('#mine').style.display !== 'none');
+    assert.notEqual(d.querySelector('#mine').style.display, 'none', 'قسم الطلبات اتفتح');
+    // المستطيل مايرجعش تاني
+    d.querySelector('#fbOrder').click();
+    await until(() => d.querySelector('#send'));
+    assert.equal(d.querySelector('#orderRect'), null, 'المستطيل مايرجعش تاني');
   } finally { dom.window.close(); }
 });
 
@@ -247,5 +314,7 @@ test('الفوتر بيتعرض دايمًا، ومعاه روابط السوش�
     await until(() => d.querySelector('#foot .footCard'));
     assert.ok(d.querySelector('#foot .footCard'), 'كارت الفوتر موجود');
     assert.ok(d.querySelector('#foot .social-link'), 'رابط السوشيال موجود');
+    assert.match(d.querySelector('#foot .footHead').textContent, /انضم ل عيلتنا/, 'عنوان السوشيال الجديد');
+    assert.match(d.querySelector('#foot .footSub').textContent, /خليك متابع عروضنا/, 'سطر «خليك متابع عروضنا»');
   } finally { dom.window.close(); }
 });

@@ -1426,9 +1426,12 @@ function renderCats() {
   el.innerHTML = MENU.map(cat => `
     <div class="card" style="padding:14px" id="cat-${esc(cat.id)}">
       <div class="catHead">
-        <div>
-          <h3>${esc(cat.name)} ${!cat.is_visible ? '<span class="badge off">مخفي</span>' : '<span class="badge on">ظاهر</span>'}</h3>
-          <div class="muted">${n2(cat.items.length)} صنف</div>
+        <div style="display:flex;gap:10px;align-items:center;min-width:0">
+          <div class="thumb" style="width:48px;height:48px" id="catThumb-${esc(cat.id)}">${cat.image_path ? `<img src="${esc(cat.image_path)}" alt="">` : 'صورة'}</div>
+          <div style="min-width:0">
+            <h3>${esc(cat.name)} ${!cat.is_visible ? '<span class="badge off">مخفي</span>' : '<span class="badge on">ظاهر</span>'}</h3>
+            <div class="muted">${n2(cat.items.length)} صنف</div>
+          </div>
         </div>
         <div class="catActions">
           <button class="btn sec sm" data-act="addItem" data-cat="${esc(cat.id)}">+ صنف</button>
@@ -1485,6 +1488,16 @@ function showNewCatForm() {
         <div class="field"><label>اسم القسم</label><input id="newCatName" placeholder="مثلاً: مشروبات ساخنة"></div>
         <div class="field"><label>الترتيب (رقم)</label><input id="newCatSort" type="number" dir="ltr" value="0"></div>
       </div>
+      <div class="field">
+        <label>صورة القسم (اختياري)</label>
+        <div class="logoRow">
+          <div class="thumb" style="width:72px;height:72px" id="newCatImgPrev">صورة</div>
+          <div style="flex:1;min-width:220px">
+            <input id="newCatImgFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            <p class="muted" style="margin-top:6px">صورة واضحة وصغيرة (حد أقصى 500KB). من غير صورة المنيو بيفضل نضيف.</p>
+          </div>
+        </div>
+      </div>
       <div class="actions">
         <button class="btn sm" id="saveNewCat">حفظ القسم</button>
         <button class="btn sec sm" id="cancelNewCat">إلغاء</button>
@@ -1492,13 +1505,31 @@ function showNewCatForm() {
       <p class="err" id="newCatErr"></p>
     </div>`;
   $('#cancelNewCat').onclick = () => { box.innerHTML = ''; };
+  const prev = $('#newCatImgFile');
+  if (prev) prev.onchange = () => {
+    const f = prev.files && prev.files[0];
+    const box2 = $('#newCatImgPrev');
+    if (!f || !box2) return;
+    box2.innerHTML = `<img src="${esc(URL.createObjectURL(f))}" alt="">`;
+  };
   $('#saveNewCat').onclick = async () => {
     const name = $('#newCatName').value.trim();
     const sort = Number($('#newCatSort').value || 0);
     const err = $('#newCatErr'); err.textContent = '';
     if (!name) { err.textContent = 'اكتب اسم القسم.'; return; }
     try {
-      await api('/categories', 'POST', { name, sort });
+      const res = await api('/categories', 'POST', { name, sort });
+      const catId = res?.category?.id;
+      // الصورة (لو موجودة) بتترفع بعد ما القسم يتحفظ — عشان نربطها بالقسم.
+      const file = $('#newCatImgFile')?.files?.[0];
+      if (catId && file) {
+        if (file.size > 512 * 1024) throw new Error('الصورة كبيرة. أقصى حجم 500KB.');
+        const dataUrl = await fileToDataUrl(file);
+        const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+        if (!m) throw new Error('bad_data_url');
+        const up = await api('/upload', 'POST', { kind: 'category', filename: file.name, content_type: m[1], data_base64: m[2] });
+        await api('/categories/' + encodeURIComponent(catId), 'PATCH', { image_path: up.url });
+      }
       box.innerHTML = '';
       await renderMenu();
     } catch (e) { err.textContent = say(e); }
@@ -1534,13 +1565,31 @@ function showCatEditor(catId) {
         <div class="field"><label>اسم القسم</label><input id="ecName-${catId}" value="${esc(cat.name)}"></div>
         <div class="field"><label>الترتيب</label><input id="ecSort-${catId}" type="number" dir="ltr" value="${esc(String(cat.sort||0))}"></div>
       </div>
+      <div class="field">
+        <label>صورة القسم (اختياري)</label>
+        <div class="logoRow">
+          <div class="thumb" style="width:72px;height:72px" id="ecImgPrev-${catId}">${cat.image_path ? `<img src="${esc(cat.image_path)}" alt="">` : 'صورة'}</div>
+          <div style="flex:1;min-width:220px">
+            <input id="ecImgFile-${catId}" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            <div class="actions" style="margin-top:8px">
+              <button class="btn sec sm" type="button" id="ecImgUpload-${catId}">رفع الصورة</button>
+              ${cat.image_path ? `<button class="btn sec sm" type="button" id="ecImgRemove-${catId}">إزالة الصورة</button>` : ''}
+            </div>
+            <p class="muted" style="margin-top:6px">صورة واضحة وصغيرة (حد أقصى 500KB). من غير صورة المنيو بيفضل نضيف.</p>
+          </div>
+        </div>
+      </div>
       <div class="actions">
         <button class="btn sm" id="ecSave-${catId}">حفظ</button>
         <button class="btn sec sm" id="ecCancel-${catId}">إلغاء</button>
       </div>
       <p class="err" id="ecErr-${catId}"></p>
+      <p class="okmsg" id="ecOk-${catId}"></p>
     </div>`;
   document.getElementById('ecCancel-' + catId).onclick = () => { box.innerHTML = ''; };
+  document.getElementById('ecImgUpload-' + catId).onclick = () => uploadCatImage(catId);
+  const rm = document.getElementById('ecImgRemove-' + catId);
+  if (rm) rm.onclick = () => removeCatImage(catId);
   document.getElementById('ecSave-' + catId).onclick = async () => {
     const err = document.getElementById('ecErr-' + catId); err.textContent = '';
     try {
@@ -1551,6 +1600,45 @@ function showCatEditor(catId) {
       await renderMenu();
     } catch (e) { err.textContent = say(e); }
   };
+}
+
+// رفع صورة القسم: نرفع الملف الأول، وبعدين نربطه بالقسم.
+async function uploadCatImage(catId) {
+  if (!catId) { alert('احفظ القسم الأول وبعدين ارفع الصورة.'); return; }
+  const err = document.getElementById('ecErr-' + catId);
+  const ok = document.getElementById('ecOk-' + catId);
+  if (err) err.textContent = '';
+  if (ok) ok.textContent = '';
+  const input = document.getElementById('ecImgFile-' + catId);
+  const file = input?.files?.[0];
+  if (!file) { if (err) err.textContent = 'اختار صورة الأول.'; return; }
+  if (file.size > 512 * 1024) { if (err) err.textContent = 'الصورة كبيرة. أقصى حجم 500KB.'; return; }
+  try {
+    const dataUrl = await fileToDataUrl(file);
+    const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+    if (!m) throw new Error('bad_data_url');
+    const up = await api('/upload', 'POST', { kind: 'category', filename: file.name, content_type: m[1], data_base64: m[2] });
+    await api('/categories/' + encodeURIComponent(catId), 'PATCH', { image_path: up.url });
+    await renderMenu();
+    showCatEditor(catId);
+    const ok2 = document.getElementById('ecOk-' + catId);
+    if (ok2) ok2.textContent = 'الصورة اترفعت.';
+  } catch (e) { if (err) err.textContent = say(e); }
+}
+
+async function removeCatImage(catId) {
+  if (!catId) return;
+  const err = document.getElementById('ecErr-' + catId);
+  const ok = document.getElementById('ecOk-' + catId);
+  if (err) err.textContent = '';
+  if (ok) ok.textContent = '';
+  try {
+    await api('/categories/' + encodeURIComponent(catId), 'PATCH', { image_path: null });
+    await renderMenu();
+    showCatEditor(catId);
+    const ok2 = document.getElementById('ecOk-' + catId);
+    if (ok2) ok2.textContent = 'الصورة اتشالت.';
+  } catch (e) { if (err) err.textContent = say(e); }
 }
 
 async function toggleCat(catId) {
