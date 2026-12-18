@@ -12,7 +12,9 @@ import { hashSecret } from '../lib/passwords.mjs';
 import { parseMenuText, parseJsonLoose, normalizeMenu, toPiasters, normalizeDigits, providerChain, PROVIDERS } from '../lib/ai-menu.mjs';
 
 requireDisposableDb(process.env, ['ADMIN_DATABASE_URL', 'APP_DATABASE_URL', 'PLATFORM_DATABASE_URL']);
-process.env.SESSION_SECRET ||= randomBytes(32).toString('hex');
+// لو القيمة جاية من CI (أو YAML مسيء) قصيرة، نولّد واحدة سليمة بدل ما
+// كل تسجيل دخول للموظف يرجع 500 بسبب «SESSION_SECRET لازم يكون ٣٢ حرف».
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) process.env.SESSION_SECRET = randomBytes(32).toString('hex');
 
 const admin = new pg.Pool({ ...pgConfig(process.env.ADMIN_DATABASE_URL, 'ADMIN_DATABASE_URL'), max: 1 });
 const run = randomBytes(3).toString('hex');
