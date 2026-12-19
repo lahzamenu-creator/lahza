@@ -1,39 +1,674 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>لحظة | حسابات المنصة</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f7f5;color:#142f48;font:15px/1.7 system-ui,sans-serif}.header{background:#142f48;color:white;padding:20px}.wrap{width:min(1100px,calc(100% - 32px));margin:24px auto}.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.card{background:white;border:1px solid #dce9e1;border-radius:16px;padding:18px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.metric{border:1px solid #e4eee8;background:#f8fbf9;border-radius:12px;padding:10px}.metric span{display:block;color:#6a7f73;font-size:12px}.metric b{overflow-wrap:anywhere}.badge{display:inline-block;padding:3px 10px;border-radius:20px;background:#e6f6ed;color:#16764f;font-size:12px;font-weight:700}.warn{background:#fff5e4;color:#91581c}.muted{color:#647b70}.err{color:#a02f2f}button,input{font:inherit;border-radius:9px;padding:10px;border:1px solid #ccdcd2}button{background:#197b53;color:white;cursor:pointer}button:disabled{opacity:.5}.login{max-width:440px}.login input,.login button{display:block;width:100%;margin:8px 0}[hidden]{display:none!important}</style></head><body><header class="header"><b>لحظة · لوحة المنصة</b></header><main class="wrap"><div class="bar"><div><h1>حسابات العملاء</h1><p class="muted">بيانات صاحب المكان والاشتراك وأعداد الترابيزات والمستخدمين فقط</p></div><button id="refresh">تحديث</button></div><p class="muted">نسخة تطوير — إجراءات الاشتراك غير جاهزة للاستخدام قبل الاختبار</p><section id="login" class="card login" hidden><h2>دخول أدمن المنصة</h2><input id="username" autocomplete="username" placeholder="اسم المستخدم"><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"><button id="signIn">دخول</button></section><p id="error" class="err" role="alert" aria-live="polite"></p><section id="clients"></section><button id="more" hidden>عرض المزيد</button><section id="pendingSection" hidden><h2>تسجيل لم يكتمل</h2><p class="muted">حسابات أكدت الإيميل وبدأت إنشاء المكان، لكن مفيش مكان مكتمل مرتبط بيها. قد تكون المحاولة جارية الآن.</p><p id="pendingError" class="err" role="status"></p><div id="pendingList"></div><button id="morePending" hidden>عرض المزيد</button></section></main><script>
-const $=x=>document.querySelector(x),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let offset=0, loading=false, actionBusy=false, pendingOffset=0, pendingLoading=false;
-const formatDate=v=>{if(!v)return 'غير محدد';const x=new Date(v);return Number.isNaN(x.getTime())?'غير محدد':new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium'}).format(x)};
-async function api(path,body){const r=await fetch('/api/p'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'error'),{status:r.status});return j}
-const metric=(label,value)=>`<div class="metric"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
-function card(c){const unlinked=!c.owner_name;const status={trial:'تجربة',active:'نشط',suspended:'موقوف'}[c.venue_status]||c.venue_status;return `<article class="card"><div class="bar"><div><h2>${esc(c.venue_name)}</h2><p class="muted">${esc(c.slug)}</p></div><div><span class="badge">${esc(status)}</span> ${unlinked?'<span class="badge warn">غير مرتبط بحساب</span>':'<span class="badge">حساب مرتبط</span>'}</div></div><div class="grid">${metric('اسم صاحب الحساب',c.owner_name||'غير مرتبط')}${metric('الإيميل',c.owner_email||'—')}${metric('التليفون',c.owner_phone||'—')}${metric('عدد الترابيزات',c.table_count)}${metric('المستخدمين النشطين',c.active_staff_count)}${metric('نهاية التجربة',formatDate(c.trial_ends_at))}${metric('نهاية الاشتراك أو التجربة',formatDate(c.subscription_ends_at))}${metric('تاريخ إنشاء المكان',formatDate(c.venue_created_at))}</div><div class="actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"><button type="button" data-action="renew_3_months" data-id="${esc(c.tenant_id)}">تجديد 3 شهور</button><button type="button" data-action="renew_12_months" data-id="${esc(c.tenant_id)}">تجديد سنة</button><button type="button" data-action="add_days" data-id="${esc(c.tenant_id)}">إضافة أيام</button><button type="button" data-action="${c.venue_status==='suspended'?'reactivate':'suspend'}" data-id="${esc(c.tenant_id)}">${c.venue_status==='suspended'?'إعادة التشغيل':'إيقاف'}</button></div></article>`}
-async function load(reset=true){if(loading)return;loading=true;$('#refresh').disabled=true;$('#error').textContent='';if(reset){offset=0;$('#clients').innerHTML=''}$('#more').disabled=true;try{const data=await api('/clients?offset='+offset);$('#login').hidden=true;$('#clients').insertAdjacentHTML('beforeend',data.clients.map(card).join(''));if(reset&&!data.clients.length)$('#clients').innerHTML='<div class="card muted">لا توجد حسابات لعرضها</div>';offset=data.next_offset;$('#more').hidden=!data.has_more;if(reset)await loadPending(true)}catch(e){if(e.status===401){$('#login').hidden=false;$('#more').hidden=true;$('#pendingSection').hidden=true;$('#pendingList').innerHTML=''}else $('#error').textContent='تعذر تحميل الحسابات';}finally{loading=false;$('#refresh').disabled=false;$('#more').disabled=false}}
-function pendingCard(c){return `<article class="card"><span class="badge warn">الإيميل متحقق · المكان غير مكتمل</span><div class="grid">${metric('اسم صاحب الحساب',c.owner_name)}${metric('الإيميل',c.owner_email)}${metric('التليفون',c.owner_phone)}${metric('بداية المحاولة',formatDate(c.first_verified_at))}${metric('آخر محاولة',formatDate(c.updated_at))}</div></article>`}
-async function loadPending(reset=true){
- if(pendingLoading)return;pendingLoading=true;$('#pendingError').textContent='';$('#morePending').disabled=true;
- if(reset){pendingOffset=0;$('#pendingList').innerHTML='';$('#pendingSection').hidden=false}
- try{const data=await api('/incomplete-signups?offset='+pendingOffset);$('#pendingList').insertAdjacentHTML('beforeend',data.signups.map(pendingCard).join(''));if(reset&&!data.signups.length)$('#pendingList').innerHTML='<div class="card muted">لا توجد محاولات مسجلة غير مكتملة</div>';pendingOffset=data.next_offset;$('#morePending').hidden=!data.has_more}
- catch(e){$('#pendingList').innerHTML='';$('#morePending').hidden=true;if(e.status===401){$('#pendingSection').hidden=true;$('#login').hidden=false}else $('#pendingError').textContent='تعذر تحميل التسجيل غير المكتمل'}
- finally{pendingLoading=false;$('#morePending').disabled=false}
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#122a40">
+<title>لحظة | لوحة المنصة</title><style>
+:root{
+  --ink:#122a40; --ink2:#1d3d5c; --green:#197b53; --green-d:#136240; --green-s:#e8f7ee;
+  --cream:#f4f8f6; --card:#fff; --line:#dfeae4; --line2:#eef4f1; --muted:#61768a;
+  --warn:#91581c; --warn-s:#fff5e4; --bad:#a02f2f; --bad-s:#fdeeee; --r:16px;
+  --sh:0 10px 30px -18px rgba(18,42,64,.35);
 }
-$('#morePending').onclick=()=>loadPending(false);
-// Keep the same idempotency key after a network failure or refresh. A different action
-// is blocked until the previous result is resolved, avoiding accidental double renewal.
-$('#clients').onclick=async e=>{
- const b=e.target.closest('[data-action]');if(!b||b.disabled||actionBusy||loading)return;
- const id=b.dataset.id, action=b.dataset.action, key='lz_subscription_pending_'+id;
- let pending;try{pending=JSON.parse(sessionStorage.getItem(key)||'null')}catch{$('#error').textContent='تعذر حفظ رقم العملية بأمان؛ الإجراء لم يُنفّذ';return}
- let days=null;
- if(pending && pending.action!==action){$('#error').textContent='فيه عملية سابقة نتيجتها غير مؤكدة؛ أعد نفس الإجراء الأول';return}
- if(action==='add_days'){
-   if(pending)days=pending.days;
-   else {const value=prompt('عدد الأيام من 1 إلى 3650');if(value===null)return;days=Number(value);if(!Number.isInteger(days)||days<1||days>3650){$('#error').textContent='اكتب عدد أيام صحيح من 1 إلى 3650';return}}
- }
- const labels={renew_3_months:'تجديد 3 شهور',renew_12_months:'تجديد سنة',add_days:'إضافة '+days+' يوم',suspend:'إيقاف الحساب',reactivate:'إعادة تشغيل الحساب'};
- if(!confirm('تأكيد '+labels[action]+'؟'+(['renew_3_months','renew_12_months','add_days'].includes(action)?' المدة تضاف من نهاية الاشتراك أو من الآن لو منتهي، ولن يتفعّل حساب موقوف تلقائيًا.':'')))return;
- if(!pending){if(!globalThis.crypto?.randomUUID){$('#error').textContent='المتصفح لا يدعم إنشاء رقم عملية آمن';return}pending={action,days,request_id:crypto.randomUUID()};try{sessionStorage.setItem(key,JSON.stringify(pending))}catch{$('#error').textContent='تعذر حفظ رقم العملية بأمان؛ الإجراء لم يُنفّذ';return}}
- const body={action,request_id:pending.request_id};if(action==='add_days')body.days=days;
- actionBusy=true;b.disabled=true;$('#error').textContent='';try{await api('/clients/'+encodeURIComponent(id)+'/subscription',body);sessionStorage.removeItem(key);await load(true)}catch(err){if(err.status>=400&&err.status<500&&err.status!==408&&err.status!==429)sessionStorage.removeItem(key);$('#error').textContent='تعذر تأكيد نتيجة العملية؛ أعد نفس الإجراء للتحقق قبل أي تعديل آخر'}finally{actionBusy=false;b.disabled=false}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.65 "Segoe UI",system-ui,-apple-system,"Noto Kufi Arabic",Tahoma,sans-serif;
+  padding-bottom:env(safe-area-inset-bottom);overflow-x:hidden}
+img{max-width:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+
+/* ── الهيدر */
+.top{position:sticky;top:0;z-index:40;background:linear-gradient(150deg,var(--ink) 0%,var(--ink2) 62%,#1d4a63 100%);color:#fff;
+  padding:calc(12px + env(safe-area-inset-top)) 0 12px;box-shadow:0 12px 28px -20px rgba(18,42,64,.8)}
+.topIn{width:min(1120px,calc(100% - 28px));margin:auto;display:flex;align-items:center;gap:12px}
+.mark{width:42px;height:42px;border-radius:13px;background:#fff;display:grid;place-items:center;flex:0 0 auto;box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
+.mark img{width:32px;height:32px;object-fit:contain}
+.top h1{margin:0;font-size:1.05rem;font-weight:800;letter-spacing:.2px;display:flex;flex-direction:column;line-height:1.25}
+.top h1 small{font-size:.72rem;font-weight:600;opacity:.72;letter-spacing:0}
+.topAct{margin-inline-start:auto;display:flex;gap:8px}
+.iconBtn{width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.13);color:#fff;display:grid;place-items:center;font-size:1.15rem;
+  transition:background .15s,transform .12s}
+.iconBtn:active{transform:scale(.94)}
+.iconBtn:disabled{opacity:.45}
+.iconBtn.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── الحاوية */
+.wrap{width:min(1120px,calc(100% - 28px));margin:18px auto 40px}
+
+/* ── شريط الأرقام */
+.stats{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}
+.stats::-webkit-scrollbar{display:none}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;box-shadow:var(--sh);flex:0 0 auto;min-width:98px}
+@media(min-width:760px){.stats{display:grid;grid-template-columns:repeat(5,1fr);overflow:visible}.stat{min-width:0}}
+.stat span{display:block;font-size:.72rem;color:var(--muted);font-weight:600}
+.stat b{display:block;font-size:1.25rem;font-weight:800;letter-spacing:-.5px;margin-top:1px}
+.stat.good b{color:var(--green)}
+.stat.warn b{color:var(--warn)}
+
+/* ── البحث والفلاتر */
+.toolbar{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--sh);margin-bottom:14px}
+.search{position:relative;display:flex;align-items:center}
+.search input{width:100%;padding:12px 42px 12px 12px;border:1.5px solid var(--line);border-radius:13px;background:#fbfdfc;font-size:16px}
+.search input:focus{outline:none;border-color:var(--green);background:#fff}
+.search .ico{position:absolute;inset-inline-start:12px;color:var(--muted);font-size:1rem;pointer-events:none}
+.chips{display:flex;gap:7px;margin-top:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#f2f7f4;color:var(--ink2);font-size:.84rem;font-weight:700;
+  border:1px solid transparent;white-space:nowrap;transition:background .15s,color .15s}
+.chip.on{background:var(--green);color:#fff}
+.chip b{opacity:.7;font-weight:700;margin-inline-start:4px;font-size:.78rem}
+
+/* ── كارت المكان */
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px;box-shadow:var(--sh);
+  display:flex;flex-direction:column;gap:11px;break-inside:avoid}
+.cardHead{display:flex;align-items:flex-start;gap:10px}
+.cardHead h3{margin:0;font-size:1.05rem;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.slug{font-size:.78rem;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:start;
+  overflow-wrap:anywhere;margin-top:2px}
+.badges{margin-inline-start:auto;display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex:0 0 auto}
+.badge{display:inline-block;padding:4px 11px;border-radius:999px;background:var(--green-s);color:var(--green-d);font-size:.74rem;font-weight:800;white-space:nowrap}
+.badge.warn{background:var(--warn-s);color:var(--warn)}
+.badge.bad{background:var(--bad-s);color:var(--bad)}
+.badge.mute{background:#eef3f1;color:var(--muted)}
+.who{display:flex;align-items:center;gap:10px;background:#f7fbf9;border:1px solid var(--line2);border-radius:13px;padding:10px 12px}
+.avatar{width:38px;height:38px;border-radius:12px;background:linear-gradient(140deg,var(--green),#2aa06c);color:#fff;display:grid;place-items:center;
+  font-weight:800;font-size:1rem;flex:0 0 auto}
+.who .txt{min-width:0}
+.who b{display:block;font-size:.92rem;font-weight:700;overflow-wrap:anywhere}
+.who a{display:block;font-size:.8rem;color:var(--muted);text-decoration:none;direction:ltr;text-align:start;overflow-wrap:anywhere}
+.who a:hover{color:var(--green)}
+.rows{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:760px){.rows{grid-template-columns:repeat(4,1fr)}}
+.rowi{background:#fafcfb;border:1px solid var(--line2);border-radius:12px;padding:8px 10px;min-width:0}
+.rowi span{display:block;font-size:.7rem;color:var(--muted);font-weight:600}
+.rowi b{display:block;font-size:.95rem;font-weight:800;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowi b.d{font-size:.85rem}
+.rowi.alert b{color:var(--warn)}
+.acts{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:auto;padding-top:3px}
+.btn{padding:11px 10px;border-radius:11px;background:var(--green);color:#fff;font-weight:700;font-size:.83rem;transition:filter .15s,transform .12s;
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:#f1f6f3;color:var(--ink2);border:1px solid var(--line)}
+.btn.danger{background:var(--bad-s);color:var(--bad)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5}
+.more{display:block;margin:14px auto 0;padding:12px 26px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+  font-weight:700;color:var(--ink2);box-shadow:var(--sh)}
+.empty{text-align:center;color:var(--muted);padding:34px 14px;background:var(--card);border:1px dashed var(--line);border-radius:var(--r)}
+.empty b{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:4px}
+
+/* ── skeletons */
+.sk{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px;box-shadow:var(--sh)}
+.sk i{display:block;height:12px;border-radius:7px;background:linear-gradient(90deg,#eef4f1,#f7fbf9,#eef4f1);background-size:200% 100%;
+  animation:sh 1.2s ease-in-out infinite;margin-bottom:9px}
+.sk i.w40{width:40%}.sk i.w70{width:70%}.sk i.w90{width:90%}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ── التفاصيل القابلة للطي */
+details.fold{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-top:16px;box-shadow:var(--sh);overflow:hidden}
+details.fold>summary{padding:14px 16px;font-weight:800;cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .ar{margin-inline-start:auto;transition:transform .2s;color:var(--muted)}
+details.fold[open]>summary .ar{transform:rotate(180deg)}
+.foldBody{padding:0 16px 16px;border-top:1px solid var(--line2);padding-top:12px}
+
+/* ── الورقة السفلية (bottom sheet) */
+.backdrop{position:fixed;inset:0;background:rgba(10,25,38,.5);backdrop-filter:blur(3px);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+.backdrop.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:61;inset-inline:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;padding:8px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow:0 -12px 40px -12px rgba(18,42,64,.4);transform:translateY(102%);transition:transform .26s cubic-bezier(.32,.72,.3,1);max-height:88vh;overflow:auto;pointer-events:none}
+.sheet.on{transform:translateY(0);pointer-events:auto}
+@media(min-width:760px){.sheet{inset-inline:auto;left:50%;bottom:auto;top:50%;transform:translate(-50%,-46%) scale(.97);width:min(460px,92vw);
+  border-radius:20px;padding-bottom:20px;opacity:0;transition:opacity .2s,transform .2s}
+  .sheet.on{transform:translate(-50%,-50%);opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.grab{width:42px;height:4px;border-radius:99px;background:#d7e3dd;margin:4px auto 8px}
+@media(min-width:760px){.grab{display:none}}
+.sheet h3{margin:0 0 4px;font-size:1.1rem;font-weight:800}
+.sheet p{margin:0 0 14px;color:var(--muted);font-size:.88rem}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:.8rem;font-weight:700;margin-bottom:5px;color:var(--ink2)}
+.field input{width:100%;padding:13px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:#fbfdfc}
+.field input:focus{outline:none;border-color:var(--green);background:#fff}
+.quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.quick button{padding:8px 13px;border-radius:999px;background:#f1f6f3;border:1px solid var(--line);font-weight:700;font-size:.82rem;color:var(--ink2)}
+.sheetActions{display:flex;gap:9px;margin-top:6px}
+.sheetActions .btn{flex:1;padding:13px}
+
+/* ── الحساب */
+#sheetBody.acct .profile{padding:10px 11px;margin-bottom:11px}
+#sheetBody.acct .profile .avatar{width:42px;height:42px;font-size:1.05rem}
+#sheetBody.acct .field{margin-bottom:9px}
+#sheetBody.acct .divider{margin:12px 0}
+#sheetBody.acct .subHead{margin-bottom:7px}
+#sheetBody.acct .hint{margin-top:4px;font-size:.76rem}
+.profile{display:flex;align-items:center;gap:12px;background:#f7fbf9;border:1px solid var(--line2);border-radius:14px;padding:12px;margin-bottom:14px}
+.profile .avatar{width:46px;height:46px;border-radius:14px;font-size:1.15rem}
+.profile .txt{min-width:0}
+.profile b{display:block;font-size:1rem;font-weight:800;overflow-wrap:anywhere}
+.profile small{display:block;color:var(--muted);font-size:.78rem}
+.divider{height:1px;background:var(--line2);margin:16px 0}
+.subHead{font-size:.82rem;font-weight:800;color:var(--ink2);margin:0 0 10px}
+.hint{font-size:.78rem;color:var(--muted);margin:6px 0 0}
+.hint.bad{color:var(--bad);font-weight:700}
+.meter{height:5px;border-radius:99px;background:#e9f0ec;overflow:hidden;margin-top:7px}
+.meter i{display:block;height:100%;width:0;background:var(--bad);border-radius:99px;transition:width .2s,background .2s}
+.meter.ok i{background:var(--green)}
+.meter.mid i{background:#e0a12a}
+
+/* ── التوست */
+.toast{position:fixed;z-index:80;inset-inline:14px;bottom:calc(16px + env(safe-area-inset-bottom));margin:auto;max-width:440px;
+  background:var(--ink);color:#fff;padding:13px 16px;border-radius:14px;box-shadow:0 16px 40px -14px rgba(0,0,0,.6);
+  font-size:.9rem;font-weight:600;opacity:0;transform:translateY(16px);transition:opacity .22s,transform .22s;pointer-events:none}
+.toast.on{opacity:1;transform:translateY(0)}
+.toast.bad{background:var(--bad)}
+.toast.good{background:var(--green-d)}
+
+/* ── الدخول */
+.login{max-width:430px;margin:6px auto 0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 20px;box-shadow:var(--sh)}
+.login .mark{width:56px;height:56px;border-radius:18px;margin:0 auto 12px;box-shadow:none;background:var(--green-s)}
+.login .mark img{width:42px;height:42px}
+.login h2{margin:0 0 4px;font-size:1.15rem;text-align:center}
+.login p.sub{margin:0 0 18px;text-align:center;color:var(--muted);font-size:.86rem}
+.login input{width:100%;padding:13px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px;font-size:16px;background:#fbfdfc}
+.login input:focus{outline:none;border-color:var(--green);background:#fff}
+.login .btn{width:100%;padding:14px;font-size:1rem;border-radius:13px}
+.err{color:var(--bad);font-size:.88rem;font-weight:600;min-height:1.2em;margin:0 0 8px;text-align:center}
+.note{background:var(--warn-s);color:var(--warn);border-radius:13px;padding:11px 13px;font-size:.83rem;font-weight:600;margin-bottom:14px;
+  display:flex;gap:8px;align-items:flex-start}
+.foot{text-align:center;color:var(--muted);font-size:.78rem;margin-top:22px}
+</style></head><body>
+
+<header class="top"><div class="topIn">
+  <div class="mark"><img src="/favicon.png" alt=""></div>
+  <h1>لوحة المنصة<small>لحظة · حسابات العملاء</small></h1>
+  <div class="topAct">
+    <button id="accountBtn" class="iconBtn" type="button" aria-label="حسابي" hidden>👤</button>
+    <button id="refresh" class="iconBtn" type="button" aria-label="تحديث">↻</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section id="stats" class="stats" hidden></section>
+
+  <section id="toolbar" class="toolbar" hidden>
+    <div class="search">
+      <span class="ico">🔍</span>
+      <input id="q" type="search" inputmode="search" placeholder="دور باسم المكان أو صاحب الحساب…" aria-label="بحث">
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <div id="error" class="err" role="alert" aria-live="polite"></div>
+
+  <section id="clients"></section>
+  <button id="more" class="more" hidden type="button">عرض المزيد</button>
+  <button id="loadAll" class="more" hidden type="button">تحميل كل الحسابات</button>
+
+  <details class="fold" id="pendingSection" hidden>
+    <summary><span>تسجيل لم يكتمل</span><span class="ar">⌄</span></summary>
+    <div class="foldBody">
+      <p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">حسابات أكدت الإيميل وبدأت إنشاء المكان، لكن مفيش مكان مكتمل مرتبط بيها.</p>
+      <div id="pendingList"></div>
+      <button id="morePending" class="more" hidden type="button">عرض المزيد</button>
+    </div>
+  </details>
+
+  <section id="login" class="login" hidden>
+    <div class="mark"><img src="/favicon.png" alt=""></div>
+    <h2>دخول أدمن المنصة</h2>
+    <p class="sub">بيانات صاحب النظام</p>
+    <input id="username" autocomplete="username" placeholder="اسم المستخدم" aria-label="اسم المستخدم">
+    <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور">
+    <button id="signIn" class="btn" type="button">دخول</button>
+    <p id="loginError" class="err" role="alert" aria-live="polite" style="margin:10px 0 0"></p>
+  </section>
+
+  <p class="foot">لحظة · كل الحقوق محفوظة</p>
+</main>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="grab"></div>
+  <h3 id="sheetTitle"></h3>
+  <p id="sheetSub"></p>
+  <div id="sheetBody"></div>
+  <div class="sheetActions" id="sheetActions">
+    <button id="sheetCancel" class="btn ghost" type="button">إلغاء</button>
+    <button id="sheetOk" class="btn" type="button">تمام</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=x=>document.querySelector(x);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtNum=n=>Number(n||0).toLocaleString('en-US');
+const dateFmt=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'numeric',month:'short'});
+const dateFmtY=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'numeric',month:'short',year:'numeric'});
+const fmtDate=(v,full=false)=>{if(!v)return'—';const d=new Date(v);if(Number.isNaN(d.getTime()))return'—';
+  return (full||d.getFullYear()!==new Date().getFullYear())?dateFmtY.format(d):dateFmt.format(d)};
+const initials=n=>{
+  const parts=String(n||'?').trim().split(/\s+/).filter(Boolean);
+  if(!parts.length)return '؟';
+  if(/^[\x00-\x7F]+$/.test(parts[0]))return parts[0].slice(0,2).toUpperCase();
+  return parts.slice(0,2).map(w=>w[0]).join('');
 };
-$('#refresh').onclick=()=>load(true);$('#more').onclick=()=>load(false);$('#signIn').onclick=async()=>{try{$('#error').textContent='';await api('/login',{login:$('#username').value,secret:$('#password').value});$('#password').value='';await load(true)}catch{$('#error').textContent='تعذر تسجيل الدخول'}};load();
+
+let offset=0, loading=false, actionBusy=false, pendingOffset=0, pendingLoading=false;
+let allLoaded=false, query='', filter='all';
+
+const STATUS={trial:'تجربة',active:'نشط',suspended:'موقوف'};
+const FILTERS=[
+  {id:'all',label:'الكل'},
+  {id:'active',label:'نشط'},
+  {id:'trial',label:'تجربة'},
+  {id:'suspended',label:'موقوف'},
+  {id:'unlinked',label:'غير مرتبط'},
+];
+
+async function api(path,body){
+  const r=await fetch('/api/p'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.error||'error'),{status:r.status});
+  return j;
+}
+function toast(msg,kind){
+  const t=$('#toast');t.textContent=msg;t.className='toast on'+(kind?' '+kind:'');
+  clearTimeout(toast._t);toast._t=setTimeout(()=>{t.className='toast'},3200);
+}
+
+/* ───────── الورقة السفلية ───────── */
+let sheetResolve=null;
+function openSheet({title,sub='',body='',ok='تمام',cancel='إلغاء',danger=false,actions=true}){
+  $('#sheetTitle').textContent=title;
+  $('#sheetSub').textContent=sub;
+  $('#sheetSub').hidden=!sub;
+  const bodyBox=$('#sheetBody');
+  bodyBox.innerHTML=body||'';
+  bodyBox.classList.toggle('acct',!!body.includes('id="curPass"'));
+  const okBtn=$('#sheetOk');okBtn.textContent=ok;okBtn.className='btn'+(danger?' danger':'');
+  $('#sheetCancel').textContent=cancel;
+  $('#sheetActions').hidden=!actions;
+  $('#backdrop').classList.add('on');$('#sheet').classList.add('on');
+  document.body.style.overflow='hidden';
+  return new Promise(res=>{sheetResolve=res});
+}
+function closeSheet(value){
+  $('#backdrop').classList.remove('on');$('#sheet').classList.remove('on');
+  document.body.style.overflow='';
+  const r=sheetResolve;sheetResolve=null;if(r)r(value);
+}
+$('#sheetCancel').onclick=()=>closeSheet(null);
+$('#backdrop').onclick=()=>closeSheet(null);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetResolve)closeSheet(null)});
+
+/* ───────── الكروت ───────── */
+function statusBadge(c){
+  const s=STATUS[c.venue_status]||c.venue_status;
+  const cls=c.venue_status==='active'?'':c.venue_status==='suspended'?'bad':'warn';
+  return `<span class="badge ${cls}">${esc(s)}</span>`;
+}
+function endsIn(c){
+  const end=c.subscription_ends_at||c.trial_ends_at;
+  if(!end)return null;
+  const days=Math.ceil((new Date(end).getTime()-Date.now())/86400000);
+  return {end,days};
+}
+function card(c){
+  const unlinked=!c.owner_name;
+  const e=endsIn(c);
+  const soon=e&&e.days<=7;
+  const owner=c.owner_name||'غير مرتبط بحساب';
+  return `<article class="card">
+    <div class="cardHead">
+      <div style="min-width:0">
+        <h3>${esc(c.venue_name)}</h3>
+        <div class="slug">${esc(c.slug)}</div>
+      </div>
+      <div class="badges">${statusBadge(c)}${unlinked?'<span class="badge mute">غير مرتبط</span>':''}</div>
+    </div>
+    <div class="who">
+      <div class="avatar">${esc(initials(c.owner_name||'؟'))}</div>
+      <div class="txt">
+        <b>${esc(owner)}</b>
+        ${c.owner_phone?`<a href="tel:${esc(c.owner_phone)}" dir="ltr">${esc(c.owner_phone)}</a>`:''}
+        ${c.owner_email?`<a href="mailto:${esc(c.owner_email)}">${esc(c.owner_email)}</a>`:''}
+      </div>
+    </div>
+    <div class="rows">
+      <div class="rowi"><span>الترابيزات</span><b>${fmtNum(c.table_count)}</b></div>
+      <div class="rowi"><span>المستخدمين</span><b>${fmtNum(c.active_staff_count)}</b></div>
+      <div class="rowi ${soon?'alert':''}"><span>ينتهي</span><b class="d">${e?esc(fmtDate(e.end)):'—'}</b></div>
+      <div class="rowi ${soon?'alert':''}"><span>متبقي</span><b>${e?fmtNum(Math.max(e.days,0))+' يوم':'—'}</b></div>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn" data-action="renew_3_months" data-id="${esc(c.tenant_id)}">تجديد 3 شهور</button>
+      <button type="button" class="btn ghost" data-action="renew_12_months" data-id="${esc(c.tenant_id)}">تجديد سنة</button>
+      <button type="button" class="btn ghost" data-action="add_days" data-id="${esc(c.tenant_id)}">+ أيام</button>
+      <button type="button" class="btn ${c.venue_status==='suspended'?'':'danger'}" data-action="${c.venue_status==='suspended'?'reactivate':'suspend'}" data-id="${esc(c.tenant_id)}">${c.venue_status==='suspended'?'إعادة التشغيل':'إيقاف'}</button>
+    </div>
+  </article>`;
+}
+function pendingCard(c){
+  return `<article class="card">
+    <div class="cardHead">
+      <div style="min-width:0"><h3>${esc(c.owner_name||'بدون اسم')}</h3><div class="slug">${esc(c.owner_email||'')}</div></div>
+      <div class="badges"><span class="badge warn">الإيميل متحقق</span></div>
+    </div>
+    <div class="rows">
+      <div class="rowi"><span>الموبايل</span><b dir="ltr">${esc(c.owner_phone||'—')}</b></div>
+      <div class="rowi"><span>أول محاولة</span><b>${esc(fmtDate(c.first_verified_at))}</b></div>
+      <div class="rowi"><span>آخر محاولة</span><b>${esc(fmtDate(c.updated_at))}</b></div>
+    </div>
+  </article>`;
+}
+
+/* ───────── الفلترة ───────── */
+function visible(list){
+  const q=query.trim().toLowerCase();
+  return list.filter(c=>{
+    if(filter==='unlinked'&&c.owner_name)return false;
+    if(filter!=='all'&&filter!=='unlinked'&&c.venue_status!==filter)return false;
+    if(!q)return true;
+    const hay=[c.venue_name,c.slug,c.owner_name,c.owner_email,c.owner_phone].map(v=>String(v||'').toLowerCase()).join(' ');
+    return hay.includes(q);
+  });
+}
+function renderChips(counts){
+  $('#chips').innerHTML=FILTERS.map(f=>{
+    const n=f.id==='all'?counts.all:f.id==='unlinked'?counts.unlinked:counts[f.id]||0;
+    return `<button type="button" class="chip ${filter===f.id?'on':''}" data-f="${f.id}">${esc(f.label)}<b>${fmtNum(n)}</b></button>`;
+  }).join('');
+}
+function renderStats(list){
+  const counts={all:list.length,active:0,trial:0,suspended:0,unlinked:0};
+  list.forEach(c=>{if(counts[c.venue_status]!=null)counts[c.venue_status]++;if(!c.owner_name)counts.unlinked++;});
+  const soon=list.filter(c=>{const e=endsIn(c);return e&&e.days<=7;}).length;
+  $('#stats').hidden=false;
+  $('#stats').innerHTML=`
+    <div class="stat"><span>حسابات</span><b>${fmtNum(counts.all)}</b></div>
+    <div class="stat good"><span>نشط</span><b>${fmtNum(counts.active)}</b></div>
+    <div class="stat"><span>تجربة</span><b>${fmtNum(counts.trial)}</b></div>
+    <div class="stat bad"><span>موقوف</span><b>${fmtNum(counts.suspended)}</b></div>
+    <div class="stat warn"><span>ينتهي قريب</span><b>${fmtNum(soon)}</b></div>`;
+  renderChips(counts);
+}
+function paint(){
+  const list=CLIENTS;
+  renderStats(list);
+  const shown=visible(list);
+  const box=$('#clients');
+  if(!shown.length){
+    box.innerHTML=`<div class="empty"><b>${list.length?'مفيش نتيجة للبحث':'لا توجد حسابات لعرضها'}</b>${list.length?'جرّب كلمة تانية أو فلتر تاني.':''}</div>`;
+  }else{
+    box.innerHTML=`<div class="grid">${shown.map(card).join('')}</div>`;
+  }
+  $('#more').hidden=!HAS_MORE;
+  $('#loadAll').hidden=allLoaded||!HAS_MORE;
+}
+
+/* ───────── التحميل ───────── */
+let CLIENTS=[],HAS_MORE=false;
+function skeleton(n=3){
+  $('#clients').innerHTML=Array.from({length:n},()=>'<div class="sk"><i class="w70"></i><i class="w40"></i><i class="w90"></i><i class="w40"></i></div>').join('');
+}
+async function load(reset=true){
+  if(loading)return;loading=true;
+  $('#refresh').disabled=true;$('#refresh').classList.add('spin');
+  $('#error').textContent='';
+  if(reset){offset=0;allLoaded=false;CLIENTS=[];skeleton();}
+  $('#more').disabled=true;
+  try{
+    const data=await api('/clients?offset='+offset);
+    $('#login').hidden=true;
+    $('#toolbar').hidden=false;
+    CLIENTS=CLIENTS.concat(data.clients);
+    HAS_MORE=data.has_more;offset=data.next_offset;
+    paint();
+    if(!ADMIN)await loadAdmin();
+    if(reset)await loadPending(true);
+  }catch(e){
+    if(e.status===401){
+      ADMIN=null;$('#accountBtn').hidden=true;
+      $('#login').hidden=false;$('#toolbar').hidden=true;$('#stats').hidden=true;
+      $('#more').hidden=true;$('#loadAll').hidden=true;$('#pendingSection').hidden=true;$('#pendingList').innerHTML='';
+      $('#clients').innerHTML='';
+    }else{
+      $('#error').textContent='تعذر تحميل الحسابات';
+      if(reset)$('#clients').innerHTML='<div class="empty"><b>مش قادرين نحمّل الحسابات</b>جرّب تحديث.</div>';
+    }
+  }finally{
+    loading=false;$('#refresh').disabled=false;$('#refresh').classList.remove('spin');$('#more').disabled=false;
+  }
+}
+async function loadPending(reset=true){
+  if(pendingLoading)return;pendingLoading=true;
+  $('#morePending').disabled=true;
+  if(reset){pendingOffset=0;$('#pendingList').innerHTML='';}
+  $('#pendingSection').hidden=false;
+  try{
+    const data=await api('/incomplete-signups?offset='+pendingOffset);
+    const box=$('#pendingList');
+    if(reset&&!data.signups.length)box.innerHTML='<div class="empty"><b>مفيش محاولات غير مكتملة</b></div>';
+    else box.insertAdjacentHTML('beforeend',data.signups.map(pendingCard).join(''));
+    pendingOffset=data.next_offset;$('#morePending').hidden=!data.has_more;
+  }catch(e){
+    $('#pendingList').innerHTML='';$('#morePending').hidden=true;
+    if(e.status===401)$('#pendingSection').hidden=true;
+  }finally{pendingLoading=false;$('#morePending').disabled=false;}
+}
+
+/* ───────── الإجراءات ───────── */
+$('#clients').onclick=async e=>{
+  const b=e.target.closest('[data-action]');
+  if(!b||b.disabled||actionBusy||loading)return;
+  const id=b.dataset.id,action=b.dataset.action;
+  const key='lz_subscription_pending_'+id;
+  let pending;try{pending=JSON.parse(sessionStorage.getItem(key)||'null')}catch{toast('مقدرناش نحفظ رقم العملية — الإجراء متنفّذش','bad');return}
+  if(pending&&pending.action!==action){toast('فيه عملية سابقة نتيجتها غير مؤكدة — أعد نفس الإجراء الأول','bad');return}
+
+  let days=null;
+  if(action==='add_days'){
+    if(pending)days=pending.days;
+    else{
+      const res=await openSheet({
+        title:'إضافة أيام للاشتراك',
+        sub:'المدة تضاف من نهاية الاشتراك أو من النهاردة لو منتهي.',
+        body:`<div class="field"><label>عدد الأيام (من 1 إلى 3650)</label><input id="daysIn" type="number" inputmode="numeric" min="1" max="3650" value="30" dir="ltr"></div>
+          <div class="quick">${[7,30,90,365].map(d=>`<button type="button" data-days="${d}">${d} يوم</button>`).join('')}</div>`,
+        ok:'إضافة'
+      });
+      if(res===null)return;
+      days=Number(res);
+      if(!Number.isInteger(days)||days<1||days>3650){toast('اكتب عدد أيام صحيح من 1 إلى 3650','bad');return;}
+    }
+  }
+
+  const labels={renew_3_months:'تجديد 3 شهور',renew_12_months:'تجديد سنة',add_days:'إضافة '+days+' يوم',suspend:'إيقاف الحساب',reactivate:'إعادة تشغيل الحساب'};
+  const isSub=['renew_3_months','renew_12_months','add_days'].includes(action);
+  const ok=await openSheet({
+    title:'تأكيد '+labels[action],
+    sub:isSub?'المدة تضاف من نهاية الاشتراك أو من النهاردة لو منتهي، ومش هتفعّل حساب موقوف تلقائيًا.':'هتتغيّر حالة الحساب فورًا.',
+    ok:action==='suspend'?'إيقاف':'تأكيد',
+    danger:action==='suspend'
+  });
+  if(ok===null)return;
+
+  if(!pending){
+    if(!globalThis.crypto?.randomUUID){toast('المتصفح لا يدعم إنشاء رقم عملية آمن','bad');return;}
+    pending={action,days,request_id:crypto.randomUUID()};
+    try{sessionStorage.setItem(key,JSON.stringify(pending))}catch{toast('مقدرناش نحفظ رقم العملية — الإجراء متنفّذش','bad');return;}
+  }
+  const body={action,request_id:pending.request_id};if(action==='add_days')body.days=days;
+  actionBusy=true;b.disabled=true;
+  try{
+    await api('/clients/'+encodeURIComponent(id)+'/subscription',body);
+    sessionStorage.removeItem(key);
+    await load(true);
+    toast('تم: '+labels[action],'good');
+  }catch(err){
+    if(err.status>=400&&err.status<500&&err.status!==408&&err.status!==429)sessionStorage.removeItem(key);
+    toast('مقدرناش نأكد نتيجة العملية — أعد نفس الإجراء للتحقق','bad');
+  }finally{actionBusy=false;b.disabled=false;}
+};
+
+// زرار «أيام» السريع جوه الورقة
+$('#sheetBody').addEventListener('click',e=>{
+  const q=e.target.closest('[data-days]');if(!q)return;
+  const inp=$('#daysIn');if(inp)inp.value=q.dataset.days;
+});
+$('#sheetOk').onclick=async()=>{
+  const inp=$('#daysIn');
+  closeSheet(inp?Number(inp.value):true);
+};
+
+/* ───────── حساب الأدمن ───────── */
+let ADMIN=null;
+
+function strength(v){
+  if(!v)return 0;
+  let sc=0;
+  if(v.length>=12)sc+=40; else sc+=Math.round(v.length/12*30);
+  if(v.length>=16)sc+=15;
+  if(/[a-z]/.test(v)&&/[A-Z]/.test(v))sc+=15;
+  if(/\d/.test(v))sc+=15;
+  if(/[^\w]/.test(v))sc+=15;
+  return Math.min(100,sc);
+}
+function accountSheet(){
+  const a=ADMIN||{};
+  const body=`
+    <div class="profile">
+      <div class="avatar">${esc(initials(a.login||'؟'))}</div>
+      <div class="txt">
+        <b>${esc(a.login||'—')}</b>
+        <small>${a.last_login_at?'آخر دخول: '+esc(fmtDate(a.last_login_at,true)):'أول دخول'}</small>
+        <small>عضو من ${esc(fmtDate(a.created_at,true))}</small>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <p class="subHead">تغيير كلمة المرور</p>
+    <div class="field">
+      <label for="curPass">كلمة المرور الحالية</label>
+      <input id="curPass" type="password" autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <div class="field">
+      <label for="newPass">كلمة المرور الجديدة</label>
+      <input id="newPass" type="password" autocomplete="new-password" placeholder="12 حرف على الأقل">
+      <div class="meter" id="meter"><i></i></div>
+      <p class="hint" id="passHint">استخدم حروف كبيرة وصغيرة وأرقام — 12 حرف على الأقل.</p>
+    </div>
+    <div class="field">
+      <label for="repPass">تأكيد كلمة المرور الجديدة</label>
+      <input id="repPass" type="password" autocomplete="new-password" placeholder="••••••••">
+    </div>
+    <p class="hint bad" id="secErr" hidden></p>
+    <button id="savePass" class="btn block" type="button" style="margin-top:4px">حفظ كلمة المرور</button>
+    <p class="hint">بعد التغيير، كل الأجهزة التانية هتخرج من الحساب تلقائيًا.</p>
+    <div class="divider"></div>
+    <button id="signOut" class="btn ghost block" type="button" style="color:var(--bad)">تسجيل الخروج</button>`;
+  openSheet({title:'حسابي',sub:'بيانات الأدمن وكلمة المرور',body,actions:false});
+}
+async function loadAdmin(){
+  try{
+    const d=await api('/me');
+    ADMIN=d.admin||null;
+    $('#accountBtn').hidden=false;
+  }catch(e){
+    ADMIN=null;
+    $('#accountBtn').hidden=true;
+  }
+}
+$('#accountBtn').onclick=()=>accountSheet();
+
+/* تغيير كلمة المرور */
+$('#sheetBody').addEventListener('input',e=>{
+  if(e.target.id!=='newPass')return;
+  const v=e.target.value,sc=strength(v);
+  const bar=$('#meter');if(!bar)return;
+  bar.className='meter'+(sc>=70?' ok':sc>=40?' mid':'');
+  bar.firstElementChild.style.width=sc+'%';
+  const hint=$('#passHint');
+  if(!v)hint.textContent='استخدم حروف كبيرة وصغيرة وأرقام — 12 حرف على الأقل.';
+  else if(v.length<12)hint.textContent='قصير — محتاج 12 حرف على الأقل ('+v.length+' دلوقتي).';
+  else if(sc>=70)hint.textContent='قوية ✔';
+  else hint.textContent='ممكنة، بس خليها أقوى.';
+});
+$('#sheetBody').addEventListener('click',async e=>{
+  if(e.target.id==='savePass')return await savePassword();
+  if(e.target.id==='signOut')return await signOut();
+});
+async function savePassword(){
+  const cur=$('#curPass').value,np=$('#newPass').value,rep=$('#repPass').value;
+  const err=$('#secErr');
+  const fail=m=>{err.textContent=m;err.hidden=false;};
+  err.hidden=true;
+  if(!cur)return fail('اكتب كلمة المرور الحالية.');
+  if(np.length<12)return fail('كلمة المرور الجديدة محتاجة 12 حرف على الأقل.');
+  if(np!==rep)return fail('كلمتا المرور مش متطابقتين.');
+  const btn=$('#savePass');btn.disabled=true;btn.textContent='بيحفظ…';
+  try{
+    await api('/secret',{current:cur,next:np});
+    closeSheet(true);
+    $('#curPass').value='';$('#newPass').value='';$('#repPass').value='';
+    toast('تم تغيير كلمة المرور','good');
+  }catch(err2){
+    const code=err2&&err2.status;
+    if(code===403)fail('كلمة المرور الحالية غلط.');
+    else if(code===429)fail('محاولات كتير — استنى شوية وجرب تاني.');
+    else if(code===422)fail('كلمة المرور الجديدة ضعيفة — 12 حرف على الأقل.');
+    else fail('مقدرناش نغيّر كلمة المرور. جرّب تاني.');
+    btn.disabled=false;btn.textContent='حفظ كلمة المرور';
+  }
+}
+async function signOut(){
+  try{await api('/logout',{});}catch{}
+  ADMIN=null;
+  $('#accountBtn').hidden=true;
+  closeSheet(true);
+  CLIENTS=[];HAS_MORE=false;allLoaded=true;
+  $('#stats').hidden=true;$('#toolbar').hidden=true;$('#more').hidden=true;$('#loadAll').hidden=true;
+  $('#pendingSection').hidden=true;$('#pendingList').innerHTML='';
+  $('#clients').innerHTML='';
+  $('#login').hidden=false;
+  $('#username').focus();
+}
+
+/* ───────── البحث والفلاتر ───────── */
+$('#q').addEventListener('input',e=>{query=e.target.value;paint();});
+$('#chips').addEventListener('click',e=>{
+  const c=e.target.closest('[data-f]');if(!c)return;
+  filter=c.dataset.f;paint();
+});
+$('#refresh').onclick=()=>load(true);
+$('#more').onclick=()=>load(false);
+$('#loadAll').onclick=async()=>{
+  $('#loadAll').disabled=true;$('#loadAll').textContent='بيحمّل…';
+  while(HAS_MORE&&!loading){await load(false);}
+  allLoaded=true;$('#loadAll').hidden=true;$('#loadAll').disabled=false;$('#loadAll').textContent='تحميل كل الحسابات';
+};
+$('#morePending').onclick=()=>loadPending(false);
+$('#signIn').onclick=async()=>{
+  $('#loginError').textContent='';
+  const btn=$('#signIn');btn.disabled=true;btn.textContent='بيتحقق…';
+  try{
+    await api('/login',{login:$('#username').value,secret:$('#password').value});
+    $('#password').value='';
+    await loadAdmin();
+    await load(true);
+  }catch{ $('#loginError').textContent='تعذر تسجيل الدخول'; }
+  finally{btn.disabled=false;btn.textContent='دخول';}
+};
+$('#username').addEventListener('keydown',e=>{if(e.key==='Enter')$('#password').focus()});
+$('#password').addEventListener('keydown',e=>{if(e.key==='Enter')$('#signIn').click()});
+
+load();
 </script></body></html>

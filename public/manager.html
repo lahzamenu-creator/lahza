@@ -296,6 +296,9 @@ a.link{color:var(--brand);text-decoration:underline}
 
 [hidden]{display:none!important}
 .subscription-alert{display:block;width:fit-content;max-width:min(420px,calc(100% - 24px));margin:10px auto;padding:8px 12px;border:1px solid #fecaca;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:.85rem;font-weight:700;text-align:center}
+.curPreview{margin-top:9px;padding:11px 13px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);font-size:.92rem}
+.curPreview b{font-weight:800}
+.curPreview .s{color:var(--muted);font-size:.8rem;margin-top:4px;display:block}
 </style>
 </head>
 <body>
@@ -388,6 +391,18 @@ const groupsWord = (n) => (n === 1 ? 'مجموعة إضافات' : n === 2 ? 'م
 const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const n2 = (n) => Number(n).toLocaleString('en-US');
+// رمز العملة: المدير يحدّده من الإعدادات، والافتراضي فاضي = الرقم بس من غير وحدة عملة.
+let CUR = '';
+const curSuffix = () => (CUR ? ' ' + CUR : '');
+// معاينة حيّة: بتوري المدير شكل السعر وهو بيكتب الرمز.
+function renderCurPreview(){
+  const box=$('#curPreview'); if(!box)return;
+  const raw=($('#st_currency_label')?$('#st_currency_label').value:'').trim();
+  const num=(2500/100).toLocaleString('en-US',{maximumFractionDigits:2});
+  const shown=raw?`${num} <i style="font-style:normal;opacity:.75;font-weight:700">${esc(raw)}</i>`:`<b>${num}</b>`;
+  box.innerHTML=`مثال: ${shown}<span class="s">${raw?'الرمز هيتضاف لكل سعر في المنيو والكاشير والتقارير.':'من غير رمز — السعر هيبان رقم بس.'}</span>`;
+}
+const moneyNum = (piasters) => (Number(piasters || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const show = (id) => ['login','change','app'].forEach(x => { $('#'+x).hidden = x !== id; });
 // ترحيب قصير قبل ما اللوحة تفتح — بيدوس في أي مكان بيعدّي عليه
 function showWelcome() {
@@ -412,7 +427,8 @@ const ERR = {
   restaurant_suspended: 'الاشتراك موقوف.',
   weak_secret: 'الباسورد ضعيف. لازم 8 حروف على الأقل للمدير.',
   wrong_current_secret: 'الباسورد الحالي غلط.',
-  same_secret: 'الباسورد الجديد لازم يكون مختلف.',
+  same_secret: 'الرقم السري الجديد لازم يكون مختلف عن الحالي.',
+  invalid_pin: 'اكتب 6 أرقام بالضبط.',
   invalid_field: 'راجع البيانات.',
   json_required: 'في مشكلة في إرسال البيانات.',
   storage_not_configured: 'رفع الصور مش متظبط لسه على السيرفر. لازم إعدادات التخزين.',
@@ -669,6 +685,7 @@ async function boot() {
     return;
   }
   const r = ME.restaurant;
+  CUR = String(r.currency_label || '').trim();
   document.title = r.name + ' | لوحة المدير';
   document.documentElement.style.setProperty('--brand', r.color_primary);
   document.documentElement.style.setProperty('--accent', r.color_accent);
@@ -751,9 +768,27 @@ async function renderStaff() {
   try {
     const data = await api('/manager-staff');
     if (TAB !== 'staff') return;
-    main.innerHTML = `<div class="card"><h2 class="cardHead">فريق العمل ${hint('staffHint','تقدر تعدّل اسم المستخدم أو تصدر رقم سري مؤقت جديد للكاشير والمطبخ. الرقم القديم مش بيظهر تاني.')}</h2><p id="staffError" class="err" role="alert"></p><div id="temporaryPin" class="note" role="status" hidden></div>
-      ${data.staff.length ? data.staff.map(x=>`<div class="row"><div><b>${esc(x.display_name)}</b><div class="meta">${x.role==='cashier'?'كاشير':'مطبخ'} · ${esc(x.login)} ${x.active?'':'· غير نشط'}</div></div><div class="actions"><button type="button" class="btn sec sm" data-edit-staff="${esc(x.id)}">تعديل</button><button type="button" class="btn sec sm" data-reset-pin="${esc(x.id)}" ${x.active?'':'disabled'}>رقم سري جديد</button></div></div>`).join(''):'<p class="muted">مفيش حسابات كاشير أو مطبخ.</p>'}</div>
+    main.innerHTML = `<div class="card"><h2 class="cardHead">فريق العمل ${hint('staffHint','تقدر تعدّل اسم المستخدم أو تختار PIN من 6 أرقام أو تصدر PIN مؤقتًا.')}</h2><p id="staffError" class="err" role="alert"></p><div id="temporaryPin" class="note" role="status" hidden></div>
+      ${data.staff.length ? `<form id="staffPinForm" style="padding:14px 0;border-bottom:1px solid var(--line)"><h3 style="font-size:1rem;margin:0 0 8px">اختيار PIN للكاشير أو المطبخ</h3><p class="muted">اختار أي 6 أرقام. مؤشر القوة نصيحة فقط ومش هيمنع الحفظ.</p><div class="field"><label for="staffPinUser">الحساب</label><select id="staffPinUser">${data.staff.filter(x=>x.active).map(x=>`<option value="${esc(x.id)}">${esc(x.display_name)} · ${x.role==='cashier'?'كاشير':'مطبخ'} (${esc(x.login)})</option>`).join('')}</select></div><div class="field"><label for="staffPinInput">PIN من 6 أرقام</label><input id="staffPinInput" type="tel" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" dir="ltr"></div><p id="staffPinStrength" class="muted" aria-live="polite">أدخل 6 أرقام لعرض تقدير القوة.</p><button class="btn sm" type="submit">حفظ الـPIN</button></form>`:''}
+      ${data.staff.length ? data.staff.map(x=>`<div class="row"><div><b>${esc(x.display_name)}</b><div class="meta">${x.role==='cashier'?'كاشير':'مطبخ'} · ${esc(x.login)} ${x.active?'':'· غير نشط'}</div></div><div class="actions"><button type="button" class="btn sec sm" data-edit-staff="${esc(x.id)}">تعديل</button><button type="button" class="btn sec sm" data-reset-pin="${esc(x.id)}" ${x.active?'':'disabled'}>PIN مؤقت</button></div></div>`).join(''):'<p class="muted">مفيش حسابات كاشير أو مطبخ.</p>'}</div>
       <div class="card"><h2>تغيير كلمة مرور المدير</h2><form id="managerSecretForm"><div class="field"><label for="managerCurrent">كلمة المرور الحالية</label><input type="password" id="managerCurrent" autocomplete="current-password" required></div><div class="field"><label for="managerNext">كلمة المرور الجديدة</label><input type="password" id="managerNext" autocomplete="new-password" minlength="8" maxlength="128" required></div><button class="btn sm" type="submit">تغيير كلمة المرور</button><p id="managerSecretMessage" role="status" class="muted"></p></form></div>`;
+    const pinInput=$('#staffPinInput'), pinStrength=$('#staffPinStrength');
+    const ratePin = value => {
+      if(!pinStrength)return;
+      const pin=String(value||'');
+      if(!/^[0-9]{6}$/.test(pin)){pinStrength.textContent='أدخل 6 أرقام لعرض تقدير القوة.';pinStrength.style.color='';return}
+      const repeated=/^([0-9])\1{5}$/.test(pin), sequence=['012345','123456','234567','345678','456789','987654','876543','765432','654321','543210'].includes(pin), unique=new Set(pin).size;
+      const grade=repeated||sequence||unique<=3?'ضعيف — صالح للحفظ، لكن يفضّل تغييره لرقم أصعب':unique>=6?'قوي':'متوسط';
+      pinStrength.textContent='تقدير القوة: '+grade+' · التقييم إرشادي فقط';pinStrength.style.color=repeated||sequence||unique<=3?'#b45309':unique>=6?'#15803d':'';
+    };
+    if(pinInput)pinInput.oninput=()=>{pinInput.value=pinInput.value.replace(/[^0-9]/g,'').slice(0,6);ratePin(pinInput.value)};
+    if($('#staffPinForm'))$('#staffPinForm').onsubmit=async event=>{
+      event.preventDefault();const pin=pinInput.value;$('#staffError').textContent='';
+      if(!/^[0-9]{6}$/.test(pin)){ $('#staffError').textContent='اكتب 6 أرقام بالضبط.';return; }
+      const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+      try{const id=$('#staffPinUser').value;await api('/manager-staff/'+encodeURIComponent(id)+'/pin','POST',{pin});const box=$('#temporaryPin');box.textContent='اتحفظ الـPIN اللي اخترته. الحساب يقدر يدخل بيه فورًا.';box.hidden=false;pinInput.value='';ratePin('');}
+      catch(error){$('#staffError').textContent=say(error)}finally{button.disabled=false}
+    };
     main.querySelectorAll('[data-edit-staff]').forEach(button=>button.onclick=async()=>{
       const user=data.staff.find(x=>x.id===button.dataset.editStaff);if(!user)return;
       const display=prompt('الاسم الظاهر',user.display_name);if(display===null)return;
@@ -836,7 +871,7 @@ async function renderTables() {
 const CUST_CHANNEL = { table: 'ترابيزة', counter: 'كاونتر', takeaway: 'تيك اواي' };
 const custDay = (value) => value ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric' }).format(new Date(value)) : '—';
 const custWhen = (value) => value ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value)) : '—';
-const custMoney = (piasters) => (Number(piasters || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
+const custMoney = (piasters) => moneyNum(piasters) + curSuffix();
 let customerQuery = '';
 let customerRows = [];
 
@@ -938,9 +973,9 @@ async function openCustomer(id) {
 
 const DASH_STATUS = { submitted: 'جديد', accepted: 'اتقبل', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'ملغي' };
 const dashTime = value => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
-const dashMoney = value => (Number(value) / 100).toLocaleString('en-US', {maximumFractionDigits: 2}) + ' ج.م';
+const dashMoney = value => (Number(value) / 100).toLocaleString('en-US', {maximumFractionDigits: 2}) + curSuffix();
 // المبلغ: الرقم كبير والوحدة صغيرة جنبه (شكل أنضف من رقم لوحده)
-const dashMoneyHtml = value => { const text = dashMoney(value); const m = text.match(/^(.*?)\s*(ج\.م)$/); return m ? `${esc(m[1])}<i>${esc(m[2])}</i>` : esc(text); };
+const dashMoneyHtml = value => { const num = (Number(value) / 100).toLocaleString('en-US', {maximumFractionDigits: 2}); return CUR ? `${esc(num)}<i>${esc(CUR)}</i>` : esc(num); };
 // مدة الجاهزية بالدقيقة (مش بالثانية) — نفس التحويل المستخدم في تقرير الفترة.
 // رقم واحد بعد العلامة، وبنشيل الصفر لو المدة رقم صحيح.
 function dashMinutes(seconds) {
@@ -1180,6 +1215,12 @@ async function renderSettings() {
         <input id="st_service_pct" inputmode="decimal" dir="ltr" value="${esc(pctFromBps(s.service_bps))}" placeholder="0">
       </div>
     </div>
+    <div class="field" style="margin-top:10px">
+      <label>رمز العملة (اختياري)</label>
+      <input id="st_currency_label" maxlength="12" value="${esc(s.currency_label || '')}" placeholder="سيبه فاضي = الرقم بس">
+      <div class="meta">الأسعار بتظهر بالرقم بس. لو عايز وحدة عملة جنب السعر اكتبها هنا (ج.م · EGP · ريال) — بتشتغل في المنيو والكاشير والتقارير.</div>
+      <div class="curPreview" id="curPreview"></div>
+    </div>
   </div>
 
   <div class="card">
@@ -1220,6 +1261,9 @@ async function renderSettings() {
 
   $('#btnSaveSettings').onclick = saveSettings;
   $('#btnReloadSettings').onclick = renderSettings;
+  renderCurPreview();
+  const curInput=$('#st_currency_label');
+  if(curInput)curInput.addEventListener('input',renderCurPreview);
   $('#btnUploadLogo').onclick = uploadLogo;
   $('#btnRemoveLogo').onclick = removeLogo;
   $('#btnUploadCover').onclick = uploadCover;
@@ -1249,6 +1293,7 @@ function readSettingsForm() {
     pay_wallet: g('st_pay_wallet').checked,
     tax_bps: tax,
     service_bps: service,
+    currency_label: g('st_currency_label') ? g('st_currency_label').value.trim() : '',
     loyalty_enabled: g('st_loyalty_enabled').checked,
     loyalty_visits: Number(g('st_loyalty_visits').value),
     loyalty_day_starts_hour: Number(g('st_loyalty_day_starts_hour').value),
@@ -1267,6 +1312,8 @@ async function saveSettings() {
     const body = readSettingsForm();
     const r = await api('/settings', 'PATCH', body);
     SETTINGS = r.settings;
+    // رمز العملة الجديد يتّبع فوراً في كل الأسعار
+    CUR = String(SETTINGS.currency_label || '').trim();
     // حدّث الثيم والاسم في الهيدر
     $('#rn').textContent = SETTINGS.name;
     document.title = SETTINGS.name + ' | لوحة المدير';
@@ -1278,6 +1325,7 @@ async function saveSettings() {
     else if (e.code === 'invalid_field' && e.details?.field === 'service_bps') err.textContent = 'الخدمة لازم تكون رقم من 0 إلى 30.';
     else if (e.code === 'invalid_field' && e.details?.field === 'ordering_mode') err.textContent = 'لازم تفعيل الطلب من الترابيزة أو الكاونتر على الأقل.';
     else if (e.code === 'invalid_field' && e.details?.field === 'payment_method') err.textContent = 'لازم تفعيل وسيلة دفع واحدة على الأقل.';
+    else if (e.code === 'invalid_field' && e.details?.field === 'currency_label') err.textContent = 'رمز العملة طويل أوي (12 حرف بالكتير).';
     else err.textContent = say(e);
   } finally { btn.disabled = false; }
 }
@@ -1364,7 +1412,7 @@ let NEW_ITEM_CAT = null; // category id for new-item form
 
 function egp(piasters) {
   const v = Number(piasters || 0) / 100;
-  return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
+  return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + curSuffix();
 }
 function piastersFromEgp(v) {
   const n = Number(String(v).replace(',', '.').trim());

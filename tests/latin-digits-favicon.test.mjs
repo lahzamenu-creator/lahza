@@ -74,6 +74,17 @@ test('ملفات الأيقونة موجودة وشكلها صح', () => {
     assert.ok(existsSync(path), `${name} مش موجود`);
     assert.ok(statSync(path).size > 500, `${name} بايظ/فاضي`);
   }
+  // أيقونة التبويب الجديدة مأخوذة من علامة Lahza المرفقة، ومحدّثة كـ PNG وICO.
+  assert.ok(statSync(new URL('../public/favicon.png', import.meta.url)).size > 20_000);
+  assert.ok(statSync(new URL('../public/favicon.ico', import.meta.url)).size > 50_000);
+});
+
+test('تغيير PIN الكاشير/المطبخ يوضح شروط الستة أرقام ويضبط لوحة المفاتيح المناسبة', () => {
+  assert.match(staffHtml, /6 أرقام بالضبط/);
+  assert.match(staffHtml, /field\.inputMode = manager \? 'text' : 'numeric'/);
+  assert.match(staffHtml, /field\.maxLength = manager \? 128 : 6/);
+  assert.match(staffHtml, /اختار أي 6 أرقام/);
+  assert.match(staffHtml, /التقييم إرشادي فقط/);
 });
 
 test('تقرير الفترة (طباعة) كمان فيه اللوجو', () => {

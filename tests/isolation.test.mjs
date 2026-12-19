@@ -261,7 +261,7 @@ test('رول المنصة مايقدرش يقرا داتا المطاعم (ال�
 
 // ───────────────────────── حارس للمستقبل
 test('كل جدول في app متغطي: RLS + FORCE + policy، أو جدول منصة معروف', async () => {
-  const PLATFORM = new Set(['tenants', 'subscriptions', 'platform_admins', 'schema_migrations', 'owner_venues', 'owner_signup_progress', 'platform_subscription_audit', 'owner_recovery_limits', 'public_request_limits']);
+  const PLATFORM = new Set(['tenants', 'subscriptions', 'platform_admins', 'schema_migrations', 'owner_venues', 'owner_signup_progress', 'platform_subscription_audit', 'platform_admin_audit', 'owner_recovery_limits', 'public_request_limits']);
   const { rows } = await admin.query(`
     SELECT c.relname AS name, c.relrowsecurity AS rls, c.relforcerowsecurity AS forced,
            EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attname='tenant_id' AND NOT a.attisdropped) AS has_tenant,

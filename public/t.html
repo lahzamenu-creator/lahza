@@ -514,7 +514,9 @@ const tr = (ar,en) => language === 'en' ? en : ar;
 // كل الأرقام بتظهر لاتينية (0-9) في العربي كمان — زي باقي شاشات التطبيق.
 const locale = () => 'en-US';
 const itemName = (item) => language === 'en' && item?.name_en?.trim() ? item.name_en : (item?.name || '');
-const egp = (p) => `${(p / 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} ${tr('ج.م','EGP')}`;
+// رمز العملة: فاضي (الافتراضي) = الرقم بس. المدير يحدّده من إعدادات المطعم.
+let CUR = '';
+const egp = (p) => `${(p / 100).toLocaleString(locale(), { maximumFractionDigits: 2 })}${CUR ? ' ' + CUR : ''}`;
 const n2 = (n) => Number(n).toLocaleString(locale());
 
 function setLanguage(value) { language = value; try { localStorage.setItem('lahza_menu_language', value); } catch {} document.documentElement.lang = value; document.documentElement.dir = value === 'en' ? 'ltr' : 'rtl'; }
@@ -546,6 +548,7 @@ async function api(path, body) {
 
 async function load() {
   try { D = await api(''); } catch (e) { $('#top').innerHTML = `<h1>${esc(say(e))}</h1>`; return; }
+  CUR = String(D?.restaurant?.currency_label || '').trim();
   const R = D.restaurant;
   document.title = R.name;
   // الألوان بتتشتق من لوجو المطعم (أخضر)، مع افتراضي أخضر آمن

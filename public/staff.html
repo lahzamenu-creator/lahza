@@ -92,7 +92,7 @@ input:focus,select:focus{outline:none;border-color:color-mix(in srgb,var(--brand
 <div id="change" class="box" hidden>
   <h1>غيّر الباسورد</h1><p id="cHint"></p>
   <input id="c1" type="password" placeholder="الحالي" style="direction:ltr;text-align:right"><input id="c2" type="password" placeholder="الجديد" style="direction:ltr;text-align:right">
-  <p class="err" id="ce"></p><button class="btn full" id="cb">حفظ</button>
+  <p id="cStrength" class="muted" aria-live="polite" hidden></p><p class="err" id="ce"></p><button class="btn full" id="cb">حفظ</button>
 </div>
 <div id="app" hidden>
   <div id="top"><div><b id="rn"></b><small id="who"></small></div><div style="display:flex;gap:8px;align-items:center"><a id="mgrLink" class="btn sec" href="#" style="padding:8px 10px;text-decoration:none;display:none">لوحة المدير</a><button class="btn sec" id="out">خروج</button></div></div>
@@ -109,10 +109,12 @@ const API = `/api/s/${slug}`;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const n2 = (n) => Number(n).toLocaleString('en-US');
-const egp = (p) => `${(p / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })} ج.م`;
+// رمز العملة: فاضي (الافتراضي) = الرقم بس. المدير يحدّده من إعدادات المطعم.
+let CUR = '';
+const egp = (p) => `${(p / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}${CUR ? ' ' + CUR : ''}`;
 const ST = { submitted: 'جديد', accepted: 'اتقبل', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'ملغي' };
 const ERR = { invalid_credentials: 'البيانات غلط.', too_many_attempts: 'محاولات كتير. استنى شوية وجرّب.', restaurant_suspended: 'الاشتراك موقوف. كلّم لحظة.',
-  restaurant_not_found: 'المطعم مش موجود.', pending_orders: 'فيه طلب لسه ماتقبلش. اقبله أو الغيه الأول.', weak_secret: 'الباسورد/الـ PIN ضعيف. المدير 8 حروف على الأقل، والباقي 6 أرقام مش متكررة.',
+  restaurant_not_found: 'المطعم مش موجود.', pending_orders: 'فيه طلب لسه ماتقبلش. اقبله أو الغيه الأول.', weak_secret: 'الباسورد ضعيف للمدير. للمطبخ والكاشير اختار 6 أرقام بالضبط.',
   session_order_limit: 'عدد طلبات الجلسة تجاوز الحد الآمن 3000. تواصل مع الدعم قبل التحصيل.', session_closed: 'الجلسة اتقفلت بالفعل.', payment_required: 'استلم الدفع الأول.', order_already_paid: 'الطلب اتدفع قبل كده.', wrong_current_secret: 'الباسورد الحالي غلط.', same_secret: 'الجديد لازم يختلف عن الحالي.', table_already_open: 'الترابيزة مفتوحة بالفعل.', discount_too_large: 'الخصم أكبر من الحساب.', payment_method_disabled: 'طريقة الدفع دي مش مفعّلة من إعدادات المطعم.', item_not_found: 'الصنف ده مش موجود.', invalid_field: 'البيانات مش صحيحة.', not_allowed: 'مش مسموحلك بالعملية دي.' };
 const say = (e) => ERR[e] || 'حصلت مشكلة. جرّب تاني.';
 let ME, tab = 'floor', floor = { tables: [], calls: [] }, orders = [], known = new Map(), alertsInitialized = false, timer, openSessionId = null, tableLoadSeq = 0, orderQuery = '';
@@ -144,9 +146,19 @@ const uncertain = (e) => !e?.code || e.status >= 500;
 async function boot() {
   try { ME = await api('/me'); } catch { show('login'); return; }
   const r = ME.restaurant; document.title = r.name;
+  CUR = String(r.currency_label || '').trim();
   document.documentElement.style.setProperty('--brand', r.color_primary); document.documentElement.style.setProperty('--accent', r.color_accent);
   $('#lname').textContent = r.name;
-  if (ME.staff.must_change_secret) { $('#cHint').textContent = ME.staff.role === 'manager' ? 'لازم تغيّر الباسورد المؤقت (8 حروف على الأقل).' : 'لازم تغيّر الـ PIN المؤقت (6 أرقام).'; show('change'); return; }
+  if (ME.staff.must_change_secret) {
+    const manager = ME.staff.role === 'manager';
+    $('#cHint').textContent = manager ? 'لازم تغيّر الباسورد المؤقت (8 حروف على الأقل).' : 'لازم تغيّر الـ PIN المؤقت: اختار أي 6 أرقام. هنوريك تقدير القوة، لكنه مش شرط للقبول.';
+    for (const id of ['#c1', '#c2']) { const field = $(id); field.type = manager ? 'password' : 'tel'; field.inputMode = manager ? 'text' : 'numeric'; field.maxLength = manager ? 128 : 6; field.autocomplete = manager ? 'current-password' : 'off'; }
+    $('#c1').placeholder = manager ? 'الباسورد الحالي' : 'الـ PIN الحالي (6 أرقام)';
+    $('#c2').placeholder = manager ? 'الباسورد الجديد' : 'PIN جديد (6 أرقام)';
+    const strength=$('#cStrength');strength.hidden=manager;strength.textContent='أدخل 6 أرقام لعرض تقدير القوة.';
+    $('#c2').oninput=()=>{if(manager)return;const pin=$('#c2').value; if(!/^[0-9]{6}$/.test(pin)){strength.textContent='أدخل 6 أرقام لعرض تقدير القوة.';return;}const repeat=/^([0-9])\\1{5}$/.test(pin),seq=['012345','123456','234567','345678','456789','987654','876543','765432','654321','543210'].includes(pin),unique=new Set(pin).size;strength.textContent='تقدير القوة: '+(repeat||seq||unique<=3?'ضعيف — صالح للحفظ، ويُفضّل اختيار PIN أصعب':unique===6?'قوي':'متوسط')+' · التقييم إرشادي فقط';};
+    show('change'); return;
+  }
   $('#rn').textContent = r.name; $('#who').textContent = `${ME.staff.display_name}`;
   const ml = $('#mgrLink'); if (ME.staff.role === 'manager') { ml.href = `/m/${encodeURIComponent(slug)}`; ml.style.display = ''; }
   show('app'); setupTabs(); poll();
