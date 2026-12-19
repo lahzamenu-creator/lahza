@@ -1,0 +1,26 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#173348"><title>لحظة | إعداد كلمة المرور</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f6;color:#173348;font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(520px,calc(100% - 30px));margin:34px auto}.brand{color:#16764f;font-weight:800;text-decoration:none}.card{margin-top:20px;background:#fff;border:1px solid #dce9e1;border-radius:20px;padding:clamp(20px,5vw,32px);box-shadow:0 14px 40px #17334812}h1{font-size:1.55rem;margin:0 0 6px}.sub{color:#627984;margin:0 0 20px}.field{margin:14px 0}.field label{display:block;font-weight:700;margin-bottom:6px}.field input{width:100%;min-height:49px;border:1px solid #cbded2;border-radius:11px;padding:10px 12px;font:inherit}.field input:focus,button:focus-visible,a:focus-visible{outline:3px solid #19a673;outline-offset:2px}.btn{display:block;width:100%;border:0;border-radius:11px;background:#168553;color:white;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer;margin-top:16px}.btn:disabled{opacity:.55}.msg{min-height:1.6em;color:#a32d2d;white-space:pre-line}.note{background:#f0f7f2;padding:12px 14px;border-radius:12px;color:#415d50;font-size:.9rem}.success{color:#146b47}.link{display:inline-block;color:#147b55;font-weight:800;margin-top:12px}[hidden]{display:none!important}
+</style></head><body><main class="wrap"><a class="brand" href="/">لحظة · LAHZA</a><section class="card"><h1>إعداد كلمة مرور المدير</h1><p class="sub">اختر كلمة مرور لحساب المكان. رابط الدعوة صالح لمرة واحدة فقط.</p>
+<div id="invalid" class="note" hidden>رابط الدعوة غير صالح أو انتهت صلاحيته أو سبق استخدامه. اطلب من فريق لحظة إصدار رابط جديد.</div>
+<form id="inviteForm" hidden autocomplete="on"><div class="field"><label for="password">كلمة المرور الجديدة</label><input id="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div><div class="field"><label for="confirm">تأكيد كلمة المرور</label><input id="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div><p class="note">استخدم 8 أحرف على الأقل، ولا تشارك كلمة مرورك مع أي شخص.</p><p id="message" class="msg" role="status" aria-live="polite"></p><button id="submit" class="btn" type="submit">حفظ كلمة المرور</button></form>
+<section id="done" hidden><p class="success"><b>تم إعداد كلمة المرور بنجاح.</b></p><p>تقدر تدخل الآن إلى لوحة المدير باستخدام اسم المستخدم <b dir="ltr">manager</b> وكلمة المرور التي اخترتها.</p><p class="note">بعد الدخول، افتح «فريق العمل» واختر PIN للكاشير والمطبخ قبل ما يستخدموا شاشة نقطة البيع.</p><a id="managerLink" class="link" href="#">الانتقال إلى دخول المدير</a></section></section></main><script>
+(()=>{
+  const $=id=>document.getElementById(id);let token='';
+  try{const fragment=new URLSearchParams(location.hash.slice(1));token=fragment.get('token')||'';history.replaceState(null,'',location.pathname+location.search)}catch{}
+  const valid=/^[A-Za-z0-9_-]{43}$/.test(token);
+  if(valid)$('#inviteForm').hidden=false;else $('#invalid').hidden=false;
+  $('#inviteForm').addEventListener('submit',async e=>{
+    e.preventDefault();const password=$('#password').value,confirm=$('#confirm').value;
+    if(password.length<8||password.length>128||password.trim()!==password){$('#message').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل ومن دون مسافات في البداية أو النهاية.';return}
+    if(password!==confirm){$('#message').textContent='كلمتا المرور غير متطابقتين.';return}
+    const button=$('#submit');button.disabled=true;$('#message').textContent='';
+    try{
+      const response=await fetch('/api/owner/invite/accept',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token,secret:password}),cache:'no-store',credentials:'same-origin'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok){if(response.status===410){$('#inviteForm').hidden=true;$('#invalid').hidden=false;token='';return}throw new Error('تعذر حفظ كلمة المرور الآن. حاول مرة أخرى.');}
+      if(typeof data.slug!=='string'||!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(data.slug))throw new Error('تعذر إكمال الإعداد. تواصل مع فريق لحظة.');
+      token='';$('#password').value='';$('#confirm').value='';$('#inviteForm').hidden=true;$('#done').hidden=false;$('#managerLink').href='/m/'+data.slug;
+    }catch(err){$('#message').textContent=err.message||'حدث خطأ. حاول مرة أخرى.';button.disabled=false;}
+  });
+})();
+</script></body></html>

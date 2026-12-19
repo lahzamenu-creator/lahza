@@ -296,7 +296,7 @@ a.link{color:var(--brand);text-decoration:underline}
 
 
 [hidden]{display:none!important}
-.subscription-alert{display:block;width:fit-content;max-width:min(420px,calc(100% - 24px));margin:10px auto;padding:8px 12px;border:1px solid #fecaca;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:.85rem;font-weight:700;text-align:center}
+.subscription-alert{display:block;width:fit-content;max-width:min(520px,calc(100% - 24px));margin:10px auto;padding:8px 12px;border:1px solid #fecaca;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:.85rem;font-weight:700;text-align:center}.subscription-alert.ok{border-color:#bbf7d0;background:#ecfdf5;color:#166534}
 .curPreview{margin-top:9px;padding:11px 13px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);font-size:.92rem}
 .curPreview b{font-weight:800}
 .curPreview .s{color:var(--muted);font-size:.8rem;margin-top:4px;display:block}
@@ -512,6 +512,7 @@ const enhance = (root) => { wireNotices(root); wireHints(root); };
 const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 const ICON_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 19h16"/></svg>';
 let QR_CURRENT = null;   // الجدول اللي معروض دلوقتي
+let tablesRenderSeq = 0; // تجاهل أي تحميل أقدم لبيانات الترابيزات
 
 const tableUrl = (t) => new URL('/t/' + t.token, location.origin).href;
 
@@ -524,9 +525,9 @@ function qrSvg(url) {
 }
 
 // عرض كود QR في نافذة: صورة كبيرة + الرابط + زرارين نسخ/تحميل
-function openQr(table) {
+function openQr(table, exactUrl = null) {
   if (!table) return;
-  const url = tableUrl(table);
+  const url = exactUrl || tableUrl(table);
   const svg = qrSvg(url);
   if (!svg) { $('#tableError').textContent = 'تعذر تحميل مولّد QR. حدّث الصفحة.'; return; }
   QR_CURRENT = table;
@@ -668,13 +669,15 @@ $('#staffLink').href = staffLink();
 
 let subscriptionTimer = null;
 async function refreshSubscriptionNotice() {
-  const banner = $('#subscriptionAlert');
   try {
-    const data = await api('/subscription-notice');
-    const n = data.notice;
-    if (!n) { banner.hidden = true; banner.textContent = ''; return; }
-    banner.textContent = n.expired ? 'انتهى الاشتراك — تواصل مع إدارة المنصة للتجديد' : `الاشتراك هينتهي خلال ${n2(n.days_remaining)} يوم — تواصل مع إدارة المنصة للتجديد`;
-    banner.hidden = false;
+    const data = await api('/subscription-notice'),n=data.notice,global=$('#subscriptionAlert'),settings=$('#settingsSubscriptionAlert');
+    const warning=n?(n.expired?'انتهى الاشتراك — تواصل مع إدارة المنصة للتجديد':`الاشتراك هينتهي خلال ${n2(n.days_remaining)} يوم — تواصل مع إدارة المنصة للتجديد`):'';
+    if(global){global.textContent=warning;global.hidden=!warning||TAB==='settings';}
+    if(settings){
+      settings.classList.toggle('ok',!n);
+      settings.textContent=warning||(data.ends_at?`الاشتراك سارٍ حتى ${new Intl.DateTimeFormat('ar-EG-u-nu-latn',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Cairo'}).format(new Date(data.ends_at))}`:'موعد انتهاء الاشتراك غير محدد — تواصل مع إدارة المنصة.');
+      settings.hidden=false;
+    }
   } catch { /* Do not block the manager dashboard if the notice endpoint is unavailable. */ }
 }
 
@@ -747,6 +750,7 @@ function setupTabs() {
     const b = e.target.closest('button'); if (!b) return;
     TAB = b.dataset.t;
     document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+    refreshSubscriptionNotice();
     loadTab();
   };
 }
@@ -769,10 +773,21 @@ async function renderStaff() {
   try {
     const data = await api('/manager-staff');
     if (TAB !== 'staff') return;
-    main.innerHTML = `<div class="card"><h2 class="cardHead">فريق العمل ${hint('staffHint','تقدر تعدّل اسم المستخدم أو تختار PIN من 6 أرقام أو تصدر PIN مؤقتًا.')}</h2><p id="staffError" class="err" role="alert"></p><div id="temporaryPin" class="note" role="status" hidden></div>
+    main.innerHTML = `<div class="card"><h2 class="cardHead">فريق العمل ${hint('staffHint','أضف حساب كاشير أو مطبخ، واضبط له اسم مستخدم وPIN من 6 أرقام.')}</h2><p id="staffError" class="err" role="alert"></p><div id="temporaryPin" class="note" role="status" hidden></div>
+      <form id="staffCreateForm" style="padding:14px 0;border-bottom:1px solid var(--line)"><h3 style="font-size:1rem;margin:0 0 8px">إضافة حساب كاشير أو مطبخ</h3><div class="field"><label for="newStaffRole">نوع الحساب</label><select id="newStaffRole"><option value="kitchen">مطبخ</option><option value="cashier">كاشير</option></select></div><div class="field"><label for="newStaffName">الاسم الظاهر</label><input id="newStaffName" value="المطبخ" maxlength="60" required></div><div class="field"><label for="newStaffLogin">اسم المستخدم</label><input id="newStaffLogin" value="kitchen" maxlength="40" dir="ltr" required></div><div class="field"><label for="newStaffPin">PIN من 6 أرقام</label><input id="newStaffPin" type="tel" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required dir="ltr"></div><p class="muted">اختار PIN وأوصله للموظف بطريقة آمنة خارج الشات العام.</p><button class="btn sm" type="submit">إضافة الحساب</button></form>
       ${data.staff.length ? `<form id="staffPinForm" style="padding:14px 0;border-bottom:1px solid var(--line)"><h3 style="font-size:1rem;margin:0 0 8px">اختيار PIN للكاشير أو المطبخ</h3><p class="muted">اختار أي 6 أرقام. مؤشر القوة نصيحة فقط ومش هيمنع الحفظ.</p><div class="field"><label for="staffPinUser">الحساب</label><select id="staffPinUser">${data.staff.filter(x=>x.active).map(x=>`<option value="${esc(x.id)}">${esc(x.display_name)} · ${x.role==='cashier'?'كاشير':'مطبخ'} (${esc(x.login)})</option>`).join('')}</select></div><div class="field"><label for="staffPinInput">PIN من 6 أرقام</label><input id="staffPinInput" type="tel" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" dir="ltr"></div><p id="staffPinStrength" class="muted" aria-live="polite">أدخل 6 أرقام لعرض تقدير القوة.</p><button class="btn sm" type="submit">حفظ الـPIN</button></form>`:''}
       ${data.staff.length ? data.staff.map(x=>`<div class="row"><div><b>${esc(x.display_name)}</b><div class="meta">${x.role==='cashier'?'كاشير':'مطبخ'} · ${esc(x.login)} ${x.active?'':'· غير نشط'}</div></div><div class="actions"><button type="button" class="btn sec sm" data-edit-staff="${esc(x.id)}">تعديل</button><button type="button" class="btn sec sm" data-reset-pin="${esc(x.id)}" ${x.active?'':'disabled'}>PIN مؤقت</button></div></div>`).join(''):'<p class="muted">مفيش حسابات كاشير أو مطبخ.</p>'}</div>
       <div class="card"><h2>تغيير كلمة مرور المدير</h2><form id="managerSecretForm"><div class="field"><label for="managerCurrent">كلمة المرور الحالية</label><input type="password" id="managerCurrent" autocomplete="current-password" required></div><div class="field"><label for="managerNext">كلمة المرور الجديدة</label><input type="password" id="managerNext" autocomplete="new-password" minlength="8" maxlength="128" required></div><button class="btn sm" type="submit">تغيير كلمة المرور</button><p id="managerSecretMessage" role="status" class="muted"></p></form></div>`;
+    $('#newStaffRole').onchange=()=>{const kitchen=$('#newStaffRole').value==='kitchen';$('#newStaffName').value=kitchen?'المطبخ':'الكاشير';$('#newStaffLogin').value=kitchen?'kitchen':'cashier';};
+    $('#newStaffPin').oninput=e=>{e.target.value=e.target.value.replace(/[^0-9]/g,'').slice(0,6);};
+    $('#staffCreateForm').onsubmit=async e=>{
+      e.preventDefault();const button=e.currentTarget.querySelector('button[type="submit"]'),error=$('#staffError');error.textContent='';
+      const body={role:$('#newStaffRole').value,display_name:$('#newStaffName').value.trim(),login:$('#newStaffLogin').value.trim().toLowerCase(),pin:$('#newStaffPin').value};
+      if(!/^[0-9]{6}$/.test(body.pin)){error.textContent='اكتب PIN من 6 أرقام بالضبط.';return;}
+      button.disabled=true;
+      try{await api('/manager-staff','POST',body);await renderStaff();const box=$('#temporaryPin');if(box){box.textContent=`تم إنشاء حساب ${body.role==='kitchen'?'المطبخ':'الكاشير'} — اسم المستخدم: ${body.login}. الـPIN الذي اخترته فعال الآن.`;box.hidden=false;}}
+      catch(err){if($('#staffError'))$('#staffError').textContent=err?.code==='conflict'?'اسم المستخدم مستخدم بالفعل في هذا المكان.':say(err);button.disabled=false;}
+    };
     const pinInput=$('#staffPinInput'), pinStrength=$('#staffPinStrength');
     const ratePin = value => {
       if(!pinStrength)return;
@@ -813,11 +828,11 @@ async function renderStaff() {
 
 // الترابيزات: QR بيتولد محليًا في المتصفح من غير إرسال الرابط لخدمة خارجية.
 async function renderTables() {
-  const main = $('#main');
+  const main = $('#main'), requestSeq=++tablesRenderSeq;
   main.innerHTML = '<div class="card">بيحمّل الترابيزات...</div>';
   try {
     const { tables } = await api('/manager-tables');
-    if (TAB !== 'tables') return;
+    if (TAB !== 'tables' || requestSeq!==tablesRenderSeq) return;
     const dining = tables.filter(t => t.kind !== 'pickup');
     const pickup = tables.filter(t => t.kind === 'pickup');
     const tableName = (t) => t.kind === 'pickup' ? esc(t.label) : (/^\d+$/.test(String(t.label)) ? 'ترابيزة ' + n2(t.label) : esc(t.label));
@@ -825,7 +840,7 @@ async function renderTables() {
       <div class="qrTitle"><b>${tableName(t)}</b>
         <div class="meta">${t.active ? 'مفعّلة' : 'غير مفعّلة'}${t.has_open_session ? ' · عليها جلسة مفتوحة' : ''}</div></div>
       <div class="qrActs">
-        <button type="button" class="qrView" data-qr="${esc(t.id)}">عرض</button>
+        <button type="button" class="qrView" data-qr="${esc(t.id)}" data-qr-url="${esc(tableUrl(t))}">عرض</button>
         <button type="button" class="qrIcon" data-copy="${esc(t.id)}" aria-label="نسخ رابط ${esc(t.label)}" title="نسخ الرابط">${ICON_COPY}</button>
         <button type="button" class="qrIcon" data-dl="${esc(t.id)}" aria-label="تحميل صورة كود QR" title="تحميل صورة">${ICON_DOWN}</button>
         <button type="button" class="btn sec sm" data-active="${esc(t.id)}">${t.active ? 'تعطيل' : 'تفعيل'}</button>
@@ -851,7 +866,7 @@ async function renderTables() {
       try { await api('/manager-tables', 'POST', { label: $('#pickupName').value.trim(), kind: 'pickup' }); await renderTables(); }
       catch (error) { $('#tableError').textContent = say(error); button.disabled = false; }
     };
-    main.querySelectorAll('[data-qr]').forEach(button => button.onclick = () => openQr(tables.find(t => t.id === button.dataset.qr)));
+    main.querySelectorAll('[data-qr]').forEach(button => button.onclick = () => {const table=tables.find(t=>t.id===button.dataset.qr);if(table)openQr(table,button.dataset.qrUrl);});
     main.querySelectorAll('[data-copy]').forEach(button => button.onclick = () => copyTableLink(tables.find(t => t.id === button.dataset.copy)));
     main.querySelectorAll('[data-dl]').forEach(button => button.onclick = () => downloadTableQr(tables.find(t => t.id === button.dataset.dl)));
     main.querySelectorAll('[data-active]').forEach(button => button.onclick = async () => {
@@ -1137,6 +1152,7 @@ async function renderSettings() {
   }
   const s = SETTINGS;
   main.innerHTML = `
+  <div id="settingsSubscriptionAlert" class="subscription-alert ok" role="status" aria-live="polite">جارٍ تحميل حالة الاشتراك...</div>
   <div class="card">
     <h2>بيانات المطعم</h2>
     <div class="grid two">
@@ -1260,6 +1276,7 @@ async function renderSettings() {
   </div>
   `;
 
+  refreshSubscriptionNotice();
   $('#btnSaveSettings').onclick = saveSettings;
   $('#btnReloadSettings').onclick = renderSettings;
   renderCurPreview();

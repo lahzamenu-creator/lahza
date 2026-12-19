@@ -395,7 +395,7 @@ transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s}
 <div id="mine"><h2 style="font-size:1.1rem;margin-bottom:8px">طلباتك</h2><div id="orders"></div></div>
 <div class="actions" id="acts" hidden><button class="btn ghost" data-call="call_waiter">الكابتن</button><button class="btn ghost" data-call="request_bill">اطلب الحساب</button></div>
 <div id="loyal"></div>
-<section class="specials" id="specials" aria-label="عروض اليوم"></section>
+<section class="specials" id="specials" aria-label="اختيارات المطعم والعروض"></section>
 <div class="catRow" id="catGrid" role="tablist" aria-label="أقسام المنيو"></div>
 <main id="menu"></main>
 <footer id="foot"></footer>
@@ -836,7 +836,7 @@ function specialCard(it, i) {
   return `<article class="specialCard ${it.is_available ? '' : 'out'}" data-i="${esc(it.id)}" style="--i:${i}" role="button" tabindex="0" aria-label="${esc(itemName(it))}">
       ${img ? `<span class="specialMedia"><img src="${esc(it.image_path)}" alt="" loading="lazy"></span>` : ''}
       <div class="specialBody">
-        <span class="specialTag">${tr('عرض خاص','Special offer')}</span>
+        <span class="specialTag">${offer ? tr('عرض خاص','Special offer') : tr('مقترح من المطعم','Restaurant pick')}</span>
         <b>${esc(itemName(it))}</b>
         ${copy ? `<small>${esc(copy)}</small>` : ''}
         <span class="specialFoot">
@@ -1146,7 +1146,7 @@ async function poll(now) {
     try {
       const { orders } = await api(isPickup() ? '/takeaway' : '/session');
       latestOrders = orders; renderOrders(orders);
-    } catch (e) { if (!isPickup() && (e === 'table_closed' || e === 'join_required')) { D.table.joined = false; D.table.open = e !== 'table_closed'; renderGate(); return; } }
+    } catch (e) { if (!isPickup() && (e === 'table_closed' || e === 'join_required')) { D.table.joined = false; D.table.open = e !== 'table_closed'; latestOrders=[];ordersPinned=false;renderOrders([]);renderGate(); return; } }
   }
   pollT = setTimeout(poll, 6000);
 }

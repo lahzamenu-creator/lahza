@@ -14,8 +14,12 @@ test('صفحة الأدمن سكريبت سليم', () => {
   new vm.Script(adminJs);
 });
 
-test('الصفحة مفيهاش أي flow ل إنشاء مطعم أو بيانات موظفين', () => {
-  assert.doesNotMatch(adminHtml, /manager_password|cashier_pin|kitchen_pin|data-create-tenant|إنشاء مطعم/);
+test('إنشاء عميل يدوي للأدمن عبر دعوة لا عبر كلمة مرور مؤقتة', () => {
+  assert.match(adminHtml, /manualProvisionBtn/);
+  assert.match(adminHtml, /\/clients\/manual/);
+  assert.match(adminHtml, /نسخ رابط الدعوة/);
+  assert.match(adminHtml, /صلاحية رابط الدعوة/);
+  assert.doesNotMatch(adminHtml, /manager_password|cashier_pin|kitchen_pin|temporary_password|credentials\.manager/);
   assert.match(adminHtml, /حسابات العملاء/);
 });
 

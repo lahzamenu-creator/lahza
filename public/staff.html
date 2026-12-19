@@ -282,7 +282,7 @@ function actions(o) {
   const k = ME.staff.role === 'kitchen', a = [];
   const b = (s, label, cls = '') => a.push(`<button class="btn ${cls}" data-o="${esc(o.id)}" data-s="${s}">${label}</button>`);
   if (!k && o.status === 'submitted') { b('accepted', 'قبول', 'ok'); b('cancelled', 'إلغاء', 'bad'); }
-  if (o.status === 'accepted') { b('preparing', 'بدأ التحضير', k ? 'ok' : 'sec'); if (!k) { b('served', 'اتقدّم', 'ok'); b('cancelled', 'إلغاء', 'bad'); } }
+  if (o.status === 'accepted') { b('preparing', 'بدأ التحضير', k ? 'ok' : 'sec'); if (!k) b('cancelled', 'إلغاء', 'bad'); }
   if (o.status === 'preparing') { b('ready', 'جاهز', 'ok'); }
   if (!k && o.status === 'ready') b('served', 'اتقدّم', 'ok');
   // تيك اواي: زرار واضح لطباعة الفاتورة (الإيصال) وقت التجهيز.

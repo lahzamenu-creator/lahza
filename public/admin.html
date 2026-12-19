@@ -217,6 +217,7 @@ details.fold[open]>summary .ar{transform:rotate(180deg)}
 <main class="wrap">
   <section id="stats" class="stats" hidden></section>
   <section id="billing" class="billing" hidden></section>
+  <section id="manualProvision" class="billing" hidden><div class="billingHead"><h2>إضافة مطعم أو كافيه يدويًا</h2><button id="manualProvisionBtn" class="btn" type="button">إنشاء حساب جديد</button></div><p class="hint">بعد تأكيد بيانات العميل عبر واتساب، أنشئ الحساب هنا. بيانات الدخول المؤقتة ستظهر مرة واحدة بعد الإنشاء.</p></section>
 
   <section id="toolbar" class="toolbar" hidden>
     <div class="search">
@@ -332,7 +333,7 @@ function renderClientLedger(c,ledger){
   $('#sheetBody').innerHTML=`<div class="profile"><div class="avatar">${esc(initials(c.venue_name||c.owner_name))}</div><div class="txt"><b>${esc(c.venue_name)}</b><small>${esc(c.owner_name||'حساب غير مرتبط')}</small></div></div>${contact}
     <div class="billStats"><div class="billStat"><span>المحصّل</span><b>${fmtMoney(b.collected_piasters)}</b></div><div class="billStat"><span>المتبقي</span><b>${fmtMoney(b.outstanding_piasters)}</b></div></div>
     <div class="acts compactActs" style="margin:10px 0"><button type="button" class="btn" data-action="renew_3_months" data-id="${esc(c.tenant_id)}">تجديد 3 شهور</button><button type="button" class="btn ghost" data-action="renew_12_months" data-id="${esc(c.tenant_id)}">تجديد سنة</button><button type="button" class="btn ghost" data-action="add_days" data-id="${esc(c.tenant_id)}">+ أيام</button><button type="button" class="btn ${c.venue_status==='suspended'?'':'danger'}" data-action="${c.venue_status==='suspended'?'reactivate':'suspend'}" data-id="${esc(c.tenant_id)}">${c.venue_status==='suspended'?'إعادة التشغيل':'إيقاف'}</button></div>
-    <div class="billActions"><button type="button" class="btn ghost" id="newManualInvoice">إضافة مستحق يدوي</button></div><div class="divider"></div><p class="subHead">سجل الاشتراك والمدفوعات</p>${invoiceHtml}
+    <div class="billActions">${c.manual_created?`<button type="button" class="btn ghost" id="reissueManualInvite" data-id="${esc(c.tenant_id)}">إصدار رابط دعوة جديد</button>`:''}<button type="button" class="btn ghost" id="newManualInvoice">إضافة مستحق يدوي</button></div><div class="divider"></div><p class="subHead">سجل الاشتراك والمدفوعات</p>${invoiceHtml}
     <div class="divider"></div><button type="button" class="btn danger block" data-delete-client="${esc(c.tenant_id)}">حذف المكان وكل بياناته نهائيًا</button>`;
 }
 async function openClient(c){
@@ -553,6 +554,70 @@ let CLIENTS=[],HAS_MORE=false;
 function skeleton(n=3){
   $('#clients').innerHTML=Array.from({length:n},()=>'<div class="sk"><i class="w70"></i><i class="w40"></i><i class="w90"></i><i class="w40"></i></div>').join('');
 }
+let manualRequestId=null;
+function showManualInviteResult(result,contact,title){
+  const inviteUrl=`${location.origin}/owner-invite.html#token=${result.invite_token}`;
+  let digits=String(contact.contact_phone||'').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/\D/g,'');if(digits.startsWith('0'))digits='20'+digits.slice(1);
+  const message=`مرحبًا ${contact.contact_name}، لإعداد حساب ${contact.venue_name} اختر كلمة مرور المدير عبر رابط الدعوة الآمن التالي. الرابط صالح لمدة ${result.expiry_hours===1?'ساعة':'24 ساعة'} ويُستخدم مرة واحدة فقط:\n${inviteUrl}`;
+  const waUrl=digits?`https://wa.me/${digits}?text=${encodeURIComponent(message)}`:'';
+  $('#sheetSub').textContent=`رابط إعداد كلمة مرور المدير صالح لمدة ${result.expiry_hours===1?'ساعة واحدة':'24 ساعة'} ويُستخدم مرة واحدة.`;
+  $('#sheetBody').innerHTML=`<div class="warningBox"><b>أرسل رابط الدعوة فقط</b><p>لا توجد كلمة مرور مؤقتة. سيختار المدير كلمة مروره بنفسه؛ الرابط لا يعمل بعد استخدامه أو انتهاء صلاحيته.</p></div>
+    <div class="field"><label for="mpInviteLink">رابط الدعوة</label><input id="mpInviteLink" readonly dir="ltr" value="${esc(inviteUrl)}" aria-label="رابط الدعوة"></div>
+    <p class="hint">ينتهي: ${esc(new Intl.DateTimeFormat('ar-EG-u-nu-latn',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Cairo'}).format(new Date(result.expires_at)))}</p><button type="button" id="mpCopy" class="btn block">نسخ رابط الدعوة</button>
+    ${waUrl?`<a class="btn ghost block" style="display:block;margin-top:8px;text-decoration:none" href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer">فتح واتساب لإرسال الدعوة</a>`:''}<p id="mpCopyStatus" class="hint" aria-live="polite"></p>`;
+  $('#sheetTitle').textContent=title;$('#sheetActions').hidden=false;$('#sheetOk').textContent='إغلاق';$('#sheetCancel').hidden=true;
+  $('#sheetOk').onclick=()=>{closeSheet();$('#sheetOk').onclick=()=>{const inp=$('#daysIn');closeSheet(inp?Number(inp.value):true);};$('#sheetCancel').hidden=false;load(true);};
+}
+function openReissueManualInvite(c){
+  const body=`<div class="warningBox"><b>سيبطل الرابط السابق</b><p>سيصبح هذا الرابط هو الوحيد الصالح. إذا كان المدير قد أعد كلمة مروره بالفعل، فلا حاجة لإصدار رابط جديد.</p></div>
+    <div class="field"><label for="reissueExpiry">صلاحية الرابط</label><select id="reissueExpiry"><option value="24">24 ساعة</option><option value="1">ساعة واحدة</option></select></div>
+    <p id="reissueError" class="hint bad" hidden></p><button id="reissueInviteSubmit" type="button" class="btn block">إصدار رابط جديد</button>`;
+  openSheet({title:'إعادة إصدار دعوة المدير',sub:c.venue_name,body,actions:false});
+  $('#reissueInviteSubmit').onclick=async()=>{
+    const button=$('#reissueInviteSubmit'),error=$('#reissueError');button.disabled=true;
+    try{const result=await api('/clients/'+encodeURIComponent(c.tenant_id)+'/invite',{expiry_hours:Number($('#reissueExpiry').value)});showManualInviteResult(result,{venue_name:c.venue_name,contact_name:c.owner_name||'مدير المكان',contact_phone:c.owner_phone||''},'تم إصدار رابط دعوة جديد');}
+    catch(e){error.textContent=e.status===404?'تعذر العثور على حساب يدوي صالح للدعوة.':'تعذر إصدار الرابط. حاول مرة أخرى.';error.hidden=false;button.disabled=false;}
+  };
+}
+function openManualProvision(){
+  manualRequestId=newRequestId();
+  $('#sheetCancel').hidden=false;
+  $('#sheetOk').onclick=()=>{const inp=$('#daysIn');closeSheet(inp?Number(inp.value):true);};
+  const body=`<div class="field"><label for="mpVenue">اسم المطعم أو الكافيه</label><input id="mpVenue" maxlength="80" autocomplete="organization" required></div>
+    <div class="field"><label for="mpSlug">الرابط المختصر (بالإنجليزية)</label><input id="mpSlug" maxlength="40" dir="ltr" placeholder="مثال: cafe-nour" required></div>
+    <div class="field"><label for="mpContact">اسم جهة التواصل</label><input id="mpContact" maxlength="80" required></div>
+    <div class="field"><label for="mpPhone">رقم الهاتف</label><input id="mpPhone" maxlength="30" type="tel" dir="ltr" placeholder="+2010…" required></div>
+    <div class="field"><label for="mpType">النوع</label><select id="mpType"><option value="cafe">كافيه</option><option value="restaurant">مطعم</option><option value="other">أخرى</option></select></div>
+    <div class="field"><label for="mpCity">المدينة</label><input id="mpCity" maxlength="60" required></div>
+    <div class="field"><label for="mpTables">عدد الطاولات</label><input id="mpTables" type="number" min="1" max="200" value="10" dir="ltr" required></div>
+    <div class="field"><label for="mpExpiry">صلاحية رابط الدعوة</label><select id="mpExpiry"><option value="24">24 ساعة</option><option value="1">ساعة واحدة</option></select></div>
+    <p id="mpError" class="hint bad" hidden></p><button id="mpSubmit" class="btn block" type="button">إنشاء الحساب ورابط الدعوة</button>`;
+  openSheet({title:'إنشاء حساب عميل',sub:'لن نُنشئ كلمة مرور مؤقتة. أرسل للمدير رابطًا صالحًا لمرة واحدة ليختار كلمة مروره بنفسه.',body,actions:false});
+}
+async function submitManualProvision(){
+  const button=$('#mpSubmit'),error=$('#mpError');if(!button||button.disabled)return;
+  const payload={request_id:manualRequestId,venue_name:$('#mpVenue').value.trim(),slug:$('#mpSlug').value.trim().toLowerCase(),contact_name:$('#mpContact').value.trim(),contact_phone:$('#mpPhone').value.trim(),business_type:$('#mpType').value,city:$('#mpCity').value.trim(),table_count:Number($('#mpTables').value),expiry_hours:Number($('#mpExpiry').value)};
+  if(!payload.venue_name||!payload.slug||!payload.contact_name||!payload.contact_phone||!payload.city||!Number.isInteger(payload.table_count)||payload.table_count<1||payload.table_count>200){error.textContent='راجع الحقول المطلوبة وعدد الطاولات.';error.hidden=false;return;}
+  button.disabled=true;error.hidden=true;
+  try{
+    const result=await api('/clients/manual',payload);
+    showManualInviteResult(result,payload,result.reused?'تم تجديد رابط الدعوة':'تم إنشاء الحساب');
+    manualRequestId=null;
+  }catch(e){
+    error.textContent=e.status===409?'الرابط مستخدم أو طلب الإنشاء لا يطابق المحاولة السابقة. غيّر الرابط وتأكد من البيانات.':e.status===422?'بعض البيانات غير صالحة؛ تحقق من الهاتف والرابط والمدينة.':'تعذر تأكيد الإنشاء. أعد المحاولة دون تغيير البيانات لإكمال نفس الطلب بأمان.';
+    error.hidden=false;button.disabled=false;
+  }
+}
+$('#manualProvisionBtn').addEventListener('click',openManualProvision);
+$('#sheetBody').addEventListener('click',e=>{
+  const reissue=e.target.closest('#reissueManualInvite');if(reissue){const c=CLIENTS.find(x=>x.tenant_id===reissue.dataset.id);if(c)openReissueManualInvite(c);return;}
+  if(e.target.closest('#mpSubmit')){submitManualProvision();return;}
+  if(e.target.closest('#mpCopy')){
+    const txt=$('#mpInviteLink')?.value||'';
+    if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(()=>$('#mpCopyStatus').textContent='تم نسخ رابط الدعوة.').catch(()=>$('#mpCopyStatus').textContent='تعذر النسخ تلقائيًا؛ انسخ الرابط يدويًا.');
+    else{$('#mpInviteLink')?.select();$('#mpCopyStatus').textContent='حدّد الرابط وانسخه يدويًا.';}
+  }
+});
 async function load(reset=true){
   if(loading)return;loading=true;
   $('#refresh').disabled=true;$('#refresh').classList.add('spin');
@@ -562,6 +627,7 @@ async function load(reset=true){
   try{
     const data=await api('/clients?offset='+offset);
     $('#login').hidden=true;
+    $('#manualProvision').hidden=false;
     $('#toolbar').hidden=false;
     CLIENTS=CLIENTS.concat(data.clients);
     HAS_MORE=data.has_more;offset=data.next_offset;
@@ -572,7 +638,7 @@ async function load(reset=true){
   }catch(e){
     if(e.status===401){
       ADMIN=null;$('#accountBtn').hidden=true;
-      $('#login').hidden=false;$('#toolbar').hidden=true;$('#stats').hidden=true;$('#billing').hidden=true;
+      $('#login').hidden=false;$('#toolbar').hidden=true;$('#stats').hidden=true;$('#billing').hidden=true;$('#manualProvision').hidden=true;
       $('#more').hidden=true;$('#loadAll').hidden=true;$('#pendingSection').hidden=true;$('#pendingList').innerHTML='';
       $('#clients').innerHTML='';
     }else{

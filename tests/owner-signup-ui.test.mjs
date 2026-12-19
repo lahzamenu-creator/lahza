@@ -16,5 +16,6 @@ test('legacy owner page supports existing-account sign-in only and contains no s
  const html=read('owner-login.html');
  assert.match(html,/Owner sign in|دخول أصحاب الأماكن/);assert.match(html,/id="loginForm"/);
  assert.doesNotMatch(html,/auth\/v1\/signup|api\/owner\/provision|id="signup"|name="fullName"/);
+ assert.match(html,/id="managerLoginForm"/);assert.match(html,/api\/s\/.*\/login/);assert.match(html,/location\.assign\('\/m\/'/);
  assert.match(html,/Need a new account\? Contact us on WhatsApp|حساب جديد؟ تواصل معنا على واتساب/);
 });
