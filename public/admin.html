@@ -247,6 +247,7 @@ details.fold[open]>summary .ar{transform:rotate(180deg)}
     <p class="sub">بيانات صاحب النظام</p>
     <input id="username" autocomplete="username" placeholder="اسم المستخدم" aria-label="اسم المستخدم">
     <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور">
+    <input id="totp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="رمز التحقق من التطبيق" aria-label="رمز التحقق من التطبيق" dir="ltr">
     <button id="signIn" class="btn" type="button">دخول</button>
     <p id="loginError" class="err" role="alert" aria-live="polite" style="margin:10px 0 0"></p>
   </section>
@@ -808,8 +809,8 @@ $('#signIn').onclick=async()=>{
   $('#loginError').textContent='';
   const btn=$('#signIn');btn.disabled=true;btn.textContent='بيتحقق…';
   try{
-    await api('/login',{login:$('#username').value,secret:$('#password').value});
-    $('#password').value='';
+    await api('/login',{login:$('#username').value,secret:$('#password').value,totp:$('#totp').value});
+    $('#password').value='';$('#totp').value='';
     await loadAdmin();
     await load(true);
   }catch{ $('#loginError').textContent='تعذر تسجيل الدخول'; }
