@@ -78,6 +78,10 @@ button{cursor:pointer;border:0;background:none}
 .client-meta{font-size:.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
 .client-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.client-side small{font-size:.68rem;color:var(--muted);white-space:nowrap}
 .client-side .badge{font-size:.68rem;padding:2px 7px}.client-row .balance{font-weight:800;color:var(--bad);font-size:.75rem}.client-row .balance.clear{color:var(--green)}
+.contactFold{border:1px solid var(--line2);border-radius:11px;margin:0 0 10px;padding:8px 11px;font-size:.8rem}.contactFold summary{font-weight:700;cursor:pointer;color:var(--ink2)}.contactFold a{display:block;margin-top:7px;color:var(--muted);direction:ltr;text-align:right;text-decoration:none}
+.compactActs{gap:6px}.compactActs .btn{padding:8px 6px;font-size:.76rem}
+.warningBox{background:var(--bad-s);color:var(--bad);border-radius:13px;padding:12px;margin-bottom:12px}.warningBox b{display:block}.warningBox p{margin:5px 0 0;font-size:.82rem}
+.confirmSlug{display:block;direction:ltr;text-align:center;overflow-wrap:anywhere;background:#f4f8f6;border:1px solid var(--line);border-radius:9px;padding:9px;margin:8px 0;color:var(--ink2)}
 /* ── كارت المكان */
 .grid{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:760px){.grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
@@ -319,20 +323,39 @@ function renderClientLedger(c,ledger){
   const invoiceHtml=invoices.length?invoices.map(i=>`<article class="billStat" style="margin-top:8px">
     <div class="billingHead"><b>${esc(planName(i.plan))}</b><small>${esc(fmtDate(i.created_at,true))}</small></div>
     ${i.note?`<p class="hint">${esc(i.note)}</p>`:''}
-    <div class="hint">المطلوب ${fmtMoney(i.amount_piasters)} · المدفوع ${fmtMoney(i.paid_piasters)} · المتبقي <b>${fmtMoney(i.outstanding_piasters)}</b></div>
+    <div class="hint">المطلوب <b>${fmtMoney(i.amount_piasters)}</b> · المدفوع <b>${fmtMoney(i.paid_piasters)}</b> · المتبقي <b>${fmtMoney(i.outstanding_piasters)}</b></div>
     ${Number(i.outstanding_piasters)>0?`<button type="button" class="btn sm" data-pay-invoice="${esc(i.invoice_id)}" data-due="${esc(i.outstanding_piasters)}">تسجيل دفعة</button>`:''}
     ${(i.payments||[]).map(p=>`<p class="hint">دفعة ${fmtMoney(p.amount_piasters)} · ${esc(fmtDate(p.paid_at,true))}${p.note?' · '+esc(p.note):''}</p>`).join('')}
-  </article>`).join(''):'<p class="hint">لسه مفيش مستحقات مسجلة للحساب. تقدر تضيف مستحق يدوي.</p>';
-  $('#sheetBody').innerHTML=`<div class="profile"><div class="avatar">${esc(initials(c.owner_name||c.venue_name))}</div><div class="txt"><b>${esc(c.venue_name)}</b><small>${esc(c.owner_name||'غير مرتبط بحساب')} · ${esc(c.slug)}</small>${c.owner_phone?`<small dir="ltr">${esc(c.owner_phone)}</small>`:''}${c.owner_email?`<small>${esc(c.owner_email)}</small>`:''}</div></div>
-    <div class="billStats"><div class="billStat"><span>المحصّل من الحساب</span><b>${fmtMoney(b.collected_piasters)}</b></div><div class="billStat"><span>المتبقي عليه</span><b>${fmtMoney(b.outstanding_piasters)}</b></div></div>
-    <div class="acts" style="margin:12px 0"><button type="button" class="btn" data-action="renew_3_months" data-id="${esc(c.tenant_id)}">تجديد 3 شهور</button><button type="button" class="btn ghost" data-action="renew_12_months" data-id="${esc(c.tenant_id)}">تجديد سنة</button><button type="button" class="btn ghost" data-action="add_days" data-id="${esc(c.tenant_id)}">+ أيام</button><button type="button" class="btn ${c.venue_status==='suspended'?'':'danger'}" data-action="${c.venue_status==='suspended'?'reactivate':'suspend'}" data-id="${esc(c.tenant_id)}">${c.venue_status==='suspended'?'إعادة التشغيل':'إيقاف'}</button></div>
-    <button type="button" class="btn ghost block" id="newManualInvoice">إضافة مستحق يدوي</button><div class="divider"></div><p class="subHead">سجل الاشتراك والمدفوعات</p>${invoiceHtml}`;
+  </article>`).join(''):'<p class="hint">لا توجد حركات مسجلة لهذا الحساب حتى الآن.</p>';
+  const contact=(c.owner_phone||c.owner_email)?`<details class="contactFold"><summary>بيانات التواصل</summary><div>${c.owner_phone?`<a href="tel:${esc(c.owner_phone)}" dir="ltr">${esc(c.owner_phone)}</a>`:''}${c.owner_email?`<a href="mailto:${esc(c.owner_email)}">${esc(c.owner_email)}</a>`:''}</div></details>`:'';
+  $('#sheetBody').innerHTML=`<div class="profile"><div class="avatar">${esc(initials(c.venue_name||c.owner_name))}</div><div class="txt"><b>${esc(c.venue_name)}</b><small>${esc(c.owner_name||'حساب غير مرتبط')}</small></div></div>${contact}
+    <div class="billStats"><div class="billStat"><span>المحصّل</span><b>${fmtMoney(b.collected_piasters)}</b></div><div class="billStat"><span>المتبقي</span><b>${fmtMoney(b.outstanding_piasters)}</b></div></div>
+    <div class="acts compactActs" style="margin:10px 0"><button type="button" class="btn" data-action="renew_3_months" data-id="${esc(c.tenant_id)}">تجديد 3 شهور</button><button type="button" class="btn ghost" data-action="renew_12_months" data-id="${esc(c.tenant_id)}">تجديد سنة</button><button type="button" class="btn ghost" data-action="add_days" data-id="${esc(c.tenant_id)}">+ أيام</button><button type="button" class="btn ${c.venue_status==='suspended'?'':'danger'}" data-action="${c.venue_status==='suspended'?'reactivate':'suspend'}" data-id="${esc(c.tenant_id)}">${c.venue_status==='suspended'?'إعادة التشغيل':'إيقاف'}</button></div>
+    <div class="billActions"><button type="button" class="btn ghost" id="newManualInvoice">إضافة مستحق يدوي</button></div><div class="divider"></div><p class="subHead">سجل الاشتراك والمدفوعات</p>${invoiceHtml}
+    <div class="divider"></div><button type="button" class="btn danger block" data-delete-client="${esc(c.tenant_id)}">حذف المكان وكل بياناته نهائيًا</button>`;
 }
 async function openClient(c){
   clientSheetTenant=c.tenant_id;
   openSheet({title:c.venue_name,sub:'جارٍ تحميل سجل الحساب…',body:'',actions:false});
   try{const ledger=await api('/billing/clients/'+encodeURIComponent(c.tenant_id));if(clientSheetTenant!==c.tenant_id)return;$('#sheetSub').textContent='الحالة: '+(STATUS[c.venue_status]||c.venue_status)+' · حساب العميل والمدفوعات';renderClientLedger(c,ledger);}
   catch{$('#sheetBody').innerHTML='<p class="err">تعذر تحميل سجل المدفوعات.</p>';}
+}
+function openDeleteClient(c){
+  if(!c?.tenant_id)return;
+  const tenant=c.tenant_id;
+  const body=`<div class="warningBox"><b>حذف نهائي لا يمكن التراجع عنه</b><p>سيُحذف المكان وكل بياناته داخل لحظة، بما فيها المنيو والطلبات والموظفون والعملاء. رصيد التحصيل وسجل الإيرادات يظلان محفوظين ضمن الإجمالي العام. حساب البريد الخارجي لا يُحذف.</p></div>
+    <p class="hint">للتأكيد، اكتب معرّف المكان الظاهر هنا كما هو:</p><code class="confirmSlug">${esc(c.slug)}</code>
+    <div class="field"><label for="deleteSlug">معرّف المكان</label><input id="deleteSlug" autocomplete="off" dir="ltr"></div><p id="deleteError" class="hint bad" hidden></p>
+    <button id="confirmDelete" class="btn danger block" type="button" disabled>حذف كل البيانات نهائيًا</button>`;
+  openSheet({title:'تأكيد الحذف النهائي',sub:c.venue_name,body,actions:false});
+  const input=$('#deleteSlug'),button=$('#confirmDelete');
+  input.oninput=()=>{button.disabled=input.value.trim()!==c.slug;};
+  button.onclick=async()=>{
+    if(input.value.trim()!==c.slug)return;
+    button.disabled=true;button.textContent='جارٍ الحذف…';
+    try{await api('/clients/'+encodeURIComponent(tenant),{confirm_slug:c.slug},'DELETE');closeSheet(true);clientSheetTenant=null;toast('تم حذف المكان وبياناته','good');await load(true);}
+    catch(e){const err=$('#deleteError');err.textContent=e.message==='delete_confirmation_mismatch'?'معرّف التأكيد غير مطابق.':'تعذر الحذف. جرّب مرة أخرى.';err.hidden=false;button.disabled=false;button.textContent='حذف كل البيانات نهائيًا';}
+  };
 }
 function openManualInvoice(){
   const tenant=clientSheetTenant;if(!tenant)return;
@@ -424,11 +447,11 @@ function endsIn(c){
 }
 function clientRow(c){
   const outstanding=Number(c.billing?.outstanding_piasters||0),invoiced=Number(c.billing?.invoiced_piasters||0);
-  const owner=c.owner_name||c.venue_name||'حساب غير مرتبط';
-  const e=endsIn(c),paymentLabel=outstanding>0?`عليه ${fmtMoney(outstanding)}`:invoiced>0?'مدفوع':'لا توجد فواتير';
-  return `<button type="button" class="client-row" data-client="${esc(c.tenant_id)}" aria-label="تفاصيل ${esc(owner)}">
-    <span class="client-main"><span class="client-name">${esc(owner)}</span><span class="client-meta">${esc(c.venue_name)} · ${esc(c.slug)}</span></span>
-    <span class="client-side">${statusBadge(c)}<small class="balance ${outstanding?'':'clear'}">${paymentLabel}</small><small>${e?`ينتهي ${esc(fmtDate(e.end))}`:'—'}</small></span>
+  const title=c.venue_name||c.owner_name||'حساب غير مرتبط';
+  const paymentLabel=outstanding>0?`عليه ${fmtMoney(outstanding)}`:invoiced>0?'مدفوع':'لا يوجد سجل مالي';
+  return `<button type="button" class="client-row" data-client="${esc(c.tenant_id)}" aria-label="تفاصيل ${esc(title)}">
+    <span class="client-main"><span class="client-name">${esc(title)}</span><span class="client-meta">${esc(c.owner_name||'حساب غير مرتبط')}</span></span>
+    <span class="client-side">${statusBadge(c)}<small class="balance ${outstanding?'':'clear'}">${paymentLabel}</small></span>
   </button>`;
 }
 function card(c){
@@ -584,7 +607,7 @@ $('#clients').onclick=async e=>{
   if(!b||b.disabled||actionBusy||loading)return;
   const id=b.dataset.id,action=b.dataset.action;
   const key='lz_subscription_pending_'+id;
-  let pending;try{pending=JSON.parse(sessionStorage.getItem(key)||'null')}catch{toast('مقدرناش نحفظ رقم العملية — الإجراء متنفّذش','bad');return}
+  let pending=null;try{pending=JSON.parse(sessionStorage.getItem(key)||'null')}catch{}
   if(pending&&pending.action!==action){toast('فيه عملية سابقة نتيجتها غير مؤكدة — أعد نفس الإجراء الأول','bad');return}
 
   let days=null;
@@ -608,27 +631,27 @@ $('#clients').onclick=async e=>{
   const isSub=['renew_3_months','renew_12_months','add_days'].includes(action);
   const ok=await openSheet({
     title:'تأكيد '+labels[action],
-    sub:isSub?(action==='renew_3_months'||action==='renew_12_months'?`المدة تضاف من نهاية الاشتراك. هيتسجل مستحق جديد بقيمة ${fmtMoney(action==='renew_3_months'?BILLING_SETTINGS?.price_3_months_piasters:BILLING_SETTINGS?.price_12_months_piasters)} حسب السعر الحالي. الحساب الموقوف مش هيتفعل تلقائيًا.`:'المدة تضاف من نهاية الاشتراك أو من النهاردة لو منتهي، ومش هتفعّل حساب موقوف تلقائيًا.'):'هتتغيّر حالة الحساب فورًا.',
-    ok:action==='suspend'?'إيقاف':'تأكيد',
+    sub:isSub?(action==='renew_3_months'||action==='renew_12_months'?`المدة تضاف من نهاية الاشتراك. سيتم تسجيل ${fmtMoney(action==='renew_3_months'?BILLING_SETTINGS?.price_3_months_piasters:BILLING_SETTINGS?.price_12_months_piasters)} كمدفوع بالكامل وإضافته للمحصّل فور التجديد. الحساب الموقوف لا يُفعّل تلقائيًا.`:'المدة تضاف من نهاية الاشتراك أو من النهاردة لو منتهي، ومش هتفعّل حساب موقوف تلقائيًا.'):'هتتغيّر حالة الحساب فورًا.',
+    ok:action==='suspend'?'إيقاف':(action==='renew_3_months'||action==='renew_12_months'?'تجديد وتسجيل الدفع':'تأكيد'),
     danger:action==='suspend'
   });
   if(ok===null)return;
 
   if(!pending){
-    if(!globalThis.crypto?.randomUUID){toast('المتصفح لا يدعم إنشاء رقم عملية آمن','bad');return;}
-    pending={action,days,request_id:crypto.randomUUID()};
-    try{sessionStorage.setItem(key,JSON.stringify(pending))}catch{toast('مقدرناش نحفظ رقم العملية — الإجراء متنفّذش','bad');return;}
+    try{pending={action,days,request_id:newRequestId()};}catch{toast('المتصفح لا يدعم إنشاء رقم عملية آمن','bad');return;}
+    try{sessionStorage.setItem(key,JSON.stringify(pending))}catch{}
   }
   const body={action,request_id:pending.request_id};if(action==='add_days')body.days=days;
   actionBusy=true;b.disabled=true;
   try{
     await api('/clients/'+encodeURIComponent(id)+'/subscription',body);
-    sessionStorage.removeItem(key);
+    try{sessionStorage.removeItem(key)}catch{}
     await load(true);
-    toast('تم: '+labels[action],'good');
+    toast('تم: '+labels[action]+(['renew_3_months','renew_12_months'].includes(action)?' · الدفع اتسجل تلقائيًا':'') ,'good');
   }catch(err){
-    if(err.status>=400&&err.status<500&&err.status!==408&&err.status!==429)sessionStorage.removeItem(key);
-    toast('مقدرناش نأكد نتيجة العملية — أعد نفس الإجراء للتحقق','bad');
+    if(err.status>=400&&err.status<500&&err.status!==408&&err.status!==429)try{sessionStorage.removeItem(key)}catch{}
+    if(err.message==='billing_price_not_set')toast('حدّد سعر الاشتراك من «أسعار الاشتراك» قبل التجديد.','bad');
+    else toast('مقدرناش نأكد نتيجة العملية — أعد نفس الإجراء للتحقق','bad');
   }finally{actionBusy=false;b.disabled=false;}
 };
 
@@ -722,6 +745,9 @@ $('#billing').addEventListener('click',e=>{if(e.target.id==='billingPrices')open
 $('#sheetBody').addEventListener('click',async e=>{
   if(e.target.id==='saveBillingPrices')return await saveBillingSettings();
   if(e.target.id==='newManualInvoice')return openManualInvoice();
+  const del=e.target.closest('[data-delete-client]');
+  if(del){const c=CLIENTS.find(x=>x.tenant_id===del.dataset.deleteClient);if(c)openDeleteClient(c);return;}
+  if(e.target.id==='confirmDelete')return;
   if(e.target.id==='saveManualInvoice'||e.target.id==='savePayment')return;
   const pay=e.target.closest('[data-pay-invoice]');
   if(pay){closeSheet(true);return openPayment(pay.dataset.payInvoice,Number(pay.dataset.due));}
