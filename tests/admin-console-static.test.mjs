@@ -34,6 +34,7 @@ test('كل مسار بيتطلبه في الصفحة موجود في الراو�
     ['/api/p/clients', ['/clients']],
     ['/api/p/incomplete-signups', ['/incomplete-signups']],
     ['/api/p/clients/x/subscription', ['/clients/', '/subscription']],
+    ['/api/p/clients/x', ['/clients/']],
     ['/api/p/billing/summary', ['/billing/summary']],
     ['/api/p/billing/settings', ['/billing/settings']],
     ['/api/p/billing/clients/x', ['/billing/clients/']],
@@ -68,6 +69,13 @@ test('دفاتر التحصيل موجودة: تراكمي، جزئي، وسعر
   assert.match(migration,/outstanding_piasters/);
   assert.match(migration,/request_id uuid NOT NULL UNIQUE/);
   assert.match(migration,/ENABLE ROW LEVEL SECURITY/);
+  const deletion=read('db/migrations/0038_platform_client_delete.sql');
+  assert.match(deletion,/CREATE FUNCTION app\.platform_delete_client/);
+  assert.match(deletion,/ON DELETE SET NULL/);
+  assert.match(deletion,/client_permanent_delete/);
+  assert.match(router,/DELETE/);
+  assert.match(adminHtml,/data-delete-client/);
+  assert.match(adminHtml,/confirm_slug/);
 });
 
 test('الإجراءات المسموح بها مطابقة للـ API', () => {
