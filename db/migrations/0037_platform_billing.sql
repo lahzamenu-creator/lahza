@@ -12,8 +12,7 @@ CREATE TABLE app.platform_billing_invoices (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   source_audit_id uuid UNIQUE REFERENCES app.platform_subscription_audit(id),
   request_id uuid UNIQUE,
-  tenant_id uuid REFERENCES app.tenants(id) ON DELETE SET NULL,
-  tenant_snapshot text NOT NULL,
+  tenant_id uuid NOT NULL REFERENCES app.tenants(id),
   platform_admin_id uuid NOT NULL REFERENCES app.platform_admins(id),
   plan text NOT NULL CHECK (plan IN ('renew_3_months','renew_12_months','manual')),
   amount_piasters bigint NOT NULL CHECK (amount_piasters >= 0),
@@ -66,7 +65,7 @@ GRANT EXECUTE ON FUNCTION app.platform_billing_settings_set(uuid,bigint,bigint) 
 -- using the price configured at that time. Retries are safe via unique audit ID.
 CREATE FUNCTION app.make_platform_billing_invoice()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE v_amount bigint; v_invoice uuid; v_snapshot text;
+DECLARE v_amount bigint;
 BEGIN
   IF NEW.action='renew_3_months' THEN
     SELECT price_3_months_piasters INTO v_amount FROM app.platform_billing_settings WHERE id=1;
@@ -75,15 +74,9 @@ BEGIN
   ELSE
     RETURN NEW;
   END IF;
-  IF coalesce(v_amount,0)<=0 THEN RAISE EXCEPTION 'subscription price not set' USING ERRCODE='P0001'; END IF;
-  SELECT name || ' · ' || slug INTO v_snapshot FROM app.tenants WHERE id=NEW.tenant_id;
-  INSERT INTO app.platform_billing_invoices(source_audit_id,tenant_id,tenant_snapshot,platform_admin_id,plan,amount_piasters,note)
-  VALUES(NEW.id,NEW.tenant_id,v_snapshot,NEW.platform_admin_id,NEW.action,v_amount,'تحصيل تلقائي عند التجديد')
-  ON CONFLICT(source_audit_id) DO NOTHING RETURNING id INTO v_invoice;
-  IF v_invoice IS NOT NULL THEN
-    INSERT INTO app.platform_billing_payments(request_id,invoice_id,amount_piasters,note,platform_admin_id)
-    VALUES(gen_random_uuid(),v_invoice,v_amount,'مدفوع بالكامل عند تنفيذ التجديد',NEW.platform_admin_id);
-  END IF;
+  INSERT INTO app.platform_billing_invoices(source_audit_id,tenant_id,platform_admin_id,plan,amount_piasters)
+  VALUES(NEW.id,NEW.tenant_id,NEW.platform_admin_id,NEW.action,v_amount)
+  ON CONFLICT(source_audit_id) DO NOTHING;
   RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION app.make_platform_billing_invoice() FROM PUBLIC;
@@ -162,7 +155,7 @@ GRANT EXECUTE ON FUNCTION app.platform_billing_clients_status(uuid[]) TO lahza_p
 
 CREATE FUNCTION app.create_platform_billing_invoice(p_admin uuid,p_request uuid,p_tenant uuid,p_amount bigint,p_note text)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE v_existing app.platform_billing_invoices%ROWTYPE; v_id uuid; v_snapshot text;
+DECLARE v_existing app.platform_billing_invoices%ROWTYPE; v_id uuid;
 BEGIN
   IF p_amount IS NULL OR p_amount<0 OR p_amount>999999999999 OR p_note IS NULL OR length(p_note)>500 THEN
     RAISE EXCEPTION 'invalid invoice' USING ERRCODE='22023';
@@ -177,9 +170,8 @@ BEGIN
     END IF;
     RETURN v_existing.id;
   END IF;
-  SELECT name || ' · ' || slug INTO v_snapshot FROM app.tenants WHERE id=p_tenant;
-  INSERT INTO app.platform_billing_invoices(request_id,tenant_id,tenant_snapshot,platform_admin_id,plan,amount_piasters,note)
-  VALUES(p_request,p_tenant,v_snapshot,p_admin,'manual',p_amount,p_note) RETURNING id INTO v_id;
+  INSERT INTO app.platform_billing_invoices(request_id,tenant_id,platform_admin_id,plan,amount_piasters,note)
+  VALUES(p_request,p_tenant,p_admin,'manual',p_amount,p_note) RETURNING id INTO v_id;
   RETURN v_id;
 END $$;
 REVOKE ALL ON FUNCTION app.create_platform_billing_invoice(uuid,uuid,uuid,bigint,text) FROM PUBLIC;
