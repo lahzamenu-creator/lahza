@@ -9,7 +9,7 @@
 <style>
 :root{--brand:#7C2D12;--accent:#F59E0B;--ink:#1C1917;--muted:#78716C;--line:#E7E5E4;--line-soft:#F1EFEB;--bg:#FBF7F1;--card:#fff;--ok:#15803D;--bad:#B91C1C;--warn:#B45309;--excel:#217346;--r:12px;--r-sm:9px;--fs:15px}
 *{box-sizing:border-box;margin:0}
-html{scroll-padding-top:58px;-webkit-text-size-adjust:100%}
+html{scroll-padding-top:64px;-webkit-text-size-adjust:100%}
 body{font:var(--fs)/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(900px 460px at 92% -12%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 68%);background-attachment:fixed;background-repeat:no-repeat;padding-bottom:calc(28px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -63,16 +63,20 @@ input[type=file]::file-selector-button:hover{background:#F5F5F4}
 @keyframes welcomeIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes welcomeWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(12deg)}}
 @media(prefers-reduced-motion:reduce){#welcome *{animation:none!important}}
-#tabWrap{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--line)}
+#tabWrap{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 8px 18px -18px rgba(28,25,23,.5)}
 #tabs{display:flex;gap:2px;padding:0 10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}
 #tabs::-webkit-scrollbar{display:none}
 #tabs button{flex:0 0 auto;padding:11px 12px;border-radius:0;background:none;border:0;border-bottom:2px solid transparent;font-weight:600;font-size:.88rem;color:var(--muted);white-space:nowrap;transition:color .15s,border-color .15s}
 #tabs button:hover{color:var(--ink)}
 #tabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
-main{padding:0 12px;max-width:860px;margin:0 auto}
+main{padding:0 12px 40px;max-width:860px;margin:0 auto}
+.editor,.groupBox{scroll-margin-top:72px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;margin-bottom:10px;box-shadow:0 1px 2px rgba(28,25,23,.03),0 10px 24px -22px rgba(28,25,23,.4)}
 .card h2{font-size:1rem;font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
 .grid{display:grid;grid-template-columns:1fr;gap:10px}
+.stackFields{display:flex;flex-direction:column;gap:4px}
+.stackFields .field{margin-top:8px}
+.stackFields .field:first-child{margin-top:0}
 @media(min-width:700px){.grid.two{grid-template-columns:1fr 1fr}}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
@@ -100,7 +104,8 @@ main{padding:0 12px;max-width:860px;margin:0 auto}
 .noteReopen.danger{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
 .noteReopen:hover{background:#fff}
 /* الشرح المختصر: (!) يفتح الكلام بدل ما يبقى معلّق على طول */
-.hintToggle{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:.72rem;font-weight:700;display:inline-grid;place-items:center;vertical-align:middle;margin-inline-start:5px}
+.hintToggle{width:28px;height:28px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:.78rem;font-weight:700;display:inline-grid;place-items:center;vertical-align:middle;margin-inline-start:6px;position:relative;transition:background .15s,color .15s}
+.hintToggle::after{content:'';position:absolute;inset:-6px}
 .hintToggle:hover{background:#F5F5F4;color:var(--ink)}
 .hintBody{color:var(--muted);font-size:.82rem;line-height:1.6;margin:6px 0 0}
 .periodHintRow{display:flex;align-items:flex-start;gap:4px}
@@ -131,6 +136,9 @@ a.link{color:var(--brand);text-decoration:underline}
 .itemMain{flex:1;min-width:0}
 .itemName{flex:1 1 auto;min-width:0;font-weight:600;font-size:.93rem;line-height:1.45}
 .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.itemOpts{margin-top:6px;display:flex;flex-direction:column;gap:3px}
+.optLine{display:flex;gap:6px;align-items:baseline;font-size:.78rem;color:var(--muted);line-height:1.5}
+.optLine b{font-weight:600;color:color-mix(in srgb,var(--ink) 78%,var(--muted));flex:none}
 .badge{font-size:.7rem;padding:2px 7px;border-radius:999px;background:#F5F5F4;color:var(--muted);border:1px solid #eee;font-weight:500}
 .badge.off{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
 .badge.on{background:#ECFDF5;color:#166534;border-color:#BBF7D0}
@@ -139,9 +147,10 @@ a.link{color:var(--brand);text-decoration:underline}
 .editor{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:color-mix(in srgb,var(--ink) 2.5%,var(--card))}
 .editor h4{margin-bottom:6px;font-size:.94rem;font-weight:700}
 .groupBox{border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-top:10px;background:var(--card)}
-.optRow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.optRow{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-soft);flex-wrap:wrap}
 .optRow:last-child{border-bottom:0}
-.optRow .grow{flex:1;min-width:140px}
+.optRow .grow{flex:1 1 180px;min-width:0}
+.optRow .catActions{flex:none;flex-wrap:nowrap}
 .smallInput{padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .price{font-weight:500}
 .topbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
@@ -1498,6 +1507,7 @@ function renderItemRow(cat, it) {
           </div>
         </div>
         ${flags ? `<div class="badges">${flags}</div>` : ''}
+        ${(it.option_groups||[]).length ? `<div class="itemOpts">${it.option_groups.map((g) => `<div class="optLine"><b>${esc(g.name)}</b><span>${(g.options||[]).map((o) => esc(o.name)).join(' · ') || 'من غير اختيارات'}</span></div>`).join('')}</div>` : ''}
         <div id="itemEdit-${esc(it.id)}"></div>
       </div>
     </div>
@@ -1818,7 +1828,7 @@ async function saveItem(catId, itemId) {
       renderCats();
       showItemEditor(body.category_id, newId, true);
       const ok2 = document.getElementById('ieOk-' + newId);
-      if (ok2) ok2.textContent = 'الصنف اتضاف. تقدر دلوقتي تضيف إضافات/أحجام.';
+      if (ok2) ok2.textContent = 'تمت إضافة الصنف. تقدر تضيف الإضافات والأحجام من جواه.';
     }
   } catch (e) { err.textContent = say(e); }
 }
@@ -1878,17 +1888,17 @@ function renderGroups(itemId) {
   box.innerHTML = `
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
       <div>
-        <h4 style="margin:0">الإضافات / الاختيارات</h4>
-        <p class="muted">مثلاً: الحجم (إجباري)، الإضافات (اختياري)، نوع اللبن... </p>
+        <h4 style="margin:0 0 3px">الإضافات والاختيارات</h4>
+        <p class="muted">مثال: الحجم، الإضافات، نوع اللبن</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sec sm" id="btnTpl-${itemId}">قوالب سريعة</button>
-        <button class="btn sec sm" id="btnAddGroup-${itemId}">+ مجموعة</button>
+        <button class="btn sec sm" id="btnAddGroup-${itemId}">+ مجموعة جديدة</button>
       </div>
     </div>
     <div id="tplBox-${itemId}"></div>
+    ${groups.length ? groups.map(g => renderGroupBox(itemId, g)).join('') : `<p class="muted" style="margin-top:8px">لا توجد إضافات لهذا الصنف بعد.</p>`}
     <div id="newGroup-${itemId}"></div>
-    ${groups.length ? groups.map(g => renderGroupBox(itemId, g)).join('') : `<p class="muted" style="margin-top:8px">مفيش إضافات لهذا الصنف.</p>`}
   `;
   document.getElementById('btnAddGroup-' + itemId).onclick = () => showNewGroupForm(itemId);
   document.getElementById('btnTpl-' + itemId).onclick = () => showTemplates(itemId);
@@ -1908,7 +1918,7 @@ function renderGroupBox(itemId, g) {
         </div>
         <div class="catActions">
           <button class="btn sec sm" data-gact="editGroup" data-gid="${esc(g.id)}">تعديل</button>
-          <button class="btn sec sm" data-gact="delGroup" data-gid="${esc(g.id)}">حذف المجموعة</button>
+          <button class="btn ghost sm" data-gact="delGroup" data-gid="${esc(g.id)}" style="color:var(--bad)">حذف</button>
         </div>
       </div>
       <div id="gEdit-${esc(g.id)}"></div>
@@ -1917,21 +1927,21 @@ function renderGroupBox(itemId, g) {
           <div class="optRow">
             <div class="grow">
               <b>${esc(o.name)}</b>
-              <span class="muted">${o.price_piasters !== null && o.price_piasters !== undefined ? `السعر: ${egp(o.price_piasters)}` : (Number(o.price_delta_piasters) ? `(+${egp(o.price_delta_piasters)})` : '(بدون زيادة)')}</span>
+              <span class="muted">${o.price_piasters !== null && o.price_piasters !== undefined ? `السعر: <bdi>${egp(o.price_piasters)}</bdi>` : (Number(o.price_delta_piasters) ? `زيادة <bdi>+${egp(o.price_delta_piasters)}</bdi>` : 'بدون زيادة')}</span>
               ${o.is_available ? '' : '<span class="badge off">غير متاح</span>'}
             </div>
             <div class="catActions">
               <button class="btn sec sm" data-gact="editOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">تعديل</button>
-              <button class="btn sec sm" data-gact="toggleOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">${o.is_available ? 'تعطيل' : 'تفعيل'}</button>
-              <button class="btn sec sm" data-gact="delOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">حذف</button>
+              <button class="btn ghost sm" data-gact="toggleOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">${o.is_available ? 'تعطيل' : 'تفعيل'}</button>
+              <button class="btn ghost sm" data-gact="delOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}" style="color:var(--bad)">حذف</button>
             </div>
           </div>
           <div id="oEdit-${esc(o.id)}"></div>
-        `).join('') || `<p class="muted" style="padding:8px 0">مفيش اختيارات جوه المجموعة دي.</p>`}
+        `).join('') || `<p class="muted" style="padding:8px 0">لا توجد اختيارات داخل هذه المجموعة بعد.</p>`}
       </div>
       <div class="hr"></div>
       <div id="newOpt-${esc(g.id)}"></div>
-      <button class="btn sec sm" data-gact="showNewOpt" data-gid="${esc(g.id)}">+ اختيار</button>
+      <button class="btn sec sm" data-gact="showNewOpt" data-gid="${esc(g.id)}">+ اختيار جديد</button>
     </div>`;
 }
 
@@ -1950,7 +1960,7 @@ function showTemplates(itemId) {
   box.dataset.open = '1';
   box.innerHTML = `
     <div class="editor" style="margin-top:10px">
-      <div class="muted" style="margin-bottom:8px">اختار قالب جاهز — بعدين تقدر تعدّل الأسماء والأسعار.</div>
+      <div class="muted" style="margin-bottom:8px">اختر قالبًا جاهزًا، وبعد ذلك عدّل الأسماء والأسعار.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${SIZE_TEMPLATES.map((t, i) => `<button class="btn sec sm" data-tpl="${i}">${esc(t.options.map((o) => o[0]).join(' / '))}</button>`).join('')}
       </div>
@@ -1973,14 +1983,16 @@ function showTemplates(itemId) {
 
 function showNewGroupForm(itemId) {
   const box = document.getElementById('newGroup-' + itemId);
+  if (!box) return;
   box.innerHTML = `
-    <div class="editor">
+    <div class="editor" id="ngBox-${itemId}">
       <h4>مجموعة إضافات جديدة</h4>
-      <div class="grid two">
-        <div class="field"><label>اسم المجموعة</label><input id="ngName-${itemId}" placeholder="مثلاً: الحجم / الإضافات"></div>
-        <div class="field"><label>الترتيب</label><input id="ngSort-${itemId}" type="number" dir="ltr" value="0"></div>
-        <div class="field"><label>أقل عدد (0 = اختياري)</label><input id="ngMin-${itemId}" type="number" dir="ltr" value="0" min="0"></div>
+      <p class="muted" style="margin:2px 0 10px">الحقول دي بتظهر تحت كل المجموعات الموجودة.</p>
+      <div class="stackFields">
+        <div class="field"><label>اسم المجموعة</label><input id="ngName-${itemId}" placeholder="مثلاً: الحجم"></div>
+        <div class="field"><label>أقل عدد (٠ = اختياري)</label><input id="ngMin-${itemId}" type="number" dir="ltr" value="0" min="0"></div>
         <div class="field"><label>أقصى عدد</label><input id="ngMax-${itemId}" type="number" dir="ltr" value="1" min="1"></div>
+        <div class="field"><label>الترتيب</label><input id="ngSort-${itemId}" type="number" dir="ltr" value="0"></div>
       </div>
       <div class="actions">
         <button class="btn sm" id="ngSave-${itemId}">حفظ المجموعة</button>
@@ -1989,6 +2001,11 @@ function showNewGroupForm(itemId) {
       <p class="err" id="ngErr-${itemId}"></p>
     </div>`;
   document.getElementById('ngCancel-' + itemId).onclick = () => { box.innerHTML = ''; };
+  // يبقى واضح قدام العيان (من غير ما الت navigational bar يغطيه)
+  setTimeout(() => {
+    const f = document.getElementById('ngBox-' + itemId);
+    if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 40);
   document.getElementById('ngSave-' + itemId).onclick = async () => {
     const err = document.getElementById('ngErr-' + itemId); err.textContent = '';
     const body = {
@@ -1998,7 +2015,7 @@ function showNewGroupForm(itemId) {
       max_select: Number(document.getElementById('ngMax-' + itemId).value || 1),
     };
     if (!body.name) { err.textContent = 'اكتب اسم المجموعة.'; return; }
-    if (body.max_select < body.min_select) { err.textContent = 'أقصى عدد لازم يكون أكبر أو يساوي أقل عدد.'; return; }
+    if (body.max_select < body.min_select) { err.textContent = 'أقصى عدد لازم يكون أكبر من أو يساوي أقل عدد.'; return; }
     try {
       await api('/items/' + encodeURIComponent(itemId) + '/groups', 'POST', body);
       await renderMenuKeep(itemId);
@@ -2033,11 +2050,11 @@ function showEditGroupForm(itemId, groupId) {
   const box = document.getElementById('gEdit-' + groupId);
   box.innerHTML = `
     <div class="editor" style="margin-top:10px">
-      <div class="grid two">
+      <div class="stackFields">
         <div class="field"><label>اسم المجموعة</label><input id="egName-${groupId}" value="${esc(g.name)}"></div>
-        <div class="field"><label>الترتيب</label><input id="egSort-${groupId}" type="number" dir="ltr" value="${esc(String(g.sort||0))}"></div>
-        <div class="field"><label>أقل عدد</label><input id="egMin-${groupId}" type="number" dir="ltr" value="${esc(String(g.min_select||0))}" min="0"></div>
+        <div class="field"><label>أقل عدد (٠ = اختياري)</label><input id="egMin-${groupId}" type="number" dir="ltr" value="${esc(String(g.min_select||0))}" min="0"></div>
         <div class="field"><label>أقصى عدد</label><input id="egMax-${groupId}" type="number" dir="ltr" value="${esc(String(g.max_select||1))}" min="1"></div>
+        <div class="field"><label>الترتيب</label><input id="egSort-${groupId}" type="number" dir="ltr" value="${esc(String(g.sort||0))}"></div>
       </div>
       <div class="actions">
         <button class="btn sm" id="egSave-${groupId}">حفظ</button>
@@ -2055,7 +2072,7 @@ function showEditGroupForm(itemId, groupId) {
       max_select: Number(document.getElementById('egMax-' + groupId).value || 1),
     };
     if (!body.name) { err.textContent = 'اكتب اسم المجموعة.'; return; }
-    if (body.max_select < body.min_select) { err.textContent = 'أقصى عدد لازم يكون أكبر أو يساوي أقل عدد.'; return; }
+    if (body.max_select < body.min_select) { err.textContent = 'أقصى عدد لازم يكون أكبر من أو يساوي أقل عدد.'; return; }
     try {
       await api('/groups/' + encodeURIComponent(groupId), 'PATCH', body);
       await renderMenuKeep(itemId);
@@ -2072,9 +2089,10 @@ async function deleteGroup(itemId, groupId) {
 
 function showNewOptForm(itemId, groupId) {
   const box = document.getElementById('newOpt-' + groupId);
+  if (!box) return;
   box.innerHTML = `
-    <div class="editor" style="margin-top:8px">
-      <div class="grid two">
+    <div class="editor" id="noBox-${groupId}" style="margin-top:8px">
+      <div class="stackFields">
         <div class="field"><label>اسم الاختيار</label><input id="noName-${groupId}" placeholder="مثلاً: كبير / كراميل"></div>
         <div class="field"><label>سعر إضافي (جنيه)</label><input id="noPrice-${groupId}" dir="ltr" inputmode="decimal" value="0"></div>
       </div>
@@ -2088,6 +2106,10 @@ function showNewOptForm(itemId, groupId) {
       <p class="err" id="noErr-${groupId}"></p>
     </div>`;
   document.getElementById('noCancel-' + groupId).onclick = () => { box.innerHTML = ''; };
+  setTimeout(() => {
+    const f = document.getElementById('noBox-' + groupId);
+    if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 40);
   document.getElementById('noSave-' + groupId).onclick = async () => {
     const err = document.getElementById('noErr-' + groupId); err.textContent = '';
     const name = document.getElementById('noName-' + groupId).value.trim();
@@ -2109,7 +2131,7 @@ function showEditOptForm(itemId, groupId, optionId) {
   const box = document.getElementById('oEdit-' + optionId);
   box.innerHTML = `
     <div class="editor" style="margin:8px 0">
-      <div class="grid two">
+      <div class="stackFields">
         <div class="field"><label>اسم الاختيار</label><input id="eoName-${optionId}" value="${esc(o.name)}"></div>
         <div class="field"><label>سعر إضافي (جنيه)</label><input id="eoPrice-${optionId}" dir="ltr" inputmode="decimal" value="${esc((Number(o.price_delta_piasters)/100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1'))}"></div>
       </div>

@@ -5,24 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>لحظة | نقطة البيع</title>
-<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--brand:#1F2937;--accent:#F59E0B;--ink:#1C1917;--muted:#78716C;--line:#E7E5E4;--bg:#F5F5F4;--card:#fff;--ok:#15803D;--bad:#B91C1C;--warn:#B45309}
+:root{--brand:#1F2937;--accent:#F59E0B;--ink:#1C1917;--muted:#78716C;--line:#E7E5E4;--line-soft:#F1EFEB;--bg:#F5F5F4;--card:#fff;--ok:#15803D;--bad:#B91C1C;--warn:#B45309;--r:12px;--r-sm:9px}
 *{box-sizing:border-box;margin:0}
-body{font:16px/1.5 "Readex Pro",system-ui,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:40px}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+html{scroll-padding-top:56px;-webkit-text-size-adjust:100%}
+body{font:15px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);background:var(--bg);padding-bottom:calc(28px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.btn{background:var(--brand);color:#fff;padding:12px 16px;border-radius:12px;font-weight:500}
+.btn{background:var(--brand);color:#fff;padding:9px 14px;border-radius:var(--r-sm);font-weight:600;font-size:.9rem;line-height:1.45;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s,filter .15s}
+.btn:active{transform:scale(.975)}
 .btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.bad{background:var(--bad)}.btn.ok{background:var(--ok)}
 .btn[disabled]{opacity:.5}.full{width:100%;margin-top:12px}
 .box{max-width:380px;margin:12vh auto 0;background:var(--card);padding:24px;border-radius:18px;border:1px solid var(--line)}
 .box h1{font-size:1.4rem;margin-bottom:4px}.box p{color:var(--muted);font-size:.92rem;margin-bottom:8px}
-input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#fff}
+input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r-sm);margin-top:10px;background:#fff;font-size:16px;line-height:1.45}
+input:focus,select:focus{outline:none;border-color:color-mix(in srgb,var(--brand) 45%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
 .err{color:var(--bad);font-size:.92rem;min-height:1.2em;margin-top:8px}
-#top{background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
-#top b{font-size:1.05rem}#top small{opacity:.8;display:block;font-size:.8rem}
-#tabs{display:flex;gap:8px;padding:10px 12px}#tabs button{flex:1;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:500}
-#tabs button.on{background:var(--ink);color:#fff}#tabs i{font-style:normal;background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;font-size:.8rem;margin-inline-start:6px}
+#top{background:var(--brand);color:#fff;padding:calc(9px + env(safe-area-inset-top)) 14px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:5}
+#top b{font-size:.98rem;font-family:"Tajawal","IBM Plex Sans Arabic",system-ui,sans-serif}#top small{opacity:.85;display:block;font-size:.78rem}
+#tabs{display:flex;gap:2px;padding:0 12px;position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+#tabs button{flex:1;padding:11px 10px;border-radius:0;background:none;border:0;border-bottom:2px solid transparent;font-weight:600;font-size:.88rem;color:var(--muted)}
+#tabs button.on{background:none;color:var(--brand);border-bottom-color:var(--brand)}#tabs i{font-style:normal;background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;font-size:.8rem;margin-inline-start:6px}
 #floor[hidden], #orders[hidden], #counter[hidden]{display:none !important}
 #floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0 12px}
 .tb{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:start;min-height:96px}
@@ -35,15 +39,37 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.acts .btn{padding:8px 14px}
 .opts{color:var(--muted);font-size:.85rem}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none}
-#sheetBody{position:absolute;inset:auto 0 0;max-height:92vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:auto}
+#sheetBody{position:absolute;inset:auto 0 0;max-height:92vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:auto;box-shadow:0 -18px 44px -22px rgba(0,0,0,.55)}
+#sheetBody h2{font-family:"Tajawal","IBM Plex Sans Arabic",system-ui,sans-serif;font-size:1.08rem;margin-bottom:10px}
+.stepBar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:7px 11px;border-radius:999px;background:color-mix(in srgb,var(--brand) 7%,var(--card));border:1px solid color-mix(in srgb,var(--brand) 12%,var(--line))}
+.stepBar .stepNow{font-weight:700;font-size:.86rem}
+.stepBar .stepCount{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.optGroup{margin-bottom:10px}
+.optGroup>label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line-soft);font-size:.92rem}
+.optGroup>label:last-child{border-bottom:0}
+.optGroup>label input{width:auto;margin:0;min-width:20px;min-height:20px;accent-color:var(--brand)}
+.sheetNav{display:flex;gap:8px;margin-top:12px}
+.sheetNav .btn{flex:1}
 .big{font-size:3rem;font-weight:700;letter-spacing:.3em;direction:ltr;text-align:center;margin:8px 0}
 .row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .warn{background:#FFFBEB;border:1px solid #FCD34D;color:var(--warn);padding:10px;border-radius:12px;margin:8px 0;font-size:.92rem}
 .sep{height:1px;background:var(--line);margin:14px 0}
+.itemsHead{margin:14px 2px 10px}
+.itemsHead h2{font-family:"Tajawal","IBM Plex Sans Arabic",system-ui,sans-serif;font-size:1.05rem;margin:0 0 4px}
+.itemsHead .muted{font-size:.86rem;line-height:1.6}
+.filterBar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.secTitle{font-weight:700;font-size:.9rem;color:var(--muted);margin:14px 2px 4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.itemLine{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line-soft);flex-wrap:wrap}
+.itemLine .grow{flex:1 1 160px;min-width:0}
+.itemLine .grow b{display:block}
+.itemActs{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--brand) 8%,var(--card));border:1px solid var(--line);font-size:.76rem;color:var(--muted);white-space:nowrap}
+.tag.off{background:color-mix(in srgb,var(--warn) 10%,var(--card));color:var(--warn);border-color:color-mix(in srgb,var(--warn) 30%,var(--line))}
+@media(max-width:420px){.itemActs{width:100%}}
 #print{display:none}
 @page{margin:0}
 @media print{html,body{background:#fff!important;padding:0!important}body>*:not(#print){display:none!important}
-#print{display:block;width:100%;max-width:72mm;margin:0 auto;padding:4mm 2mm;font:13px/1.5 "Readex Pro",system-ui,sans-serif;color:#000;direction:rtl}
+#print{display:block;width:100%;max-width:72mm;margin:0 auto;padding:4mm 2mm;font:13px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;color:#000;direction:rtl}
 #print .c{text-align:center}#print .r{display:flex;justify-content:space-between;gap:6px}#print hr{border:0;border-top:1px dashed #000;margin:6px 0}
 #print .code{font-size:38px;font-weight:700;text-align:center;letter-spacing:8px;direction:ltr;margin:6px 0}}
 </style>
@@ -65,6 +91,7 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
   <div id="tabs"></div>
   <div id="orderSyncWarning" role="alert" style="padding:10px;background:#fff0d6;color:#782e00;font-weight:bold">تعذّر تحديث كل الطلبات. المعروض قديم أو غير كامل؛ تحقّق من الاتصال وانتظر إعادة المحاولة.</div>
   <div id="floor"></div><div id="orders" hidden></div><div id="counter" hidden style="padding:0 12px"></div>
+  <div id="items" hidden style="padding:0 12px"></div>
 </div>
 <div id="sheet"><div id="sheetBody"></div></div>
 <div id="print"></div>
@@ -78,7 +105,7 @@ const egp = (p) => `${(p / 100).toLocaleString('ar-EG', { maximumFractionDigits:
 const ST = { submitted: 'جديد', accepted: 'اتقبل', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'ملغي' };
 const ERR = { invalid_credentials: 'البيانات غلط.', too_many_attempts: 'محاولات كتير. استنى شوية وجرّب.', restaurant_suspended: 'الاشتراك موقوف. كلّم لحظة.',
   restaurant_not_found: 'المطعم مش موجود.', pending_orders: 'فيه طلب لسه ماتقبلش. اقبله أو الغيه الأول.', weak_secret: 'الباسورد/الـ PIN ضعيف. المدير ٨ حروف على الأقل، والباقي ٦ أرقام مش متكررة.',
-  session_order_limit: 'عدد طلبات الجلسة تجاوز الحد الآمن ٣٠٠٠. تواصل مع الدعم قبل التحصيل.', session_closed: 'الجلسة اتقفلت بالفعل.', payment_required: 'استلم الدفع الأول.', order_already_paid: 'الطلب اتدفع قبل كده.', wrong_current_secret: 'الباسورد الحالي غلط.', same_secret: 'الجديد لازم يختلف عن الحالي.', table_already_open: 'الترابيزة مفتوحة بالفعل.', discount_too_large: 'الخصم أكبر من الحساب.', payment_method_disabled: 'طريقة الدفع دي مش مفعّلة من إعدادات المطعم.' };
+  session_order_limit: 'عدد طلبات الجلسة تجاوز الحد الآمن ٣٠٠٠. تواصل مع الدعم قبل التحصيل.', session_closed: 'الجلسة اتقفلت بالفعل.', payment_required: 'استلم الدفع الأول.', order_already_paid: 'الطلب اتدفع قبل كده.', wrong_current_secret: 'الباسورد الحالي غلط.', same_secret: 'الجديد لازم يختلف عن الحالي.', table_already_open: 'الترابيزة مفتوحة بالفعل.', discount_too_large: 'الخصم أكبر من الحساب.', payment_method_disabled: 'طريقة الدفع دي مش مفعّلة من إعدادات المطعم.', item_not_found: 'الصنف ده مش موجود.', invalid_field: 'البيانات مش صحيحة.', not_allowed: 'مش مسموحلك بالعملية دي.' };
 const say = (e) => ERR[e] || 'حصلت مشكلة. جرّب تاني.';
 let ME, tab = 'floor', floor = { tables: [], calls: [] }, orders = [], known = new Map(), alertsInitialized = false, timer, openSessionId = null, tableLoadSeq = 0, orderQuery = '';
 
@@ -128,14 +155,15 @@ $('#out').onclick = async () => { await fetch(API + '/logout', { method: 'POST' 
 
 function setupTabs() {
   const kitchen = ME.staff.role === 'kitchen'; tab = kitchen ? 'orders' : tab;
-  $('#tabs').innerHTML = (kitchen ? '' : '<button data-t="floor">الترابيزات <i id="floorNb" hidden></i></button><button data-t="counter">كاونتر</button>') + '<button data-t="orders">الطلبات<i id="nb" hidden></i></button>';
-  $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; render(); if (tab === 'counter') loadCounter(); } };
+  $('#tabs').innerHTML = (kitchen ? '' : '<button data-t="floor">الترابيزات <i id="floorNb" hidden></i></button><button data-t="counter">كاونتر</button><button data-t="items">الأصناف</button>') + '<button data-t="orders">الطلبات<i id="nb" hidden></i></button>';
+  $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; render(); if (tab === 'counter') loadCounter(); if (tab === 'items') loadCounter(); } };
   render();
 }
 function render() {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
   $('#floor').hidden = tab !== 'floor'; $('#orders').hidden = tab !== 'orders'; $('#counter').hidden = tab !== 'counter';
-  if (tab === 'floor') renderFloor(); else if (tab === 'orders') renderOrders();
+  $('#items').hidden = tab !== 'items';
+  if (tab === 'floor') renderFloor(); else if (tab === 'orders') renderOrders(); else if (tab === 'items') renderItems();
   const pending = orders.filter((o) => o.status === 'submitted').length, nb = $('#nb');
   if (nb) { nb.hidden = !pending; nb.textContent = n2(pending); }
   const waiting = floor.tables.filter(t => t.needs_code).length, fnb = $('#floorNb');
@@ -256,15 +284,70 @@ const payMethods = () => {
 };
 let menu = [], cart = [], key = null;
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('');
-async function loadCounter() { try { menu = (await api('/menu')).items; renderCounter(); } catch (e) { if (e !== 'login_required') alert(say(ecode(e))); } }
+async function loadCounter() { try { menu = (await api('/menu')).items; renderCounter(); if (tab === 'items') renderItems(); } catch (e) { if (e !== 'login_required') alert(say(ecode(e))); } }
 function renderCounter() {
   const total = cart.reduce((s, l) => s + l.unit * l.qty, 0);
   const R = ME.restaurant, service = Math.round(total * R.service_bps / 10000);
   const due = total + service + Math.round((total + service) * R.tax_bps / 10000); // نفس حسبة الفاتورة
   $('#counter').innerHTML = `${cart.map((l, i) => `<div class="row"><span>${n2(l.qty)}× ${esc(l.name)} <small class="opts">${esc(l.extra)}</small></span><span>${egp(l.unit * l.qty)} <button data-rm="${i}" style="color:var(--bad)">شيل</button></span></div>`).join('')}
     ${cart.length ? `<div class="row"><b>المطلوب${due > total ? ' (شامل الخدمة والضريبة)' : ''}</b><b>${egp(due)}</b></div><div class="acts"><b style="width:100%">استلمت الدفع:</b>${payMethods().map(([m, l]) => `<button class="btn ok" data-co="${m}">${l}</button>`).join('')}</div><div class="sep"></div>` : ''}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${menu.map((i) => `<button class="btn sec" data-add="${esc(i.id)}" ${i.is_available ? '' : 'disabled'}>${esc(i.name)}<br><small>${egp(i.price_piasters)}</small></button>`).join('')}</div>`;
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${menu.map((i) => `<button class="btn sec" data-add="${esc(i.id)}" ${i.is_available ? '' : 'disabled'}>${esc(i.name)}${i.is_visible ? '' : '<br><small>مخفي من المنيو</small>'}<br><small>${egp(i.price_piasters)}</small></button>`).join('')}</div>`;
 }
+// لوحة «الأصناف»: الكاشير يقدر يخفي/يظهر أي صنف من منيو العميل.
+// «مخفي» = مش باين للعميل · لسه متاح في طلب الكاونتر لو حد طلبه من الكاشير.
+let itemsFilter = 'all';
+function renderItems() {
+  const groups = new Map();
+  for (const it of menu) {
+    const key = it.category || 'أصناف';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(it);
+  }
+  const list = [...groups.entries()].map(([cat, its]) => {
+    const rows = its.filter((i) => itemsFilter === 'all' || (itemsFilter === 'hidden' ? !i.is_visible : i.is_visible));
+    if (!rows.length) return '';
+    return `<div class="secTitle">${esc(cat)}</div>` + rows.map((i) => `
+      <div class="itemLine">
+        <div class="grow">
+          <b>${esc(i.name)}</b>
+          <span class="muted">${egp(i.price_piasters)}${i.is_available ? '' : ' · خلص'}${i.category_visible === false ? ' · القسم مخفي' : ''}</span>
+        </div>
+        <div class="itemActs">
+          <span class="tag ${i.is_visible ? '' : 'off'}">${i.is_visible ? 'ظاهر في المنيو' : 'مخفي من المنيو'}</span>
+          <button class="btn sec sm" data-vis="${esc(i.id)}" data-v="${i.is_visible ? '0' : '1'}">${i.is_visible ? 'إخفاء' : 'إظهار'}</button>
+        </div>
+      </div>`).join('');
+  }).join('');
+  const hidden = menu.filter((i) => !i.is_visible).length;
+  $('#items').innerHTML = `
+    <div class="itemsHead">
+      <div>
+        <h2>الأصناف في المنيو</h2>
+        <p class="muted">إخفاء الصنف بيخفيه من منيو العميل بس. الطلب من الكاونتر بيفضل شغال، والعميل بيفضل يقدر يطلب أي صنف ظاهر.</p>
+      </div>
+    </div>
+    <div class="filterBar">
+      <button class="btn ${itemsFilter === 'all' ? '' : 'sec'} sm" data-filter="all">الكل (${n2(menu.length)})</button>
+      <button class="btn ${itemsFilter === 'visible' ? '' : 'sec'} sm" data-filter="visible">الظاهرة (${n2(menu.length - hidden)})</button>
+      <button class="btn ${itemsFilter === 'hidden' ? '' : 'sec'} sm" data-filter="hidden">المخفية (${n2(hidden)})</button>
+    </div>
+    ${list || '<p class="muted" style="padding:12px 0">مفيش أصناف في القسم ده.</p>'}`;
+}
+
+$('#items').onclick = async (e) => {
+  const f = e.target.closest('[data-filter]');
+  if (f) { itemsFilter = f.dataset.filter; renderItems(); return; }
+  const b = e.target.closest('[data-vis]');
+  if (!b) return;
+  b.disabled = true;
+  try {
+    await api('/items/' + encodeURIComponent(b.dataset.vis) + '/visibility', 'PATCH', { is_visible: b.dataset.v === '1' });
+    const it = menu.find((x) => x.id === b.dataset.vis);
+    if (it) it.is_visible = b.dataset.v === '1';
+    renderItems(); renderCounter();
+  } catch (err) { alert(say(ecode(err))); b.disabled = false; }
+};
+
 function addLine(it, ids) {
   const picked = it.option_groups.flatMap((g) => g.options).filter((o) => ids.includes(o.id));
   // الاختيار اللي له سعر نهائي بيستبدل سعر الصنف الأساسي.
@@ -281,8 +364,43 @@ $('#counter').onclick = async (e) => {
   if (b.dataset.add) {
     const it = menu.find((i) => i.id === b.dataset.add);
     if (!it.option_groups.length) return addLine(it, []);
-    open_(`<h2>${esc(it.name)}</h2>${it.option_groups.map((g) => `<p><b>${esc(g.name)}</b></p>${g.options.map((o) => `<label class="row"><span>${esc(o.name)}</span><input style="width:auto;margin:0" type="${g.max_select === 1 ? 'radio' : 'checkbox'}" name="g${esc(g.id)}" value="${esc(o.id)}"></label>`).join('')}`).join('')}<p class="err" id="oe"></p><button class="btn full" id="oa">ضيف</button>`);
+    const groups = it.option_groups, multi = groups.length > 1;
+    let step = 0;
+    const pickedOf = (g) => [...document.querySelectorAll(`#sheetBody input[name="g${g.id}"]:checked`)].map((x) => x.value);
+    const groupOk = (g) => { const n = pickedOf(g).length; return n >= (g.min_select || 0) && n <= g.max_select; };
+    const paint = () => {
+      groups.forEach((g, gi) => {
+        const box = document.querySelector(`#sheetBody .optGroup[data-g="${g.id}"]`);
+        if (box) box.hidden = (multi && gi !== step);
+      });
+      document.querySelectorAll('#sheetBody .stepBar').forEach((b) => { b.hidden = !multi; });
+      const now = document.querySelector('#sheetBody .stepNow'), cnt = document.querySelector('#sheetBody .stepCount');
+      if (now) now.textContent = groups[step]?.name || '';
+      if (cnt) cnt.textContent = `${n2(step + 1)} / ${n2(groups.length)}`;
+      const back = document.querySelector('#oBack'), next = document.querySelector('#oNext');
+      if (back) back.hidden = !multi || step === 0;
+      const curG = groups[step], curHas = curG ? pickedOf(curG).length : 0;
+      if (next) { next.hidden = !multi || step >= groups.length - 1; next.disabled = !groupOk(curG); next.textContent = (!curG?.min_select && !curHas) ? 'تخطي' : 'التالي'; }
+      const add = document.querySelector('#oa');
+      add.hidden = multi && step < groups.length - 1;
+      add.disabled = !groupOk(curG);
+    };
+    open_(`<h2>${esc(it.name)}</h2>
+      ${multi ? `<div class="stepBar"><span class="stepNow"></span><span class="stepCount"></span></div>` : ''}
+      ${groups.map((g, gi) => `<div class="optGroup" data-g="${esc(g.id)}" ${multi && gi !== 0 ? 'hidden' : ''}><p style="margin:0 0 2px"><b>${esc(g.name)}</b> <small style="color:var(--muted)">${g.min_select ? `إجباري (${n2(g.min_select)} على الأقل)` : 'اختياري'}${g.max_select > 1 ? ` · حتى ${n2(g.max_select)}` : ''}</small></p>
+        ${g.options.map((o) => `<label><span>${esc(o.name)}${o.is_available ? '' : ' (خلص)'}</span><input type="${g.max_select === 1 ? 'radio' : 'checkbox'}" name="g${esc(g.id)}" value="${esc(o.id)}" ${o.is_available ? '' : 'disabled'}></label>`).join('')}</div>`).join('')}
+      <p class="err" id="oe"></p>
+      <div class="sheetNav"><button type="button" class="btn sec" id="oBack" hidden>رجوع</button><button type="button" class="btn" id="oNext" hidden>التالي</button></div>
+      <button type="button" class="btn full" id="oa">أضف للطلب</button>`);
     $('#sheetBody').onclick = null;
+    // اختيار واحد ⇒ ينتقل على طول للمجموعة اللي بعدها
+    $('#sheetBody').onchange = (e) => {
+      if (e.target.type === 'radio' && multi && step < groups.length - 1 && groupOk(groups[step])) { step++; paint(); return; }
+      paint();
+    };
+    document.querySelector('#oNext').onclick = () => { if (step < groups.length - 1) { step++; paint(); } };
+    document.querySelector('#oBack').onclick = () => { if (step > 0) { step--; paint(); } };
+    paint();
     $('#oa').onclick = () => {
       const ids = [...document.querySelectorAll('#sheetBody input:checked')].map((x) => x.value);
       const bad = it.option_groups.find((g) => { const n = g.options.filter((o) => ids.includes(o.id)).length; return n < g.min_select || n > g.max_select; });

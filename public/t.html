@@ -53,6 +53,10 @@ button{cursor:pointer;border:0;background:none}
 .itemDesc.muted{color:var(--muted);font-weight:400}
 .priceLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
 .priceLine .price{font-size:1rem}
+/* ── اختيار الإضافات: مجموعة ورا مجموعة (خطوة بخطوة) ── */
+.stepBar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:7px 11px;border-radius:999px;background:color-mix(in srgb,var(--brand) 7%,var(--card));border:1px solid color-mix(in srgb,var(--brand) 12%,var(--line))}
+.stepBar .stepNow{font-weight:700;font-size:.86rem;color:color-mix(in srgb,var(--brand) 88%,var(--ink))}
+.stepBar .stepCount{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .extras{margin-top:6px}
 .noExtras{color:var(--muted);font-size:.88rem;margin:10px 0 0}
 .sheetActions{display:flex;gap:8px;margin-top:14px}
@@ -866,10 +870,10 @@ const findItem = (id) => (D.menu || []).flatMap((k) => k.items).find((i) => i.id
 function quickAdd(id) { openItem(id); }
 
 /* ── ورقة الصنف: التفاصيل والإضافات مع بعض (من غير خطوات) ── */
-let itemFlow = null;   // { id, qty, picked:Set }
+let itemFlow = null;   // { id, qty, picked:Set, step:0 }
 function openItem(id) {
   const it = findItem(id); if (!it) return;
-  itemFlow = { id, qty: 1, picked: new Set() };
+  itemFlow = { id, qty: 1, picked: new Set(), step: 0, it };
   renderItemSheet(it);
 }
 function pickedNames(it) {
@@ -882,27 +886,33 @@ function renderItemSheet(it) {
   const groups = it.option_groups || [];
   const img = safeImage(it.image_path);
   const head = `<div class="sheetHead"><h3>${esc(itemName(it))}</h3><button type="button" class="sheetX" id="sheetClose" aria-label="${tr('اقفل','Close')}">${X_SVG}</button></div>`;
-  const extras = groups.length ? groups.map((g) => `<fieldset data-g="${esc(g.id)}" data-min="${esc(g.min_select)}" data-max="${esc(g.max_select)}">
+  const multi = groups.length > 1;   // أكتر من مجموعة ⇒ خطوات متتالية
+  const extras = groups.length ? groups.map((g, gi) => `<fieldset data-g="${esc(g.id)}" data-min="${esc(g.min_select)}" data-max="${esc(g.max_select)}" ${multi && gi !== itemFlow.step ? 'hidden' : ''}>
       <legend>${esc(g.name)} <small>${g.min_select ? tr('مطلوب','Required') : tr('اختياري','Optional')}${g.max_select > 1 ? ` · ${tr('لحد','up to')} ${esc(g.max_select)}` : ''}</small></legend>
       ${g.options.map((o) => `<label class="opt"><input type="${g.max_select === 1 ? 'radio' : 'checkbox'}" name="g${esc(g.id)}" value="${esc(o.id)}" ${o.is_available ? '' : 'disabled'} ${itemFlow.picked.has(o.id) ? 'checked' : ''}>
         <span>${esc(o.name)}${o.is_available ? '' : tr(' (خلص)',' (Sold out)')}</span>${
           (o.price_piasters !== null && o.price_piasters !== undefined)
-            ? `<small>${egp(o.price_piasters)}</small>`
-            : (o.price_delta_piasters ? `<small>+${egp(o.price_delta_piasters)}</small>` : '')
+            ? `<small><bdi>${egp(o.price_piasters)}</bdi></small>`
+            : (o.price_delta_piasters ? `<small><bdi>+${egp(o.price_delta_piasters)}</bdi></small>` : '')
         }</label>`).join('')}
-    </fieldset>`).join('') : `<p class="noExtras">${tr('من غير إضافات — جاهز على طول','No extras needed — ready straight away')}</p>`;
+    </fieldset>`).join('') : `<p class="noExtras">${tr('لا توجد إضافات — الصنف جاهز مباشرة','No extras needed — ready straight away')}</p>`;
 
   show(`${head}
     ${img ? `<div class="sheetMedia"><img src="${esc(it.image_path)}" alt=""></div>` : ''}
     <div class="sheetBody">
-      ${it.description ? `<p class="itemDesc">${esc(it.description)}</p>` : `<p class="itemDesc muted">${tr('اختيارات وإضافات متاحة','Options and extras available')}</p>`}
+      ${it.description ? `<p class="itemDesc">${esc(it.description)}</p>` : `<p class="itemDesc muted">${tr('اختر الإضافات المتوفرة لهذا الصنف','Pick the available extras for this item')}</p>`}
       <div class="priceLine"><span class="price">${egp(it.price_piasters)}</span>${it.is_available ? '' : `<span class="tag">${tr('خلص النهارده','Sold out')}</span>`}</div>
+      ${multi ? `<div class="stepBar"><span class="stepNow" id="stepNow"></span><span class="stepCount" id="stepCount"></span></div>` : ''}
       <div class="extras">${extras}</div>
       <div class="qty"><button type="button" id="mn" aria-label="${tr('أقل','Decrease')}">−</button><b id="q">${itemFlow.qty.toLocaleString(locale())}</b><button type="button" id="pl" aria-label="${tr('أكتر','Increase')}">+</button></div>
       <div class="totalRow"><span>${tr('الإجمالي','Total')}</span><b id="itemTotal">${egp(unitPrice(it) * itemFlow.qty)}</b></div>
     </div>
     <p class="err" id="optE"></p>
-    <div class="sheetActions"><button type="button" class="btn" id="itemSend" hidden>${tr('أضف للطلب','Add to order')}</button></div>`);
+    <div class="sheetActions">
+      <button type="button" class="btn ghost" id="optBack" hidden>${tr('رجوع','Back')}</button>
+      <button type="button" class="btn" id="optNext" hidden>${tr('التالي','Next')}</button>
+      <button type="button" class="btn" id="itemSend" hidden>${tr('أضف للطلب','Add to order')}</button>
+    </div>`);
 
   $('#sheetClose').onclick = hide;
   document.querySelectorAll('#sheetBody fieldset input').forEach((input) => input.onchange = () => {
@@ -916,27 +926,70 @@ function renderItemSheet(it) {
       if (checked.length < min) { input.checked = false; return; }
     }
     itemFlow.picked[input.checked ? 'add' : 'delete'](input.value);
+    // اختيار واحد (راديو) ⇒ ينتقل على طول للمجموعة اللي بعدها
+    if (multi && input.checked && input.type === 'radio' && curGroupOk(groups[itemFlow.step])) {
+      if (itemFlow.step < groups.length - 1) { itemFlow.step++; }
+    }
     refreshItemSheet(it);
   });
+  $('#optNext').onclick = () => {
+    if (itemFlow && itemFlow.step < groups.length - 1) { itemFlow.step++; refreshItemSheet(it); }
+  };
+  $('#optBack').onclick = () => {
+    if (itemFlow && itemFlow.step > 0) { itemFlow.step--; refreshItemSheet(it); }
+  };
   $('#mn').onclick = () => { itemFlow.qty = Math.max(1, itemFlow.qty - 1); refreshItemSheet(it); };
   $('#pl').onclick = () => { itemFlow.qty = Math.min(20, itemFlow.qty + 1); refreshItemSheet(it); };
   $('#itemSend').onclick = () => addToCart(it);
   refreshItemSheet(it);
 }
 // زرار الإضافة بيظهر بس لما كل الاختيارات المطلوبة تتعمل.
+// عدد اختيارات المجموعة اللي اتعملت
+function groupPicked(it, g) {
+  if (!it || !g) return 0;
+  return pickedNames(it).filter((o) => (g.options || []).some((x) => x.id === o.id)).length;
+}
+// المجموعة الحالية اتعملت اختياراتها المطلوبة؟
+function curGroupOk(g) { return !g || groupPicked(itemFlow && itemFlow.it, g) >= (g.min_select || 0); }
 function refreshItemSheet(it) {
   if (!itemFlow) return;
+  itemFlow.it = it;
   const groups = it.option_groups || [];
-  const missing = groups.find((g) => pickedNames(it).filter((o) => (g.options || []).some((x) => x.id === o.id)).length < (g.min_select || 0));
+  const multi = groups.length > 1;
+  const missing = groups.find((g) => groupPicked(it, g) < (g.min_select || 0));
   const totalEl = $('#itemTotal'); if (totalEl) totalEl.textContent = egp(unitPrice(it) * itemFlow.qty);
   const qEl = $('#q'); if (qEl) qEl.textContent = itemFlow.qty.toLocaleString(locale());
   const btn = $('#itemSend'), err = $('#optE');
   const canOrder = isPickup() || D.table.joined;
   if (!btn) return;
-  btn.hidden = !canOrder || !!missing;
+  // المجموعة الحالية بس هي اللي ظاهرة
+  if (multi) {
+    groups.forEach((g, gi) => {
+      const fs = document.querySelector(`#sheetBody fieldset[data-g="${g.id}"]`);
+      if (fs) fs.hidden = gi !== itemFlow.step;
+    });
+    const now = $('#stepNow'), cnt = $('#stepCount');
+    if (now) now.textContent = groups[itemFlow.step]?.name || '';
+    if (cnt) cnt.textContent = `${(itemFlow.step + 1).toLocaleString(locale())} / ${groups.length.toLocaleString(locale())}`;
+  }
+  const back = $('#optBack'), next = $('#optNext');
+  const last = !multi || itemFlow.step >= groups.length - 1;
+  const curG = multi ? groups[itemFlow.step] : null;
+  const curHas = curG ? groupPicked(it, curG) : 0;
+  if (back) back.hidden = !multi || itemFlow.step === 0;
+  if (next) {
+    next.hidden = !multi || last;
+    next.disabled = !curGroupOk(curG);
+    // مجموعة اختيارية لسه فاضية ⇒ «تخطي»، غير كده ⇒ «التالي»
+    next.textContent = (!curG?.min_select && !curHas) ? tr('تخطي', 'Skip') : tr('التالي', 'Next');
+  }
+  btn.hidden = !canOrder || !!missing || !last;
   if (err) {
+    const cur = multi ? groups[itemFlow.step] : null;
+    const curMissing = cur && !curGroupOk(cur);
     err.textContent = !canOrder
       ? tr('عشان تطلب، دخّل كود الترابيزة الأول.', 'Enter the table code before ordering.')
+      : curMissing ? `${tr('اختار من', 'Choose from')} "${cur.name}"`
       : missing ? `${tr('اختار من', 'Choose from')} "${missing.name}"` : '';
   }
 }
