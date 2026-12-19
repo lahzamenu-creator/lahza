@@ -24,7 +24,12 @@ input:focus,select:focus{outline:none;border-color:color-mix(in srgb,var(--brand
 .err{color:var(--bad);font-size:.92rem;min-height:1.2em;margin-top:8px}
 #top{background:var(--brand);color:#fff;padding:calc(9px + env(safe-area-inset-top)) 14px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:5}
 #top b{font-size:.98rem;font-family:"Tajawal","IBM Plex Sans Arabic",system-ui,sans-serif}#top small{opacity:.85;display:block;font-size:.78rem}
-#tabs{display:flex;gap:2px;padding:0 12px;position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+#tabsBar{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+#tabs{display:flex;gap:2px;padding:0 12px}
+#callAlert{background:#FEF3C7;border-top:1px solid #FCD34D;color:#78350F;padding:9px 12px;font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:10px}
+#callAlert[hidden]{display:none!important}
+#callAlert .callText{flex:1;min-width:0;line-height:1.5}
+#callAlert button{background:#fff;border:1px solid #FCD34D;color:#78350F;border-radius:9px;padding:5px 12px;font-weight:700;font-size:.82rem;flex:none}
 #tabs button{flex:1;padding:11px 10px;border-radius:0;background:none;border:0;border-bottom:2px solid transparent;font-weight:600;font-size:.88rem;color:var(--muted)}
 #tabs button.on{background:none;color:var(--brand);border-bottom-color:var(--brand)}#tabs i{font-style:normal;background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;font-size:.8rem;margin-inline-start:6px}
 #floor[hidden], #orders[hidden], #counter[hidden]{display:none !important}
@@ -88,7 +93,7 @@ input:focus,select:focus{outline:none;border-color:color-mix(in srgb,var(--brand
 </div>
 <div id="app" hidden>
   <div id="top"><div><b id="rn"></b><small id="who"></small></div><div style="display:flex;gap:8px;align-items:center"><a id="mgrLink" class="btn sec" href="#" style="padding:8px 10px;text-decoration:none;display:none">لوحة المدير</a><button class="btn sec" id="out">خروج</button></div></div>
-  <div id="tabs"></div>
+  <div id="tabsBar"><div id="tabs"></div><div id="callAlert" hidden role="alert" aria-live="assertive"><span class="callText" id="callAlertText"></span><button type="button" id="callAlertClose">تمام</button></div></div>
   <div id="orderSyncWarning" role="alert" style="padding:10px;background:#fff0d6;color:#782e00;font-weight:bold">تعذّر تحديث كل الطلبات. المعروض قديم أو غير كامل؛ تحقّق من الاتصال وانتظر إعادة المحاولة.</div>
   <div id="floor"></div><div id="orders" hidden></div><div id="counter" hidden style="padding:0 12px"></div>
   <div id="items" hidden style="padding:0 12px"></div>
@@ -183,6 +188,7 @@ async function loadAllLiveOrders() {
   } while (next);
   return [...found.values()];
 }
+function applyFloor(data) { floor = data; trackCalls(data && data.calls); }
 function applyOrders(next) {
   const current = new Map(next.map(o => [o.id, o.status]));
   const fresh = next.some(o => ME.staff.role === 'kitchen'
@@ -195,7 +201,7 @@ function stop() { clearTimeout(timer); }
 async function poll() {
   stop();
   try {
-    if (ME.staff.role !== 'kitchen') floor = await api('/floor');
+    if (ME.staff.role !== 'kitchen') applyFloor(await api('/floor'));
     applyOrders(await loadAllLiveOrders());
     $('#orderSyncWarning').hidden = true;
     render();
@@ -204,6 +210,40 @@ async function poll() {
   timer = setTimeout(poll, 5000);
 }
 function beep() { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + .25); } catch {} }
+
+// ── نداءات الجرسون وطلب الحساب ──
+// كل نداء جديد (بينادي / عايز الحساب) يعمل صوت مرة واحدة بس، ويظهر تنبيه على الشاشة.
+// بنسجل الـ id بتاع كل نداء عشان نفس النداء مايعملش صوت تاني مع كل تحديث.
+const seenCalls = new Set();
+let callsReady = false;
+function beepCall() {
+  try {
+    const a = new AudioContext();
+    if (a.state === 'suspended' && a.resume) a.resume().catch(() => {});
+    const tone = (at, freq) => { const o = a.createOscillator(); o.connect(a.destination); o.frequency.value = freq; o.start(at); o.stop(at + .18); };
+    tone(a.currentTime, 1046);
+    tone(a.currentTime + .3, 1046);
+  } catch {}
+}
+function trackCalls(list) {
+  const calls = Array.isArray(list) ? list.filter((c) => c && c.id) : [];
+  const fresh = calls.filter((c) => !seenCalls.has(c.id));
+  fresh.forEach((c) => seenCalls.add(c.id));
+  if (seenCalls.size > 400) { const keep = [...seenCalls].slice(-200); seenCalls.clear(); keep.forEach((id) => seenCalls.add(id)); }
+  const box = $('#callAlert');
+  if (box && !calls.length) box.hidden = true;
+  if (!callsReady) { callsReady = true; return; }   // أول تحميل: النداءات الموجودة من زمان ماتعملش صوت
+  if (!fresh.length) return;
+  fresh.forEach(() => beepCall());
+  showCallAlert(calls);
+}
+function showCallAlert(calls) {
+  const box = $('#callAlert'); if (!box) return;
+  $('#callAlertText').textContent = calls.map((c) =>
+    `${c.kind === 'request_bill' ? 'الزبون عايز الحساب' : 'الزبون بينادي الجرسون'}${c.table_label ? ` — ترابيزة ${c.table_label}` : ''}`).join(' · ');
+  box.hidden = false;
+}
+$('#callAlertClose').onclick = () => { $('#callAlert').hidden = true; };
 
 function renderFloor() {
   $('#floor').innerHTML = floor.tables.map((t) => {
@@ -220,7 +260,7 @@ function renderFloor() {
     try { const r = await api(`/tables/${b.dataset.t}/open`, 'POST'); await refresh(); openTable(r.session.id); } catch (er) { alert(say(ecode(er))); }
   };
 }
-const refresh = async () => { try { if (ME.staff.role !== 'kitchen') floor = await api('/floor'); applyOrders(await loadAllLiveOrders()); $('#orderSyncWarning').hidden = true; render(); } catch (e) { $('#orderSyncWarning').hidden = false; throw e; } };
+const refresh = async () => { try { if (ME.staff.role !== 'kitchen') applyFloor(await api('/floor')); applyOrders(await loadAllLiveOrders()); $('#orderSyncWarning').hidden = true; render(); } catch (e) { $('#orderSyncWarning').hidden = false; throw e; } };
 
 function actions(o) {
   const k = ME.staff.role === 'kitchen', a = [];
@@ -229,6 +269,9 @@ function actions(o) {
   if (o.status === 'accepted') { b('preparing', 'بدأ التحضير', k ? 'ok' : 'sec'); if (!k) { b('served', 'اتقدّم', 'ok'); b('cancelled', 'إلغاء', 'bad'); } }
   if (o.status === 'preparing') { b('ready', 'جاهز', 'ok'); }
   if (!k && o.status === 'ready') b('served', 'اتقدّم', 'ok');
+  // تيك اواي: زرار واضح لطباعة الفاتورة (الإيصال) وقت التجهيز.
+  if (!k && o.channel === 'takeaway' && o.status !== 'cancelled')
+    a.push(`<button class="btn sec" data-o="${esc(o.id)}" data-bill="1">طباعة الفاتورة</button>`);
   const due = !o.paid && (!o.table_label || (ME.restaurant.pay_first && o.status === 'submitted'));
   if (!k && due && o.status !== 'cancelled') {
     if (ME.restaurant.pay_first && o.status === 'submitted') a.shift(); // مفيش قبول من غير دفع
@@ -236,7 +279,7 @@ function actions(o) {
   }
   return a.length ? `<div class="acts">${a.join('')}</div>` : '';
 }
-const orderCard = (o) => `<div class="ord ${o.status === 'submitted' ? 'new' : ''}"><h4><span>${o.channel === 'takeaway' ? `استلام من الفرع${o.pickup_number ? ` · رقم ${esc(o.pickup_number)}` : ''}` : o.table_label ? `ترابيزة ${esc(o.table_label)}` : 'كاونتر'}${o.customer_name ? ` · ${esc(o.customer_name)}` : ''}</span><span class="st">${ST[o.status]}</span></h4>
+const orderCard = (o) => `<div class="ord ${o.status === 'submitted' ? 'new' : ''}"><h4><span>${o.channel === 'takeaway' ? `تيك اواي${o.pickup_number ? ` · رقم ${esc(o.pickup_number)}` : ''}` : o.table_label ? `ترابيزة ${esc(o.table_label)}` : 'كاونتر'}${o.customer_name ? ` · ${esc(o.customer_name)}` : ''}</span><span class="st">${ST[o.status]}</span></h4>
   ${o.items.map((i) => `<div>${n2(i.qty)}× ${esc(i.name)}${i.options?.length ? `<div class="opts">${i.options.map((x) => esc(x.name)).join('، ')}</div>` : ''}</div>`).join('')}
   ${o.note ? `<div class="warn">${esc(o.note)}</div>` : ''}${actions(o)}</div>`;
 
@@ -269,7 +312,8 @@ function recoveryPrompt(kind, id) {
 async function statusClick(e) {
   const b = e.target.closest('[data-o]'); if (!b) return; b.disabled = true;
   try {
-    if (b.dataset.pay) printReceipt(await api(`/orders/${b.dataset.o}/pay`, 'POST', { payment_method: b.dataset.pay }));
+    if (b.dataset.bill) await printOrderBill(b.dataset.o);
+    else if (b.dataset.pay) printReceipt(await api(`/orders/${b.dataset.o}/pay`, 'POST', { payment_method: b.dataset.pay }));
     else await api(`/orders/${b.dataset.o}`, 'PATCH', { status: b.dataset.s });
     await refresh(); if (openSessionId && $('#sheet').style.display === 'block') openTable(openSessionId, true); }
   catch (er) { if (b.dataset.pay && (uncertain(er) || er.code === 'order_already_paid' || er.code === 'session_closed')) recoveryPrompt('orders', b.dataset.o); else alert(say(ecode(er))); b.disabled = false; }
@@ -471,15 +515,47 @@ async function openTable(sessionId, quiet) {
 
 function doPrint(html) { $('#print').innerHTML = html; window.print(); }
 function printCode(t) { doPrint(`<div class="c"><b>${esc(ME.restaurant.name)}</b><br>ترابيزة ${esc(t.label)}</div><hr><div class="c">كود الطلب من الموبايل</div><div class="code">${esc(t.join_code)}</div><hr><div class="c">اعمل سكان للـ QR على الترابيزة<br>وادخل الكود ده</div>`); }
+// فاتورة تيك اواي وقت التحضير: الأصناف والمطلوب ورقم الاستلام (الرقم اللي العميل بيوريه للكاشير).
+function printTakeawayBill(o) {
+  const R = ME.restaurant || {};
+  const total = Number(o.subtotal_piasters) || 0;
+  const service = Math.round(total * (Number(R.service_bps) || 0) / 10000);
+  const tax = Math.round((total + service) * (Number(R.tax_bps) || 0) / 10000);
+  const due = o.due_piasters != null ? Number(o.due_piasters) : total + service + tax;
+  const row = (a, b) => `<div class="r"><span>${a}</span><span>${b}</span></div>`;
+  const lines = (o.items || []).map((i) => row(
+    `${n2(i.qty)}× ${esc(i.name)}${i.options?.length ? ` <small>${esc(i.options.map((x) => x.name).join('، '))}</small>` : ''}`,
+    egp(i.line_total_piasters))).join('');
+  doPrint(`<div class="c"><b>${esc(ME.restaurant.name)}</b><br>تيك اواي${o.pickup_number ? ` · رقم ${n2(o.pickup_number)}` : ''}<br>${new Date(o.created_at).toLocaleString('ar-EG')}</div><hr>
+    ${lines}<hr>
+    ${row('الإجمالي', egp(total))}${service ? row('الخدمة', egp(service)) : ''}${tax ? row('الضريبة', egp(tax)) : ''}
+    <hr><b>${row('المطلوب', egp(due))}</b><hr>
+    ${o.pickup_number ? `<div class="c">رقم استلامك</div><div class="code">${n2(o.pickup_number)}</div>` : ''}
+    <div class="c">الدفع عند الاستلام</div>`);
+}
+// زرار «طباعة الفاتورة»: لو الطلب متحصّل بنعيد فاتورته المسجلة، لو لسه بنطبع فاتورة التحصيل.
+async function printOrderBill(id) {
+  const o = orders.find((x) => x.id === id);
+  if (!o) return;
+  if (o.paid) {
+    try {
+      const r = await api(`/orders/${encodeURIComponent(id)}/receipt`);
+      if (r.receipt) { printReceipt({ receipt: r.receipt, loyalty: null }); return; }
+    } catch { /* الفاتورة المسجلة مش متاحة — بنكمل بفاتورة التحصيل */ }
+  }
+  printTakeawayBill(o);
+}
 function printReceipt({ receipt: r, loyalty }) {
   const s = r.snapshot, row = (a, b) => `<div class="r"><span>${a}</span><span>${b}</span></div>`;
   const place = s.channel === 'takeaway'
-    ? `استلام من الفرع${s.pickup_number ? ` · رقم ${n2(s.pickup_number)}` : ''} · `
+    ? `تيك اواي${s.pickup_number ? ` · رقم ${n2(s.pickup_number)}` : ''} · `
     : (s.table ? `ترابيزة ${esc(s.table)} · ` : '');
   doPrint(`<div class="c"><b>${esc(s.restaurant)}</b><br>فاتورة رقم ${n2(r.number)}<br>${new Date(r.issued_at).toLocaleString('ar-EG')}<br>${place}${esc(s.cashier)}</div><hr>
     ${s.lines.map((l) => row(`${n2(l.qty)}× ${esc(l.name)}`, egp(l.total_piasters))).join('')}<hr>
     ${row('الإجمالي', egp(r.subtotal_piasters))}${r.discount_piasters ? row('الخصم', '-' + egp(r.discount_piasters)) : ''}${r.service_piasters ? row('الخدمة', egp(r.service_piasters)) : ''}${r.tax_piasters ? row('الضريبة', egp(r.tax_piasters)) : ''}
-    <hr><b>${row('المطلوب', egp(r.total_piasters))}</b><hr><div class="c">شكراً لزيارتكم</div>`);
+    <hr><b>${row('المطلوب', egp(r.total_piasters))}</b><hr>
+    ${s.channel === 'takeaway' && s.pickup_number ? `<div class="c">رقم استلامك</div><div class="code">${n2(s.pickup_number)}</div>` : ''}
+    <div class="c">شكراً لزيارتكم</div>`);
   if (loyalty?.reward_earned) setTimeout(() => alert('العميل كسب هدية! اديله هديته.'), 300);
 }
 boot();

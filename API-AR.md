@@ -9,7 +9,7 @@
 | `GET /api/t/:token` | المنيو + ألوان ولوجو المطعم + حالة الترابيزة. بيرجع لكل قسم `image_path` (لو المدير رفع صورة) ولكل صنف `is_special` (إعلان) و`price_piasters` (السعر النهائي) |
 | `POST /api/t/:token/join` `{code}` | الدخول للترابيزة بالكود اللي الكاشير بيديه. ٥ محاولات غلط من نفس الجهاز = قفل ٥ دقايق. و٣٠ محاولة غلط على الكود (من أي أجهزة) = الكود يتلغي (`code_expired`) والكاشير يطلّع كود جديد. اللي دخلوا قبل كده بيكملوا عادي |
 | `POST /api/t/:token/orders` `{items:[{item_id, qty, option_ids}], note, idempotency_key}` | طلب. السعر بيتحسب في السيرفر |
-| `POST /api/t/:token/takeaway` `{items:[{item_id, qty, option_ids}], note, idempotency_key}` | طلب ذاتي (استلام من الفرع) من غير كود ولا جلسة. بيرجع `{order, duplicate, pickup_number}` والطلب بيتسجل `submitted` (الكاشير بيقبّله) |
+| `POST /api/t/:token/takeaway` `{items:[{item_id, qty, option_ids}], note, idempotency_key}` | طلب ذاتي (تيك اواي) من غير كود ولا جلسة. بيرجع `{order, duplicate, pickup_number}` والطلب بيتسجل `submitted` (الكاشير بيقبّله) |
 | `GET /api/t/:token/takeaway` | طلبات العميل الذاتي وحالتها |
 | `GET /api/t/:token/session` | طلبات الترابيزة وحالتها |
 | `POST /api/t/:token/calls` `{kind: call_waiter \| request_bill}` | نداء الجرسون / طلب الحساب |

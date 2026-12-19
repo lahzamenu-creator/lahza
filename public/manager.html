@@ -218,6 +218,43 @@ a.link{color:var(--brand);text-decoration:underline}
 .qrModalActions{display:flex;gap:8px;margin-top:14px}
 .qrModalActions .btn{flex:1;font-size:.9rem;padding:10px 12px}
 
+/* ── العملاء المسجّلون: جدول + نافذة التفاصيل ── */
+.custSearch{display:flex;gap:8px;margin:10px 0 12px;flex-wrap:wrap}
+.custSearch input{flex:1 1 210px;min-width:0;margin:0}
+.custTable{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.custRow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 60px minmax(0,.9fr) 60px auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line-soft);font-size:.87rem}
+.custRow:last-child{border-bottom:0}
+.custRow.custHead{background:#FAFAF9;color:var(--muted);font-size:.73rem;font-weight:700;border-bottom:1px solid var(--line)}
+.custRow .custName{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.custRow .custPhone{direction:ltr;text-align:start;font-variant-numeric:tabular-nums;color:#44403C}
+.custRow .custNum{text-align:center;font-variant-numeric:tabular-nums}
+.custRow .custCell i{display:none;font-style:normal;color:var(--muted);font-size:.74rem;margin-inline-end:5px}
+.custRow .custActs{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.waBtn{background:#25D366;color:#fff;text-decoration:none}
+.waBtn:hover{background:#1EBE5A;color:#fff}
+@media(max-width:660px){
+  .custRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 10px}
+  .custRow.custHead{display:none}
+  .custRow .custCell i{display:inline}
+  .custRow .custCell:nth-child(5){grid-column:1 / -1}
+  .custRow .custNum{text-align:start}
+  .custRow .custActs{grid-column:1 / -1;justify-content:flex-start}
+}
+#custModal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(12,16,22,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#custModal[hidden]{display:none!important}
+.custModalCard{width:min(620px,100%);max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.55)}
+.custModalHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.custModalHead h3{margin:0 0 2px;font-size:1.1rem}
+.custModalStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.custModalStats .stat{padding:11px;border-radius:13px;background:#FCFCFB}
+.custModalStats .stat b{font-size:1.12rem}
+.custSec{margin-top:15px}
+.custSec h4{font-size:.92rem;margin:0 0 6px}
+.custLine{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:.85rem;align-items:baseline}
+.custLine:last-child{border-bottom:0}
+.custLine .custItems{color:var(--muted);font-size:.78rem;line-height:1.6;text-align:end;max-width:60%}
+.custEmpty{color:var(--muted);font-size:.85rem;padding:10px 2px}
+
 /* ===== تقرير المدير: شريط فترة واحدة قابل للتمرير + تدرّج هادئ بألوان الهوية ===== */
 #main:has(.report-ui){max-width:1080px}
 .report-ui{border:1px solid var(--line);border-radius:20px;padding:18px;background:var(--card);box-shadow:0 1px 2px rgba(28,25,23,.04),0 14px 30px -24px rgba(28,25,23,.45);color:var(--ink)}
@@ -322,6 +359,16 @@ a.link{color:var(--brand);text-decoration:underline}
     </div>
   </div>
 </div>
+<div id="custModal" hidden role="dialog" aria-modal="true" aria-labelledby="custModalTitle">
+  <div class="custModalCard">
+    <div class="custModalHead">
+      <div><h3 id="custModalTitle">تفاصيل العميل</h3><p class="muted" id="custModalSub"></p></div>
+      <button type="button" class="btn sec sm" id="custClose">إغلاق</button>
+    </div>
+    <div id="custModalBody"></div>
+  </div>
+</div>
+
 <script src="/vendor/qrcode-generator-1.4.4.js"></script>
 <script>
 const slug = location.pathname.split('/').filter(Boolean).pop();
@@ -531,6 +578,19 @@ function wireQrModal() {
   });
 }
 
+// ربط نافذة تفاصيل العميل (مرة واحدة)
+function wireCustModal() {
+  const modal = $('#custModal');
+  if (modal.dataset.wired) return;
+  modal.dataset.wired = '1';
+  const close = () => { modal.hidden = true; };
+  $('#custClose').onclick = close;
+  modal.onclick = (e) => { if (e.target === modal) close(); };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.hidden) close();
+  });
+}
+
 function svgToPng(svgText, size) {
   return new Promise((resolve) => {
     try {
@@ -625,6 +685,7 @@ async function boot() {
   refreshSubscriptionNotice();
   if (!subscriptionTimer) subscriptionTimer = setInterval(() => { if (!document.hidden && !$('#app').hidden) refreshSubscriptionNotice(); }, 300000);
   setupTabs();
+  wireCustModal();
   await loadTab();
 }
 
@@ -657,6 +718,7 @@ function setupTabs() {
     ['settings', 'الإعدادات'],
     ['menu', 'المنيو'],
     ['tables', 'الترابيزات و QR'],
+    ['customers', 'العملاء'],
     ['staff', 'فريق العمل'],
   ];
   $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-t="${k}" class="${k===TAB?'on':''}">${l}</button>`).join('');
@@ -674,6 +736,7 @@ async function loadTab() {
   if (TAB === 'dashboard') return renderDashboard();
   if (TAB === 'menu') return renderMenu();
   if (TAB === 'tables') return renderTables();
+  if (TAB === 'customers') return renderCustomers();
   if (TAB === 'staff') return renderStaff();
   main.innerHTML = `<div class="card"><h2>قريبًا</h2><p class="muted">الجزء ده لسه بيتبني. هنكمّله في الخطوة الجاية.</p></div>`;
 }
@@ -737,7 +800,7 @@ async function renderTables() {
       <p class="note">كود QR بيتكوّن من عنوان الموقع الحالي؛ قبل ما تشاركه مع العملاء اتأكد إنك فاتح الدومين النهائي.</p></div>
       <div class="card"><h2 class="cardHead">نقطة الاستلام (تيك أواي) ${hint('pickupHint','نقطة استلام واحدة أو أكتر. الـ QR بتاعها يتلزق على الكاونتر: العميل يسكنه، يطلب من غير كود، وياخد رقم استلام.')}</h2>
       <form id="pickupAdd"><div class="field"><label for="pickupName">اسم نقطة الاستلام</label>
-      <input id="pickupName" maxlength="20" value="استلام من الفرع" required></div><button class="btn full" type="submit">إضافة نقطة استلام</button></form>
+      <input id="pickupName" maxlength="20" value="تيك اواي" required></div><button class="btn full" type="submit">إضافة نقطة استلام</button></form>
       ${pickup.length ? pickup.map(card).join('') : '<p class="muted">مفيش نقاط استلام لسه.</p>'}</div>`;
     $('#tableAdd').onsubmit = async (e) => {
       e.preventDefault(); const button = e.currentTarget.querySelector('button'); button.disabled = true;
@@ -766,6 +829,110 @@ async function renderTables() {
   }
 }
 
+// ── العملاء المسجّلون (للمدير بس): جدول + نافذة تفاصيل
+const CUST_CHANNEL = { table: 'ترابيزة', counter: 'كاونتر', takeaway: 'تيك اواي' };
+const custDay = (value) => value ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric' }).format(new Date(value)) : '—';
+const custWhen = (value) => value ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value)) : '—';
+const custMoney = (piasters) => (Number(piasters || 0) / 100).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م';
+let customerQuery = '';
+let customerRows = [];
+
+function custRow(c) {
+  const wa = c.whatsapp
+    ? `<a class="btn waBtn sm" href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener noreferrer" aria-label="واتساب ${esc(c.name)}">واتساب</a>`
+    : '<span class="muted">—</span>';
+  return `<div class="custRow" role="row">
+    <span class="custName" role="cell">${esc(c.name)}</span>
+    <span class="custPhone custCell" role="cell" dir="ltr">${esc(c.phone)}</span>
+    <span class="custNum custCell" role="cell"><i>الطلبات</i>${n2(c.orders_count)}</span>
+    <span class="custNum custCell" role="cell"><i>المدفوع</i>${esc(custMoney(c.paid_piasters))}</span>
+    <span class="custNum custCell" role="cell"><i>الزيارات</i>${n2(c.visits_count)}</span>
+    <span class="custActs" role="cell">${wa}<button type="button" class="btn sec sm" data-cust="${esc(c.id)}">تفاصيل</button></span>
+  </div>`;
+}
+
+async function renderCustomers() {
+  const main = $('#main');
+  main.innerHTML = '<div class="card">بيحمّل بيانات العملاء...</div>';
+  try {
+    const data = await api('/manager-customers' + (customerQuery ? '?q=' + encodeURIComponent(customerQuery) : ''));
+    if (TAB !== 'customers') return;
+    customerRows = Array.isArray(data.customers) ? data.customers : [];
+    const totalPaid = customerRows.reduce((s, c) => s + Number(c.paid_piasters || 0), 0);
+    main.innerHTML = `<div class="card">
+      <h2 class="cardHead">العملاء المسجّلون ${hint('custHint','العملاء اللي سجّلوا رقم موبايلهم في المنيو. من هنا تقدر تشوف طلباتهم ومدفوعاتهم وزياراتهم، وتفتح محادثة واتساب على طول.')}</h2>
+      <div class="custSearch">
+        <input id="custQ" inputmode="search" placeholder="دور بالاسم أو رقم الموبايل" value="${esc(customerQuery)}">
+        <button type="button" class="btn sm" id="custSearchBtn">دور</button>
+      </div>
+      <p class="muted">${n2(customerRows.length)} عميل · إجمالي المدفوع ${esc(custMoney(totalPaid))}</p>
+      <div class="custTable" role="table" aria-label="العملاء المسجّلون">
+        <div class="custRow custHead" role="row"><span role="columnheader">الاسم</span><span role="columnheader">الموبايل</span><span role="columnheader">الطلبات</span><span role="columnheader">المدفوع</span><span role="columnheader">الزيارات</span><span role="columnheader">إجراءات</span></div>
+        ${customerRows.map(custRow).join('') || '<p class="custEmpty">مفيش عملاء مسجّلين لسه.</p>'}
+      </div>
+    </div>`;
+    const input = $('#custQ');
+    input.oninput = () => { customerQuery = input.value; };
+    input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); customerQuery = input.value; renderCustomers(); } };
+    $('#custSearchBtn').onclick = () => { customerQuery = input.value; renderCustomers(); };
+    main.querySelectorAll('[data-cust]').forEach(button => button.onclick = () => openCustomer(button.dataset.cust));
+  } catch (error) {
+    if (TAB === 'customers') main.innerHTML = `<div class="card"><p class="err">${esc(say(error))}</p><button class="btn sec" id="retryCust">إعادة المحاولة</button></div>`;
+    const retry = $('#retryCust'); if (retry) retry.onclick = renderCustomers;
+  }
+}
+
+// نافذة تفاصيل العميل: الطلبات + المدفوع + عدد الزيارات + ملخص الطلبات والزيارات
+async function openCustomer(id) {
+  const modal = $('#custModal');
+  $('#custModalBody').innerHTML = '<p class="muted">بيحمّل التفاصيل...</p>';
+  modal.hidden = false;
+  try {
+    const d = await api('/manager-customers/' + encodeURIComponent(id));
+    const c = d.customer, s = d.summary || {};
+    $('#custModalTitle').textContent = c.name;
+    $('#custModalSub').textContent = `${c.phone} · مسجّل من ${custDay(c.created_at)}`;
+    const wa = c.whatsapp
+      ? `<a class="btn waBtn sm" href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener noreferrer">واتساب</a>`
+      : '';
+    const orderItems = (o) => (o.items || []).map(i => `${n2(i.qty)} × ${esc(i.name)}`).join('، ') || 'مفيش أصناف';
+    const orderRows = (d.orders || []).map(o => `<div class="custLine">
+      <span><b>${esc(CUST_CHANNEL[o.channel] || o.channel)}</b>${o.pickup_number ? ` · رقم ${n2(o.pickup_number)}` : ''}${o.table_label ? ` · ترابيزة ${esc(o.table_label)}` : ''}
+        <div class="muted">${esc(custWhen(o.created_at))} · ${esc(DASH_STATUS[o.status] || o.status)}</div>
+        <div class="custItems">${esc(orderItems(o))}</div></span>
+      <span style="white-space:nowrap">${esc(custMoney(o.paid_piasters != null ? o.paid_piasters : o.subtotal_piasters))}</span>
+    </div>`).join('');
+    const visitRows = (d.visits || []).map(v => `<div class="custLine">
+      <span><b>${esc(custDay(v.business_day))}</b><div class="muted">فاتورة رقم ${n2(v.number)} · ${esc(v.payment_method === 'cash' ? 'كاش' : v.payment_method === 'card' ? 'كارت' : 'محفظة')}</div></span>
+      <span style="white-space:nowrap">${esc(custMoney(v.total_piasters))}</span>
+    </div>`).join('');
+    const top = (d.top_items || []).map(t => `<div class="custLine"><span>${esc(t.name)}</span><span>${n2(t.qty)}</span></div>`).join('');
+    $('#custModalBody').innerHTML = `
+      <div class="actions" style="margin:10px 0 0">${wa}<button type="button" class="btn sec sm" id="custReload">تحديث</button></div>
+      <div class="custModalStats">
+        <div class="stat"><b>${esc(custMoney(s.paid_piasters))}</b><span>إجمالي المدفوع</span></div>
+        <div class="stat"><b>${n2(s.visits_count)}</b><span>عدد الزيارات</span></div>
+        <div class="stat"><b>${n2(s.orders_count)}</b><span>عدد الطلبات</span></div>
+      </div>
+      <div class="custSec"><h4>ملخص الطلبات</h4>
+        <div class="custLine"><span>ترابيزة</span><span>${n2(s.table_count)}</span></div>
+        <div class="custLine"><span>كاونتر</span><span>${n2(s.counter_count)}</span></div>
+        <div class="custLine"><span>تيك اواي</span><span>${n2(s.takeaway_count)}</span></div>
+        <div class="custLine"><span>أول طلب</span><span>${esc(custWhen(s.first_order_at))}</span></div>
+        <div class="custLine"><span>آخر طلب</span><span>${esc(custWhen(s.last_order_at))}</span></div>
+        <div class="custLine"><span>هدايا متاحة / مستخدمة</span><span>${n2(s.rewards_available)} / ${n2(s.rewards_redeemed)}</span></div>
+      </div>
+      ${top ? `<div class="custSec"><h4>الأصناف المفضّلة</h4>${top}</div>` : ''}
+      <div class="custSec"><h4>الطلبات (${n2((d.orders || []).length)})</h4>
+        ${orderRows || '<p class="custEmpty">مفيش طلبات.</p>'}</div>
+      <div class="custSec"><h4>الزيارات (${n2((d.visits || []).length)})</h4>
+        ${visitRows || '<p class="custEmpty">مفيش زيارات متسجّلة.</p>'}</div>`;
+    $('#custReload').onclick = () => openCustomer(id);
+  } catch (error) {
+    $('#custModalBody').innerHTML = `<p class="err">${esc(say(error))}</p>`;
+  }
+}
+
 const DASH_STATUS = { submitted: 'جديد', accepted: 'اتقبل', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'ملغي' };
 const dashTime = value => new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
 const dashMoney = value => (Number(value) / 100).toLocaleString('ar-EG', {maximumFractionDigits: 2}) + ' ج.م';
@@ -778,7 +945,7 @@ function dashElapsed(seconds) {
 }
 function dashOrder(o) {
   const place = o.channel === 'takeaway'
-    ? `استلام من الفرع${o.pickup_number ? ` · رقم ${n2(o.pickup_number)}` : ''}`
+    ? `تيك اواي${o.pickup_number ? ` · رقم ${n2(o.pickup_number)}` : ''}`
     : o.channel === 'counter' ? 'كاونتر' : 'ترابيزة ' + (o.table_label ?? '—');
   return `<div class="row"><div><b>${esc(place)}</b> · ${esc(DASH_STATUS[o.status] || o.status)}
     <div class="meta">وقت الطلب ${esc(dashTime(o.created_at))} · لحد الجاهزية: ${esc(dashElapsed(o.elapsed_seconds))}</div>
@@ -826,7 +993,7 @@ async function renderDashboard() {
 </div>
       <div class="card report-ui report-slowest"><h2 class="cardHead">أطول طلب لحد الجاهزية في الفترة ${hint('dashSlow','المدة من استلام الطلب لحد الضغط على «جاهز»، وتشمل الانتظار والدفع لو موجود. الطلبات اللي اتقدمت من غير تسجيل «جاهز» والقديمة مش هنخمن مدتها.')}</h2>${data.slowest ? dashOrder(data.slowest) : '<p class="muted">مفيش طلب مسجّل له وقت جاهزية في الفترة.</p>'}
       </div>
-      <div class="card report-ui report-list"><h2 class="cardHead">طلبات الفترة ${hint('dashList','طلبات الصالة والكاونتر والاستلام من الفرع للفترة المختارة')}</h2><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات في الفترة.</p>'}</div>
+      <div class="card report-ui report-list"><h2 class="cardHead">طلبات الفترة ${hint('dashList','طلبات الصالة والكاونتر وتيك اواي للفترة المختارة')}</h2><div id="dashOrders">${page.orders.length ? page.orders.map(dashOrder).join('') : '<p class="muted">مفيش طلبات في الفترة.</p>'}</div>
       <p class="err" id="dashError" role="alert"></p><button class="btn sec full" id="dashMore" ${page.has_more ? '' : 'hidden'}>عرض طلبات أقدم</button></div>`;
     $('#dashPeriod').value = dashPeriod.period;
     $('#dashFrom').value = dashPeriod.from; $('#dashTo').value = dashPeriod.to;
@@ -982,8 +1149,8 @@ async function renderSettings() {
   <div class="card">
     <h2>أوضاع الطلب والتشغيل</h2>
     <div class="row"><div><b>الطلب من الترابيزة (Dine-in)</b><div class="meta">العميل يسكان QR الترابيزة ويطلب من موبايله</div></div><label class="sw"><input type="checkbox" id="st_table_ordering" ${s.table_ordering?'checked':''}></label></div>
-    <div class="row"><div><b>طلبات الكاونتر</b><div class="meta">الكاشير يقدر يسجل طلب كاونتر/استلام</div></div><label class="sw"><input type="checkbox" id="st_counter_ordering" ${s.counter_ordering?'checked':''}></label></div>
-    <div class="row"><div><b>Takeaway (استلام من الفرع)</b><div class="meta">العميل يسكان QR نقطة الاستلام ويطلب من موبايله من غير كود، وياخد رقم استلام</div></div><label class="sw"><input type="checkbox" id="st_takeaway_enabled" ${s.takeaway_enabled?'checked':''}></label></div>
+    <div class="row"><div><b>طلبات الكاونتر</b><div class="meta">الكاشير يقدر يسجل طلب كاونتر أو تيك اواي</div></div><label class="sw"><input type="checkbox" id="st_counter_ordering" ${s.counter_ordering?'checked':''}></label></div>
+    <div class="row"><div><b>تيك اواي (Takeaway)</b><div class="meta">العميل يسكان QR نقطة الاستلام ويطلب من موبايله من غير كود، وياخد رقم استلام</div></div><label class="sw"><input type="checkbox" id="st_takeaway_enabled" ${s.takeaway_enabled?'checked':''}></label></div>
     <div class="row"><div><b>Delivery (توصيل)</b><div class="meta">خيار جاهز في الإعدادات، وفلو التوصيل الكامل يتضاف لاحقًا</div></div><label class="sw"><input type="checkbox" id="st_delivery_enabled" ${s.delivery_enabled?'checked':''}></label></div>
     <div class="row"><div><b>شاشة المطبخ</b><div class="meta">تفعيل شاشة/حساب المطبخ لمتابعة الطلبات</div></div><label class="sw"><input type="checkbox" id="st_kitchen_screen" ${s.kitchen_screen?'checked':''}></label></div>
   </div>

@@ -144,7 +144,7 @@ test('منيو العميل: بعد الدخول بالخicode خانة الكو
   } finally { await wait(40); dom.window.close(); }
 });
 
-test('منيو العميل: وضع الاستلام من الفرع مبيشترش كود ترابيزة', async () => {
+test('منيو العميل: وضع تيك اواي مبيشترش كود ترابيزة', async () => {
   const data = { ...MENU_DATA(), table: { kind: 'pickup', label: 'كاونتر', open: false, joined: false } };
   const { dom, d, errors } = await menuPage(data);
   try {

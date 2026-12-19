@@ -528,7 +528,7 @@ const ERR_EN = { wrong_code:'Incorrect code. Please ask the cashier.', too_many_
 const say = (e) => (language === 'en' ? ERR_EN[e] : ERR[e]) || tr('حصلت مشكلة في الاتصال. جرّب تاني.','Connection problem. Please try again.');
 
 let D, cart = [], idem = null, pollT = null, latestOrders = null, selectedCat = null;
-let mode = 'table';               // 'table' = على الترابيزة | 'pickup' = استلام من الفرع
+let mode = 'table';               // 'table' = على الترابيزة | 'pickup' = تيك اواي
 const isPickup = () => mode === 'pickup';
 const store = { get: (k) => { try { return JSON.parse(sessionStorage.getItem(token + k)); } catch { return null; } },
   set: (k, v) => { try { sessionStorage.setItem(token + k, JSON.stringify(v)); } catch {} } };
@@ -563,14 +563,14 @@ async function load() {
   if (isPickup()) poll(); else if (D.table.joined) poll();
 }
 
-// اختيار: على الترابيزة (بكود) ولا استلام من الفرع (من غير كود)
+// اختيار: على الترابيزة (بكود) ولا تيك اواي (من غير كود)
 function renderModes() {
   const box = $('#modes');
   if (!D.restaurant.takeaway_enabled) { box.hidden = true; box.innerHTML = ''; return; }
   if (D.table.kind === 'pickup') { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   box.innerHTML = `<button type="button" data-m="table" class="${mode === 'table' ? 'on' : ''}">${tr('هنا على الترابيزة','At the table')}</button>
-    <button type="button" data-m="pickup" class="${mode === 'pickup' ? 'on' : ''}">${tr('استلام من الفرع','Takeaway')}</button>`;
+    <button type="button" data-m="pickup" class="${mode === 'pickup' ? 'on' : ''}">${tr('تيك اواي','Takeaway')}</button>`;
   box.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => {
     if (mode === b.dataset.m) return;
     mode = b.dataset.m;
@@ -585,7 +585,7 @@ function renderHeader() {
   const logo = safeImage(R.logo_path);
   const tagline = typeof R.tagline === 'string' ? R.tagline.trim().slice(0, 160) : '';
   const initial = (R.name || '').trim().charAt(0) || '';
-  const sub = isPickup() ? tr('استلام من الفرع','Takeaway') : `${tr('ترابيزة','Table')} ${esc(D.table.label)}`;
+  const sub = isPickup() ? tr('تيك اواي','Takeaway') : `${tr('ترابيزة','Table')} ${esc(D.table.label)}`;
   $('#top').classList.toggle('has-cover', !!cover);
   $('#top').innerHTML = `${cover ? `<img class="cover-photo" src="${esc(R.cover_path)}" alt="" aria-hidden="true">` : ''}
     <div class="brandStage">
@@ -1104,7 +1104,7 @@ function openCart() {
   };
 }
 
-// بعد طلب الاستلام من الفرع: ورّيه رقم الاستلام
+// بعد طلب تيك اواي: ورّيه رقم الاستلام
 function pickupDone(res) {
   const n = res?.pickup_number ?? res?.order?.pickup_number;
   show(`<div class="pickup" style="margin:0;border:0;padding:0">

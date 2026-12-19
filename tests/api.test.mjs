@@ -761,7 +761,7 @@ test('استعادة إيصال بعد فقد رد الدفع أو القفل ل
  }finally{await withTenant(A.id,c=>c.query('UPDATE app.tenant_settings SET pay_first=false'))}
 });
 
-// ───────────────────────── الطلب الذاتي (تيك أواي / استلام من الفرع)
+// ───────────────────────── الطلب الذاتي (تيك اواي)
 
 // نقطة استلام جديدة: ترابيزة من نوع pickup، الـ QR بتاعها (مش لها جلسة ولا كود).
 async function createPickupPoint(tenant, manager, label = 'نقطة استلام') {
