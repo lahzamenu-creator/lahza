@@ -65,11 +65,12 @@ test('كل صفحة فيها لوجو علامة التبويب (favicon)', () =
   for (const [name, html] of [['manager.html', managerHtml], ['staff.html', staffHtml], ['t.html', menuHtml], ['index.html', indexHtml]]) {
     assert.ok(html.includes('rel="icon"'), `${name}: مفيش rel="icon"`);
     assert.ok(html.includes('/favicon.ico'), `${name}: مفيش favicon.ico`);
+    assert.ok(html.includes('/favicon.svg'), `${name}: مفيش SVG favicon`);
   }
 });
 
 test('ملفات الأيقونة موجودة وشكلها صح', () => {
-  for (const name of ['favicon.ico', 'favicon.png', 'apple-touch-icon.png']) {
+  for (const name of ['favicon.ico', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png']) {
     const path = new URL(`../public/${name}`, import.meta.url);
     assert.ok(existsSync(path), `${name} مش موجود`);
     assert.ok(statSync(path).size > 500, `${name} بايظ/فاضي`);

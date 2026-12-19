@@ -34,6 +34,11 @@ test('كل مسار بيتطلبه في الصفحة موجود في الراو�
     ['/api/p/clients', ['/clients']],
     ['/api/p/incomplete-signups', ['/incomplete-signups']],
     ['/api/p/clients/x/subscription', ['/clients/', '/subscription']],
+    ['/api/p/billing/summary', ['/billing/summary']],
+    ['/api/p/billing/settings', ['/billing/settings']],
+    ['/api/p/billing/clients/x', ['/billing/clients/']],
+    ['/api/p/billing/clients/x/invoices', ['/invoices']],
+    ['/api/p/billing/payments', ['/billing/payments']],
   ];
   for (const [route, frags] of needed) {
     assert.ok(routes.some((r) => norm(r) === route), `الراوتر ناقص ${route}`);
@@ -48,6 +53,21 @@ test('الأزرار اللي بتتنفّذ موجودة فعلاً في الو
     '#refresh', '#accountBtn', '#sheet', '#sheetCancel', '#sheetOk', '#backdrop', '#toast']) {
     assert.ok(adminHtml.includes(id.slice(1)) || adminJs.includes(id.slice(1)), `العنصر ${id} ناقص`);
   }
+});
+
+test('دفاتر التحصيل موجودة: تراكمي، جزئي، وسعر التجديد يُثبت وقت العملية', () => {
+  const migration=read('db/migrations/0037_platform_billing.sql');
+  assert.match(adminHtml,/الاشتراكات والتحصيل مدى الحياة/);
+  assert.match(adminHtml,/تسجيل دفعة/);
+  assert.match(adminHtml,/إضافة مستحق يدوي/);
+  assert.match(adminHtml,/class="client-row"/);
+  assert.match(adminHtml,/data-client=/);
+  assert.match(migration,/CREATE TABLE app\.platform_billing_invoices/);
+  assert.match(migration,/CREATE TABLE app\.platform_billing_payments/);
+  assert.match(migration,/AFTER INSERT ON app\.platform_subscription_audit/);
+  assert.match(migration,/outstanding_piasters/);
+  assert.match(migration,/request_id uuid NOT NULL UNIQUE/);
+  assert.match(migration,/ENABLE ROW LEVEL SECURITY/);
 });
 
 test('الإجراءات المسموح بها مطابقة للـ API', () => {
