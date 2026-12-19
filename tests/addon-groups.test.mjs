@@ -95,7 +95,7 @@ test('العميل: مجموعات الإضافات بتيجي ورا بعض (خ
     await until(() => d.querySelector('#sheetBody fieldset'));
     assert.deepEqual(visibleGroups(d), ['الحجم'], 'أول مجموعة بس هي اللي ظاهرة');
     assert.ok(d.querySelector('#stepNow'), 'في شريط خطوات');
-    assert.match(d.querySelector('#stepCount').textContent, /١ \/ ٣/, 'عدّاد الخطوات');
+    assert.match(d.querySelector('#stepCount').textContent, /1 \/ 3/, 'عدّاد الخطوات (أرقام لاتينية)');
     // زرار «أضف للطلب» متpronouncedش قبل ما يخلص
     assert.equal(d.querySelector('#itemSend').hidden, true, 'زرار الإضافة مخفي في الأول');
   } finally { dom.window.close(); }
@@ -144,15 +144,15 @@ test('العميل: الإجمالي بيتحسب من الاختيارات وا
     await until(() => d.querySelector('#menu .item'));
     d.querySelector('#menu .item').click();
     await until(() => d.querySelector('#sheetBody fieldset'));
-    assert.match(d.querySelector('#itemTotal').textContent, /٣٠/, 'الإجمالي الأساسي');
+    assert.match(d.querySelector('#itemTotal').textContent, /30/, 'الإجمالي الأساسي');
     pick(d, 'oA2', dom.window);                       // سعر نهائي ٣٥٠٠ بدل ٣٠٠٠
     await until(() => visibleGroups(d)[0] === 'الثلج');
-    assert.match(d.querySelector('#itemTotal').textContent, /٣٥/, 'السعر النهائي اتحسب');
+    assert.match(d.querySelector('#itemTotal').textContent, /35/, 'السعر النهائي اتحسب');
     d.querySelector('#optNext').click();
     await until(() => visibleGroups(d)[0] === 'إضافة');
     pick(d, 'oC1', dom.window);                       // +٣ جنيه ⇒ ٣٥ + ٣ = ٣٨
-    await until(() => /٣٨/.test(d.querySelector('#itemTotal').textContent));
-    assert.match(d.querySelector('#itemTotal').textContent, /٣٨/, 'الإضافات زادت على الإجمالي');
+    await until(() => /38/.test(d.querySelector('#itemTotal').textContent));
+    assert.match(d.querySelector('#itemTotal').textContent, /38/, 'الإضافات زادت على الإجمالي');
   } finally { dom.window.close(); }
 });
 

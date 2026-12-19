@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>المنيو</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -508,7 +511,8 @@ async function derivePalette(logoUrl, primary) {
 
 let language = 'ar'; try { if (localStorage.getItem('lahza_menu_language') === 'en') language = 'en'; } catch {}
 const tr = (ar,en) => language === 'en' ? en : ar;
-const locale = () => language === 'en' ? 'en' : 'ar-EG';
+// كل الأرقام بتظهر لاتينية (0-9) في العربي كمان — زي باقي شاشات التطبيق.
+const locale = () => 'en-US';
 const itemName = (item) => language === 'en' && item?.name_en?.trim() ? item.name_en : (item?.name || '');
 const egp = (p) => `${(p / 100).toLocaleString(locale(), { maximumFractionDigits: 2 })} ${tr('ج.م','EGP')}`;
 const n2 = (n) => Number(n).toLocaleString(locale());
@@ -518,7 +522,7 @@ setLanguage(language);
 const STATUS = { submitted: 'اتبعت للكاشير', accepted: 'اتأكد', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'اتلغى' };
 const STATUS_EN = {submitted:'Sent to cashier',accepted:'Confirmed',preparing:'Preparing',ready:'Ready',served:'Served',cancelled:'Cancelled'};
 const ERR = {
-  wrong_code: 'الكود غلط. اتأكد منه مع الكاشير.', too_many_attempts: 'محاولات كتير. استنى ٥ دقايق.',
+  wrong_code: 'الكود غلط. اتأكد منه مع الكاشير.', too_many_attempts: 'محاولات كتير. استنى 5 دقايق.',
   table_closed: 'الترابيزة اتقفلت. كلّم الكاشير.', join_required: 'دخّل كود الترابيزة الأول.',
   item_unavailable: 'صنف في طلبك خلص. شيله وجرّب تاني.', option_unavailable: 'إضافة في طلبك خلصت.',
   restaurant_unavailable: 'المنيو مش متاح دلوقتي.', table_not_found: 'الكود ده مش شغال. اسأل الكاشير.',
@@ -692,7 +696,7 @@ function wireJoin(prefix, onDone) {
     } finally { b.disabled = false; }
   };
   b.onclick = join;
-  // أرقام عربي أو إنجليزي، وأول ما يبقوا ٤ يدخل لوحده
+  // أرقام عربي أو إنجليزي، وأول ما يبقوا 4 يدخل لوحده
   input.oninput = () => { input.value = input.value.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 1632).replace(/\D/g, ''); if (input.value.length === 4) join(); };
 }
 
@@ -709,7 +713,7 @@ function renderGate() {
     hj.hidden = false;
     hj.innerHTML = `<div class="hjHead"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;vertical-align:-3px"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg></span><span>${tr("دخّل كود الترابيزة","Enter your table code")}</span></div>
       ${codeField('hero')}
-      <p style="margin:8px 0 0;color:rgba(255,255,255,.75);font-size:.78rem">${tr("الكود ٤ أرقام، هتلاقيه مع الكاشير.","Ask the cashier for the four-digit code.")}</p>`;
+      <p style="margin:8px 0 0;color:rgba(255,255,255,.75);font-size:.78rem">${tr("الكود 4 أرقام، هتلاقيه مع الكاشير.","Ask the cashier for the four-digit code.")}</p>`;
     wireJoin('hero', () => { renderGate(); renderHi(); poll(); });
     return;
   }
@@ -1070,7 +1074,7 @@ function openCart() {
   // لازم يدخل الترابيزة الأول قبل ما يقدر يبعت
   const needJoin = !isPickup() && !D.table.joined && !!D.restaurant.table_ordering && !!D.table.open;
   const joinCard = needJoin ? `<div class="joinCard"><b>${tr("دخّل كود الترابيزة الأول","Enter your table code first")}</b>
-      <p class="cartHint" style="margin-top:4px">${tr("الكود ٤ أرقام، هتلاقيه مع الكاشير.","The code is 4 digits — ask the cashier.")}</p>
+      <p class="cartHint" style="margin-top:4px">${tr("الكود 4 أرقام، هتلاقيه مع الكاشير.","The code is 4 digits — ask the cashier.")}</p>
       ${codeField('cart')}</div>` : '';
   show(`<div class="sheetHead"><h3>${tr("طلبك","Your order")}</h3><button type="button" class="sheetX" id="sheetClose" aria-label="${tr('اقفل','Close')}">${X_SVG}</button></div>
     ${joinCard}
@@ -1160,7 +1164,7 @@ function loyaltyPrompt() {
   $('#reg').onclick = async () => {
     try { await api('/customer', { nickname: $('#nick').value, phone: $('#ph').value.trim(), accepts_offers: $('#offers').checked });
       D.customer.registered = true; L.innerHTML = `<b>${tr("اتسجلت. أهلاً","Registered. Welcome")} ${esc($('#nick')?.value || '')}!</b>`; }
-    catch (e) { $('#lE').textContent = e === 'invalid_field' ? tr('اتأكد من الاسم ورقم الموبايل (١١ رقم).','Check your name and 11-digit phone number.') : say(e); }
+    catch (e) { $('#lE').textContent = e === 'invalid_field' ? tr('اتأكد من الاسم ورقم الموبايل (11 رقم).','Check your name and 11-digit phone number.') : say(e); }
   };
 }
 

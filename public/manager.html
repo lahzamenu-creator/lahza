@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>لحظة | لوحة المدير</title>
@@ -163,7 +166,7 @@ a.link{color:var(--brand);text-decoration:underline}
 .smallInput{padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .price{font-weight:500}
 .topbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-/* ── تنبيه أزرق عابر (٣ ثواني) ── */
+/* ── تنبيه أزرق عابر (3 ثواني) ── */
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;
   background:#1D4ED8;color:#fff;padding:12px 18px;border-radius:14px;font-size:.92rem;font-weight:600;
   box-shadow:0 18px 40px -16px rgba(29,78,216,.85);animation:toastIn .25s ease-out;max-width:calc(100% - 32px);text-align:center}
@@ -281,7 +284,7 @@ a.link{color:var(--brand);text-decoration:underline}
 /* شريط الفترة: اختيارين بس، كل واحد في نصه */
 .period-track button[data-period]{padding:10px 16px;font-weight:600}
 .period-track button[data-period][aria-pressed="true"]{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--accent) 55%,var(--brand)));border-color:transparent;box-shadow:0 10px 22px -14px color-mix(in srgb,var(--brand) 95%,transparent)}
-/* اختصارات: النهاردة / يومين / ٣ أيام / أسبوع / شهر */
+/* اختصارات: النهاردة / يومين / 3 أيام / أسبوع / شهر */
 .quickDays{display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-bottom:2px}
 .quickDay{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:.82rem;font-weight:500;line-height:1.3;transition:background .16s,color .16s,border-color .16s,transform .16s}
 .quickDay:hover{border-color:color-mix(in srgb,var(--brand) 35%,var(--line));transform:translateY(-1px)}
@@ -308,7 +311,7 @@ a.link{color:var(--brand);text-decoration:underline}
 
 <div id="change" class="box" hidden>
   <h1>غيّر الباسورد</h1>
-  <p id="cHint">لازم تغيّر الباسورد المؤقت (٨ حروف على الأقل).</p>
+  <p id="cHint">لازم تغيّر الباسورد المؤقت (8 حروف على الأقل).</p>
   <input id="c1" type="password" placeholder="الباسورد الحالي" style="direction:ltr;text-align:right">
   <input id="c2" type="password" placeholder="الباسورد الجديد" style="direction:ltr;text-align:right">
   <p class="err" id="ce"></p>
@@ -384,7 +387,7 @@ const groupsWord = (n) => (n === 1 ? 'مجموعة إضافات' : n === 2 ? 'م
 // علامة الإغلاق: رسمة SVG خفيفة بدل الرمز
 const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-const n2 = (n) => Number(n).toLocaleString('ar-EG');
+const n2 = (n) => Number(n).toLocaleString('en-US');
 const show = (id) => ['login','change','app'].forEach(x => { $('#'+x).hidden = x !== id; });
 // ترحيب قصير قبل ما اللوحة تفتح — بيدوس في أي مكان بيعدّي عليه
 function showWelcome() {
@@ -407,13 +410,13 @@ const ERR = {
   too_many_attempts: 'محاولات كتير. استنى شوية وجرّب.',
   restaurant_not_found: 'المطعم مش موجود.',
   restaurant_suspended: 'الاشتراك موقوف.',
-  weak_secret: 'الباسورد ضعيف. لازم ٨ حروف على الأقل للمدير.',
+  weak_secret: 'الباسورد ضعيف. لازم 8 حروف على الأقل للمدير.',
   wrong_current_secret: 'الباسورد الحالي غلط.',
   same_secret: 'الباسورد الجديد لازم يكون مختلف.',
   invalid_field: 'راجع البيانات.',
   json_required: 'في مشكلة في إرسال البيانات.',
   storage_not_configured: 'رفع الصور مش متظبط لسه على السيرفر. لازم إعدادات التخزين.',
-  image_too_large: 'الصورة كبيرة. أقصى حجم ٥٠٠ كيلوبايت.',
+  image_too_large: 'الصورة كبيرة. أقصى حجم 500 كيلوبايت.',
   unsupported_image_type: 'نوع الصورة مش مدعوم. استخدم JPG أو PNG أو WEBP.',
   invalid_image: 'الملف مش صورة سليمة.',
   storage_upload_failed: 'رفع الصورة فشل. جرّب تاني.',
@@ -831,9 +834,9 @@ async function renderTables() {
 
 // ── العملاء المسجّلون (للمدير بس): جدول + نافذة تفاصيل
 const CUST_CHANNEL = { table: 'ترابيزة', counter: 'كاونتر', takeaway: 'تيك اواي' };
-const custDay = (value) => value ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric' }).format(new Date(value)) : '—';
-const custWhen = (value) => value ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value)) : '—';
-const custMoney = (piasters) => (Number(piasters || 0) / 100).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م';
+const custDay = (value) => value ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric' }).format(new Date(value)) : '—';
+const custWhen = (value) => value ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value)) : '—';
+const custMoney = (piasters) => (Number(piasters || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
 let customerQuery = '';
 let customerRows = [];
 
@@ -934,14 +937,19 @@ async function openCustomer(id) {
 }
 
 const DASH_STATUS = { submitted: 'جديد', accepted: 'اتقبل', preparing: 'بيتحضّر', ready: 'جاهز', served: 'اتقدّم', cancelled: 'ملغي' };
-const dashTime = value => new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
-const dashMoney = value => (Number(value) / 100).toLocaleString('ar-EG', {maximumFractionDigits: 2}) + ' ج.م';
+const dashTime = value => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
+const dashMoney = value => (Number(value) / 100).toLocaleString('en-US', {maximumFractionDigits: 2}) + ' ج.م';
 // المبلغ: الرقم كبير والوحدة صغيرة جنبه (شكل أنضف من رقم لوحده)
 const dashMoneyHtml = value => { const text = dashMoney(value); const m = text.match(/^(.*?)\s*(ج\.م)$/); return m ? `${esc(m[1])}<i>${esc(m[2])}</i>` : esc(text); };
+// مدة الجاهزية بالدقيقة (مش بالثانية) — نفس التحويل المستخدم في تقرير الفترة.
+// رقم واحد بعد العلامة، وبنشيل الصفر لو المدة رقم صحيح.
+function dashMinutes(seconds) {
+  const m = Number(seconds) / 60;
+  return (Math.round(m * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 });
+}
 function dashElapsed(seconds) {
   if (seconds == null) return 'غير مسجّل';
-  const m = Math.floor(seconds / 60), sec = seconds % 60;
-  return n2(m) + ' د ' + n2(sec) + ' ث';
+  return dashMinutes(seconds) + ' د';
 }
 function dashOrder(o) {
   const place = o.channel === 'takeaway'
@@ -978,7 +986,7 @@ async function renderDashboard() {
         <div class="quickDays" role="group" aria-label="فترات سريعة">
           <button type="button" class="quickDay" data-days="1">النهاردة</button>
           <button type="button" class="quickDay" data-days="2">يومين</button>
-          <button type="button" class="quickDay" data-days="3">٣ أيام</button>
+          <button type="button" class="quickDay" data-days="3">3 أيام</button>
           <button type="button" class="quickDay" data-days="7">أسبوع</button>
           <button type="button" class="quickDay" data-days="30">شهر</button>
         </div>
@@ -1033,7 +1041,7 @@ async function renderDashboard() {
       event.preventDefault();
       const period = $('#dashPeriod').value, from = $('#dashFrom').value, to = $('#dashTo').value;
       if (period === 'custom' && (!from || !to || from > to || (Date.parse(to) - Date.parse(from)) / 86400000 > 365)) {
-        $('#dashFilterError').textContent = 'اختار تاريخ بداية ونهاية صحيحين لفترة لا تزيد عن ٣٦٦ يوم'; return;
+        $('#dashFilterError').textContent = 'اختار تاريخ بداية ونهاية صحيحين لفترة لا تزيد عن 366 يوم'; return;
       }
       // الاختصار المختار يفضل مميّز طول ما التواريخ متغيّرتش
       const sameRange = period === 'custom' && from === dashPeriod.from && to === dashPeriod.to;
@@ -1048,7 +1056,7 @@ async function renderDashboard() {
         if (!response.ok) {
           const j = await response.json().catch(() => ({}));
           if (response.status === 401) { show('login'); throw new Error('سجّل الدخول تاني'); }
-          throw new Error(j.error === 'export_too_large' ? 'التقرير أكبر من ٥٠٠٠ طلب؛ اختار فترة أقصر وصدّرها' : 'تعذر تصدير التقرير، حاول تاني');
+          throw new Error(j.error === 'export_too_large' ? 'التقرير أكبر من 5000 طلب؛ اختار فترة أقصر وصدّرها' : 'تعذر تصدير التقرير، حاول تاني');
         }
         const blob = await response.blob(); const url = URL.createObjectURL(blob);
         const link = document.createElement('a'); link.href = url; link.download = 'lahza-report.xlsx'; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -1142,7 +1150,7 @@ async function renderSettings() {
     <div class="field">
       <label>الجملة المميزة في منيو العملاء ${hint('taglineHint','بتظهر تحت اسم المطعم في صفحة العميل. مثال: «قهوتك الطازة كل يوم» — سطر واحد، و سيبها فاضية لو مش عايز حاجة.')}</label>
       <textarea id="st_tagline" rows="2" maxlength="160" placeholder="اكتب جملة قصيرة بتظهر للعميل…">${esc(s.tagline || '')}</textarea>
-      <p class="muted" style="margin-top:6px">الحد الأقصى ١٦٠ حرف.</p>
+      <p class="muted" style="margin-top:6px">الحد الأقصى 160 حرف.</p>
     </div>
   </div>
 
@@ -1356,7 +1364,7 @@ let NEW_ITEM_CAT = null; // category id for new-item form
 
 function egp(piasters) {
   const v = Number(piasters || 0) / 100;
-  return v.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م';
+  return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
 }
 function piastersFromEgp(v) {
   const n = Number(String(v).replace(',', '.').trim());
@@ -1454,7 +1462,7 @@ const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
 });
 
 // نصغّر الصورة في المتصفح قبل الرفع: بتبقى أسرع، وبتبقى ضمن حد الطلب،
-// والموديل بيقراها أهدى. أقصى ضلع ١٦٠٠ بكسل.
+// والموديل بيقراها أهدى. أقصى ضلع 1600 بكسل.
 const MAX_IMAGE_EDGE = 1600;
 function shrinkImage(dataUrl) {
   return new Promise((resolve) => {
@@ -1937,7 +1945,7 @@ function showItemEditor(catId, itemId, quiet) {
         <div class="field"><label>السعر قبل الخصم (جنيه) — اختياري</label><input id="ieOrigPrice-${key}" dir="ltr" inputmode="decimal" value="${esc(origVal)}" placeholder="80">
           <p class="inlineHint">لو كتبت سعر أكبر من السعر الحالي، العميل هيشوف السعر القديم مشطوب ونسبة الخصم في كارت الإعلان.</p>
         </div>
-        <div class="field"><label>نص الإعلان (اختياري)</label><input id="ieAnnounce-${key}" maxlength="300" value="${esc(it?.announcement_text||'')}" placeholder="مثلاً: عرض اليوم — خصم ٢٠٪ على الكل">
+        <div class="field"><label>نص الإعلان (اختياري)</label><input id="ieAnnounce-${key}" maxlength="300" value="${esc(it?.announcement_text||'')}" placeholder="مثلاً: عرض اليوم — خصم 20٪ على الكل">
           <p class="inlineHint">الكلام اللي بتكتبه هنا بيظهر في كارت الإعلان في أول المنيو. لو سايبه فاضي بنستخدم الوصف العادي.</p>
         </div>
       </div>
@@ -2127,7 +2135,7 @@ function groupBoxHtml(g) {
       <div class="field"><label>الترتيب</label><input class="gSort" type="number" dir="ltr" value="${esc(String(g?.sort || 0))}"></div>
     </div>
     <div class="grid two">
-      <div class="field"><label>أقل عدد (٠ = اختياري)</label><input class="gMin" type="number" dir="ltr" min="0" value="${esc(String(g?.min_select || 0))}"></div>
+      <div class="field"><label>أقل عدد (0 = اختياري)</label><input class="gMin" type="number" dir="ltr" min="0" value="${esc(String(g?.min_select || 0))}"></div>
       <div class="field"><label>أقصى عدد</label><input class="gMax" type="number" dir="ltr" min="1" value="${esc(String(g && g.max_select !== undefined && g.max_select !== null ? g.max_select : 1))}"></div>
     </div>
     <div class="optList">${opts || '<p class="muted emptyNote">لا توجد اختيارات داخل هذه المجموعة بعد.</p>'}</div>
@@ -2268,7 +2276,7 @@ const SIZE_TEMPLATES = [
   { name: 'الحجم', min: 1, max: 1, options: [['S', 0], ['M', 0], ['L', 0]] },
   { name: 'الحجم', min: 1, max: 1, options: [['كوب', 0], ['علبة', 0]] },
   { name: 'نوع التقديم', min: 1, max: 1, options: [['عادي', 0], ['ماست', 0], ['ويك', 0]] },
-  { name: 'عدد القطع', min: 1, max: 1, options: [['قطعة واحدة', 0], ['قطعتين', 0], ['٣ قطع', 0], ['٤ قطع', 0]] },
+  { name: 'عدد القطع', min: 1, max: 1, options: [['قطعة واحدة', 0], ['قطعتين', 0], ['3 قطع', 0], ['4 قطع', 0]] },
 ];
 function showTemplates(key) {
   const box = document.getElementById('tplBox-' + key);
