@@ -151,6 +151,15 @@ a.link{color:var(--brand);text-decoration:underline}
 .optRow:last-child{border-bottom:0}
 .optRow .grow{flex:1 1 180px;min-width:0}
 .optRow .catActions{flex:none;flex-wrap:nowrap}
+/* ── المحرر الموحّد: الصنف + المجموعات + الاختيارات في شاشة واحدة ── */
+.groupsHead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.groupsHead h4{margin:0 0 3px}
+.optList{margin-top:6px}
+.optList .emptyNote{margin:4px 0}
+.optPrices{display:flex;gap:6px;flex:none;flex-wrap:wrap}
+.optPrices input{width:96px}
+.optName{flex:1 1 190px;min-width:0}
+.inlineHint{margin:6px 0 0;font-size:.78rem;color:var(--muted)}
 .smallInput{padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .price{font-weight:500}
 .topbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
@@ -1187,6 +1196,13 @@ function piastersFromEgp(v) {
   if (Number.isNaN(n) || n < 0 || n > 1000000) return null;
   return Math.round(n * 100);
 }
+// قروش → نص للعرض في الحقول (65 جنيه → "65" ، 65.50 → "65.5")
+function egpInput(piasters) {
+  if (piasters === null || piasters === undefined || piasters === '') return '';
+  const v = Number(piasters) / 100;
+  if (!Number.isFinite(v)) return '';
+  return String(v).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+}
 
 async function fetchMenu() {
   MENU = (await api('/menu-admin')).categories;
@@ -1737,53 +1753,64 @@ function showItemEditor(catId, itemId, quiet) {
   const box = it ? document.getElementById('itemEdit-' + itemId) : document.getElementById('newItem-' + catId);
   if (!box) return;
   const isNew = !it;
-  const priceVal = it ? (Number(it.price_piasters) / 100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1') : '';
+  const key = itemId || 'new';
+  const priceVal = egpInput(it?.price_piasters);
+  const origVal = egpInput(it?.original_price_piasters);
   const catsOpts = MENU.map(c => `<option value="${esc(c.id)}" ${c.id === (it ? it.category_id : catId) ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
 
   box.innerHTML = `
     <div class="editor">
       <h4>${isNew ? 'صنف جديد' : 'تعديل الصنف'}</h4>
+      <p class="inlineHint">كل الحقول دي (والإضافات اللي تحتها) بتتحفظ مع بعض بزرار «حفظ» واحد.</p>
       <div class="grid two">
-        <div class="field"><label>اسم الصنف الأساسي (عربي)</label><input maxlength="80" id="ieName-${itemId||'new'}" value="${esc(it?.name||'')}" placeholder="مثلاً: لاتيه"></div>
-        <div class="field"><label>السعر (جنيه)</label><input id="iePrice-${itemId||'new'}" dir="ltr" inputmode="decimal" value="${esc(priceVal)}" placeholder="65"></div>
+        <div class="field"><label>اسم الصنف الأساسي (عربي)</label><input maxlength="80" id="ieName-${key}" value="${esc(it?.name||'')}" placeholder="مثلاً: لاتيه"></div>
+        <div class="field"><label>السعر الحالي (جنيه)</label><input id="iePrice-${key}" dir="ltr" inputmode="decimal" value="${esc(priceVal)}" placeholder="65"></div>
       </div>
-      <div class="field"><label>اسم الصنف بالإنجليزي (اختياري)</label><input id="ieNameEn-${itemId||'new'}" maxlength="80" dir="ltr" value="${esc(it?.name_en||'')}" placeholder="For example: Latte"></div>
-      <div class="field"><label>الوصف (اختياري)</label><textarea id="ieDesc-${itemId||'new'}" rows="2" placeholder="وصف قصير يظهر للعميل">${esc(it?.description||'')}</textarea></div>
       <div class="grid two">
-        <div class="field"><label>القسم</label><select id="ieCat-${itemId||'new'}">${catsOpts}</select></div>
-        <div class="field"><label>الترتيب</label><input id="ieSort-${itemId||'new'}" type="number" dir="ltr" value="${esc(String(it?.sort||0))}"></div>
+        <div class="field"><label>السعر قبل الخصم (جنيه) — اختياري</label><input id="ieOrigPrice-${key}" dir="ltr" inputmode="decimal" value="${esc(origVal)}" placeholder="80">
+          <p class="inlineHint">لو كتبت سعر أكبر من السعر الحالي، العميل هيشوف السعر القديم مشطوب ونسبة الخصم في كارت الإعلان.</p>
+        </div>
+        <div class="field"><label>نص الإعلان (اختياري)</label><input id="ieAnnounce-${key}" maxlength="300" value="${esc(it?.announcement_text||'')}" placeholder="مثلاً: عرض اليوم — خصم ٢٠٪ على الكل">
+          <p class="inlineHint">الكلام اللي بتكتبه هنا بيظهر في كارت الإعلان في أول المنيو. لو سايبه فاضي بنستخدم الوصف العادي.</p>
+        </div>
+      </div>
+      <div class="field"><label>اسم الصنف بالإنجليزي (اختياري)</label><input id="ieNameEn-${key}" maxlength="80" dir="ltr" value="${esc(it?.name_en||'')}" placeholder="For example: Latte"></div>
+      <div class="field"><label>الوصف (اختياري)</label><textarea id="ieDesc-${key}" rows="2" placeholder="وصف قصير يظهر للعميل">${esc(it?.description||'')}</textarea></div>
+      <div class="grid two">
+        <div class="field"><label>القسم</label><select id="ieCat-${key}">${catsOpts}</select></div>
+        <div class="field"><label>الترتيب</label><input id="ieSort-${key}" type="number" dir="ltr" value="${esc(String(it?.sort||0))}"></div>
       </div>
       <div class="field">
         <label>صورة الصنف</label>
         <div class="logoRow">
-          <div class="thumb" style="width:56px;height:56px" id="ieImgPrev-${itemId||'new'}">${camBox(it?.image_path)}</div>
+          <div class="thumb" style="width:56px;height:56px" id="ieImgPrev-${key}">${camBox(it?.image_path)}</div>
           <div style="flex:1;min-width:220px">
-            <input id="ieImgFile-${itemId||'new'}" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            <input id="ieImgFile-${key}" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
             <div class="actions" style="margin-top:8px">
-              <button class="btn sec sm" type="button" id="ieImgUpload-${itemId||'new'}">رفع الصورة</button>
-              ${it?.image_path ? `<button class="btn sec sm" type="button" id="ieImgRemove-${itemId||'new'}">إزالة الصورة</button>` : ''}
+              <button class="btn sec sm" type="button" id="ieImgUpload-${key}">رفع الصورة</button>
+              ${it?.image_path ? `<button class="btn sec sm" type="button" id="ieImgRemove-${key}">إزالة الصورة</button>` : ''}
             </div>
             <p class="muted" style="margin-top:6px">صورة واضحة وصغيرة (حد أقصى 500KB).</p>
           </div>
         </div>
       </div>
       <div class="grid two" style="margin-top:10px">
-        <label class="sw"><input type="checkbox" id="ieVisible-${itemId||'new'}" ${(!it || it.is_visible)?'checked':''}> <span>ظاهر في المنيو</span></label>
-        <label class="sw"><input type="checkbox" id="ieAvail-${itemId||'new'}" ${(!it || it.is_available)?'checked':''}> <span>متاح (مش خلص)</span></label>
-        <label class="sw"><input type="checkbox" id="ieFeatured-${itemId||'new'}" ${(it && it.is_featured)?'checked':''}> <span>مميز (يظهر كاقتراح)</span></label>
-        <label class="sw"><input type="checkbox" id="ieSpecial-${itemId||'new'}" ${(it && it.is_special)?'checked':''}> <span>إعلان (يظهر في أول المنيو بشكل كبير)</span></label>
+        <label class="sw"><input type="checkbox" id="ieVisible-${key}" ${(!it || it.is_visible)?'checked':''}> <span>ظاهر في المنيو</span></label>
+        <label class="sw"><input type="checkbox" id="ieAvail-${key}" ${(!it || it.is_available)?'checked':''}> <span>متاح (مش خلص)</span></label>
+        <label class="sw"><input type="checkbox" id="ieFeatured-${key}" ${(it && it.is_featured)?'checked':''}> <span>مميز (يظهر كاقتراح)</span></label>
+        <label class="sw"><input type="checkbox" id="ieSpecial-${key}" ${(it && it.is_special)?'checked':''}> <span>إعلان (يظهر في أول المنيو بشكل كبير)</span></label>
       </div>
       <div class="actions">
-        <button class="btn sm" id="ieSave-${itemId||'new'}">${isNew ? 'إضافة الصنف' : 'حفظ التعديل'}</button>
-        <button class="btn sec sm" id="ieCancel-${itemId||'new'}">إغلاق</button>
+        <button class="btn sm" id="ieSave-${key}">${isNew ? 'إضافة الصنف' : 'حفظ التعديل'}</button>
+        <button class="btn sec sm" id="ieCancel-${key}">إغلاق</button>
         ${!isNew ? `<button class="btn sec sm" id="ieDelete-${itemId}" style="color:#B91C1C">حذف الصنف</button>` : ''}
       </div>
-      <p class="err" id="ieErr-${itemId||'new'}"></p>
-      <p class="okmsg" id="ieOk-${itemId||'new'}"></p>
-      ${!isNew ? `<div class="hr"></div><div id="ieGroups-${itemId}"></div>` : `<p class="muted" style="margin-top:10px">بعد حفظ الصنف تقدر تضيف الإضافات (أحجام/إضافات/اختيارات).</p>`}
+      <p class="err" id="ieErr-${key}"></p>
+      <p class="okmsg" id="ieOk-${key}"></p>
+      <div class="hr"></div>
+      <div id="ieGroups-${key}"></div>
     </div>`;
 
-  const key = itemId || 'new';
   document.getElementById('ieCancel-' + key).onclick = () => { box.innerHTML = ''; };
   document.getElementById('ieSave-' + key).onclick = () => saveItem(catId, itemId);
   document.getElementById('ieImgUpload-' + key).onclick = () => uploadItemImage(catId, itemId);
@@ -1792,7 +1819,8 @@ function showItemEditor(catId, itemId, quiet) {
   const del = document.getElementById('ieDelete-' + (itemId||''));
   if (del) del.onclick = () => deleteItem(catId, itemId);
 
-  if (!isNew) renderGroups(itemId);
+  // الإضافات والاختيارات — جوه نفس المحرر، بتتحفظ مع الصنف في طلب واحد.
+  renderGroups(key, isNew ? [] : (it?.option_groups || []));
 }
 
 async function saveItem(catId, itemId) {
@@ -1802,12 +1830,19 @@ async function saveItem(catId, itemId) {
   err.textContent = ''; ok.textContent = '';
   const p = piastersFromEgp(document.getElementById('iePrice-' + key).value);
   if (p === null) { err.textContent = 'السعر مش صحيح.'; return; }
+  // السعر قبل الخصم — اختياري، ولازم يكون أكبر من السعر الحالي.
+  const origRaw = document.getElementById('ieOrigPrice-' + key).value.trim();
+  const orig = origRaw === '' ? null : piastersFromEgp(origRaw);
+  if (origRaw !== '' && orig === null) { err.textContent = 'السعر قبل الخصم مش صحيح.'; return; }
+  if (orig !== null && orig <= p) { err.textContent = 'السعر قبل الخصم لازم يكون أكبر من السعر الحالي.'; return; }
   const body = {
     category_id: document.getElementById('ieCat-' + key).value,
     name: document.getElementById('ieName-' + key).value.trim(),
     name_en: document.getElementById('ieNameEn-' + key).value.trim(),
     description: document.getElementById('ieDesc-' + key).value.trim(),
+    announcement_text: document.getElementById('ieAnnounce-' + key).value.trim(),
     price_piasters: p,
+    original_price_piasters: orig,
     sort: Number(document.getElementById('ieSort-' + key).value || 0),
     is_visible: document.getElementById('ieVisible-' + key).checked,
     is_available: document.getElementById('ieAvail-' + key).checked,
@@ -1815,12 +1850,22 @@ async function saveItem(catId, itemId) {
     is_special: document.getElementById('ieSpecial-' + key).checked,
   };
   if (!body.name) { err.textContent = 'اكتب اسم الصنف.'; return; }
+  // الإضافات والاختيارات — بتتبعت مع الصنف في نفس الطلب.
+  const groups = collectGroups(key);
+  for (const g of groups) {
+    if (!g.name) { err.textContent = 'اكتب اسم كل مجموعة إضافات (أو امسحها).'; return; }
+    for (const o of g.options) {
+      if (!o.name) { err.textContent = 'اكتب اسم كل اختيار (أو امسحه).'; return; }
+    }
+  }
+  body.option_groups = groups;
   try {
     if (itemId) {
-      await api('/items/' + encodeURIComponent(itemId), 'PATCH', body);
+      // حفظ واحد: الصنف + المجموعات + الاختيارات كلهم في طلب واحد.
+      await api('/items/' + encodeURIComponent(itemId) + '/save', 'POST', body);
       await renderMenuKeep(itemId);
       const ok2 = document.getElementById('ieOk-' + itemId);
-      if (ok2) ok2.textContent = 'اتحفظ.';
+      if (ok2) ok2.textContent = 'اتحفظ — الصنف والإضافات كلها.';
     } else {
       const r = await api('/items', 'POST', body);
       const newId = r.item.id;
@@ -1828,7 +1873,7 @@ async function saveItem(catId, itemId) {
       renderCats();
       showItemEditor(body.category_id, newId, true);
       const ok2 = document.getElementById('ieOk-' + newId);
-      if (ok2) ok2.textContent = 'تمت إضافة الصنف. تقدر تضيف الإضافات والأحجام من جواه.';
+      if (ok2) ok2.textContent = 'تمت إضافة الصنف والإضافات بتاعته.';
     }
   } catch (e) { err.textContent = say(e); }
 }
@@ -1880,301 +1925,214 @@ async function deleteItem(catId, itemId) {
   }
 }
 
-function renderGroups(itemId) {
-  const it = findItemById(itemId);
-  const box = document.getElementById('ieGroups-' + itemId);
-  if (!it || !box) return;
-  const groups = it.option_groups || [];
+// ───────────────────────── المحرر الموحّد: الإضافات والاختيارات
+// كل حاجة (الصنف + المجموعات + الاختيارات) في شاشة واحدة، وتتحفظ بطلب واحد.
+//
+// الـ DOM هو المصدر الوحيد للحالة: إضافة/حذف صف بيساعد على الـ DOM على طول
+// (من غير ما نرسم تاني ونضيّع اللي المدير كتبه)، وزرار الحفظ بيقرأ الـ DOM كله
+// ويبعته في طلب واحد. مفيش أي حفظ جزئي — مفيش زرار حفظ جوه المجموعة.
+
+let DRAFT_SEQ = 0;
+const draftKey = (p) => `${p}${++DRAFT_SEQ}`;
+
+// صف اختيار واحد جوه مجموعة.
+function optionRowHtml(o) {
+  const key = draftKey('o');
+  const final = (o && o.price_piasters !== null && o.price_piasters !== undefined) ? egpInput(o.price_piasters) : '';
+  const delta = (o && o.price_delta_piasters) ? egpInput(o.price_delta_piasters) : '';
+  return `<div class="optRow" data-okey="${esc(key)}" data-oid="${esc(o?.id || '')}">
+    <div class="optName"><input class="oName" maxlength="60" value="${esc(o?.name || '')}" placeholder="اسم الاختيار"></div>
+    <div class="optPrices">
+      <input class="oPrice" dir="ltr" inputmode="decimal" value="${esc(final)}" placeholder="السعر" aria-label="السعر النهائي">
+      <input class="oDelta" dir="ltr" inputmode="decimal" value="${esc(delta)}" placeholder="زيادة" aria-label="زيادة السعر">
+    </div>
+    <label class="sw"><input type="checkbox" class="oAvail" ${(!o || o.is_available) ? 'checked' : ''}> <span>متاح</span></label>
+    <div class="catActions"><button class="btn ghost sm" type="button" data-oDel style="color:var(--bad)">حذف</button></div>
+  </div>`;
+}
+
+// مجموعة إضافات كاملة (اسمها + حدود الاختيار + اختياراتها).
+function groupBoxHtml(g) {
+  const opts = (g?.options || []).map((o) => optionRowHtml(o)).join('');
+  return `<div class="groupBox" data-gkey="${esc(draftKey('g'))}" data-gid="${esc(g?.id || '')}">
+    <div class="grid two">
+      <div class="field"><label>اسم المجموعة</label><input class="gName" maxlength="60" value="${esc(g?.name || '')}" placeholder="مثلاً: الحجم"></div>
+      <div class="field"><label>الترتيب</label><input class="gSort" type="number" dir="ltr" value="${esc(String(g?.sort || 0))}"></div>
+    </div>
+    <div class="grid two">
+      <div class="field"><label>أقل عدد (٠ = اختياري)</label><input class="gMin" type="number" dir="ltr" min="0" value="${esc(String(g?.min_select || 0))}"></div>
+      <div class="field"><label>أقصى عدد</label><input class="gMax" type="number" dir="ltr" min="1" value="${esc(String(g && g.max_select !== undefined && g.max_select !== null ? g.max_select : 1))}"></div>
+    </div>
+    <div class="optList">${opts || '<p class="muted emptyNote">لا توجد اختيارات داخل هذه المجموعة بعد.</p>'}</div>
+    <div class="catActions" style="margin-top:8px">
+      <button class="btn sec sm" type="button" data-gAdd>+ اختيار جديد</button>
+      <button class="btn ghost sm" type="button" data-gDel style="color:var(--bad)">حذف المجموعة</button>
+    </div>
+  </div>`;
+}
+
+// رسم قسم الإضافات جوه المحرر.
+function renderGroups(key, groups) {
+  const box = document.getElementById('ieGroups-' + key);
+  if (!box) return;
   box.innerHTML = `
-    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+    <div class="groupsHead">
       <div>
-        <h4 style="margin:0 0 3px">الإضافات والاختيارات</h4>
-        <p class="muted">مثال: الحجم، الإضافات، نوع اللبن</p>
+        <h4>الإضافات والاختيارات</h4>
+        <p class="muted" style="margin:0">مثال: الحجم، الإضافات، نوع اللبن — بتتحفظ مع الصنف بزرار حفظ واحد.</p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn sec sm" id="btnTpl-${itemId}">قوالب سريعة</button>
-        <button class="btn sec sm" id="btnAddGroup-${itemId}">+ مجموعة جديدة</button>
+      <div class="catActions">
+        <button class="btn sec sm" type="button" id="btnTpl-${key}">قوالب سريعة</button>
+        <button class="btn sec sm" type="button" id="btnAddGroup-${key}">+ مجموعة جديدة</button>
       </div>
     </div>
-    <div id="tplBox-${itemId}"></div>
-    ${groups.length ? groups.map(g => renderGroupBox(itemId, g)).join('') : `<p class="muted" style="margin-top:8px">لا توجد إضافات لهذا الصنف بعد.</p>`}
-    <div id="newGroup-${itemId}"></div>
-  `;
-  document.getElementById('btnAddGroup-' + itemId).onclick = () => showNewGroupForm(itemId);
-  document.getElementById('btnTpl-' + itemId).onclick = () => showTemplates(itemId);
-  // wire group actions
-  box.querySelectorAll('[data-gact]').forEach(btn => {
-    btn.onclick = () => handleGroupAction(btn.dataset.gact, itemId, btn.dataset.gid, btn.dataset.oid);
+    <div id="tplBox-${key}"></div>
+    <div id="grpList-${key}"></div>`;
+
+  const list = document.getElementById('grpList-' + key);
+  if (groups && groups.length) list.innerHTML = groups.map((g) => groupBoxHtml(g)).join('');
+  else list.innerHTML = '<p class="muted" style="margin:8px 0">لا توجد إضافات لهذا الصنف بعد.</p>';
+
+  document.getElementById('btnAddGroup-' + key).onclick = () => addGroupRow(key);
+  document.getElementById('btnTpl-' + key).onclick = () => showTemplates(key);
+  wireGroups(key);
+}
+
+// ربط أزرار الإضافة/الحذف جوه المجموعات.
+function wireGroups(key) {
+  const list = document.getElementById('grpList-' + key);
+  if (!list) return;
+  list.querySelectorAll('[data-gAdd]').forEach((b) => { b.onclick = () => addOptionRow(b.closest('.groupBox')); });
+  list.querySelectorAll('[data-gDel]').forEach((b) => { b.onclick = () => removeGroupRow(b.closest('.groupBox')); });
+  list.querySelectorAll('[data-oDel]').forEach((b) => { b.onclick = () => removeOptionRow(b.closest('.optRow')); });
+}
+
+// إضافة مجموعة جديدة (صف فاضي جوّه المحرر — لسه مش متحفظ لحد ما يضغط حفظ).
+function addGroupRow(key) {
+  const list = document.getElementById('grpList-' + key);
+  if (!list) return;
+  const empty = list.querySelector('.muted');
+  if (empty) empty.remove();
+  const wrap = document.createElement('div');
+  wrap.innerHTML = groupBoxHtml(null);
+  const box = wrap.firstElementChild;
+  list.appendChild(box);
+  wireGroups(key);
+  const nameInput = box.querySelector('.gName');
+  if (nameInput) nameInput.focus();
+}
+
+// حذف مجموعة من المحرر (الحذف الفعلي بيحصل مع الحفظ).
+function removeGroupRow(gBox) {
+  if (!gBox) return;
+  gBox.remove();
+  const list = gBox.closest('#grpList, [id^="grpList-"]');
+  if (list && !list.querySelector('.groupBox')) {
+    list.innerHTML = '<p class="muted" style="margin:8px 0">لا توجد إضافات لهذا الصنف بعد.</p>';
+  }
+}
+
+// إضافة اختيار جديد جوه مجموعة.
+function addOptionRow(gBox) {
+  if (!gBox) return;
+  const list = gBox.querySelector('.optList');
+  if (!list) return;
+  const empty = list.querySelector('.emptyNote');
+  if (empty) empty.remove();
+  const wrap = document.createElement('div');
+  wrap.innerHTML = optionRowHtml(null);
+  list.appendChild(wrap.firstElementChild);
+  const nameInput = list.querySelector('.optRow:last-child .oName');
+  if (nameInput) nameInput.focus();
+}
+
+// حذف اختيار من المحرر (الحذف الفعلي بيحصل مع الحفظ).
+function removeOptionRow(oRow) {
+  if (!oRow) return;
+  const gBox = oRow.closest('.groupBox');
+  oRow.remove();
+  if (!gBox) return;
+  const list = gBox.querySelector('.optList');
+  if (list && !list.querySelector('.optRow')) {
+    list.innerHTML = '<p class="muted emptyNote">لا توجد اختيارات داخل هذه المجموعة بعد.</p>';
+  }
+}
+
+// قراءة كل المجموعات والاختيارات من الـ DOM عشان نبعتها مع الصنف.
+// idexisting = موجود في الداتابيز، idفاضي = جديد.
+// الأسعار بالجنيه في الشاشة وبتحوّل لقروش هنا.
+function collectGroups(key) {
+  const list = document.getElementById('grpList-' + key);
+  if (!list) return [];
+  const out = [];
+  list.querySelectorAll('.groupBox').forEach((gBox) => {
+    const gid = gBox.dataset.gid || '';
+    const g = {
+      id: gid || undefined,
+      name: gBox.querySelector('.gName')?.value.trim() || '',
+      min_select: Number(gBox.querySelector('.gMin')?.value || 0),
+      max_select: Number(gBox.querySelector('.gMax')?.value || 1),
+      sort: Number(gBox.querySelector('.gSort')?.value || 0),
+      options: [],
+    };
+    gBox.querySelectorAll('.optRow').forEach((oRow) => {
+      const oid = oRow.dataset.oid || '';
+      const priceRaw = (oRow.querySelector('.oPrice')?.value || '').trim();
+      const deltaRaw = (oRow.querySelector('.oDelta')?.value || '').trim();
+      const price = priceRaw === '' ? null : piastersFromEgp(priceRaw);
+      const delta = deltaRaw === '' ? 0 : piastersFromEgp(deltaRaw);
+      g.options.push({
+        id: oid || undefined,
+        name: oRow.querySelector('.oName')?.value.trim() || '',
+        price_piasters: price,
+        price_delta_piasters: delta === null ? 0 : delta,
+        is_available: !!oRow.querySelector('.oAvail')?.checked,
+      });
+    });
+    out.push(g);
   });
+  return out;
 }
 
-function renderGroupBox(itemId, g) {
-  return `
-    <div class="groupBox" id="g-${esc(g.id)}">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
-        <div>
-          <b>${esc(g.name)}</b>
-          <div class="muted">${g.min_select > 0 ? `إجباري (من ${n2(g.min_select)} إلى ${n2(g.max_select)})` : `اختياري (حتى ${n2(g.max_select)})`}</div>
-        </div>
-        <div class="catActions">
-          <button class="btn sec sm" data-gact="editGroup" data-gid="${esc(g.id)}">تعديل</button>
-          <button class="btn ghost sm" data-gact="delGroup" data-gid="${esc(g.id)}" style="color:var(--bad)">حذف</button>
-        </div>
-      </div>
-      <div id="gEdit-${esc(g.id)}"></div>
-      <div style="margin-top:8px">
-        ${(g.options||[]).map(o => `
-          <div class="optRow">
-            <div class="grow">
-              <b>${esc(o.name)}</b>
-              <span class="muted">${o.price_piasters !== null && o.price_piasters !== undefined ? `السعر: <bdi>${egp(o.price_piasters)}</bdi>` : (Number(o.price_delta_piasters) ? `زيادة <bdi>+${egp(o.price_delta_piasters)}</bdi>` : 'بدون زيادة')}</span>
-              ${o.is_available ? '' : '<span class="badge off">غير متاح</span>'}
-            </div>
-            <div class="catActions">
-              <button class="btn sec sm" data-gact="editOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">تعديل</button>
-              <button class="btn ghost sm" data-gact="toggleOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}">${o.is_available ? 'تعطيل' : 'تفعيل'}</button>
-              <button class="btn ghost sm" data-gact="delOpt" data-gid="${esc(g.id)}" data-oid="${esc(o.id)}" style="color:var(--bad)">حذف</button>
-            </div>
-          </div>
-          <div id="oEdit-${esc(o.id)}"></div>
-        `).join('') || `<p class="muted" style="padding:8px 0">لا توجد اختيارات داخل هذه المجموعة بعد.</p>`}
-      </div>
-      <div class="hr"></div>
-      <div id="newOpt-${esc(g.id)}"></div>
-      <button class="btn sec sm" data-gact="showNewOpt" data-gid="${esc(g.id)}">+ اختيار جديد</button>
-    </div>`;
-}
-
-// قوالب جاهزة للأحجام: المدير يختار قالب فيتبعت جاهز وبيسهل تعديل الأسعار بعدين.
+// قوالب جاهزة للأحجام: بتضيف الصفوف في المحرر (مش بتعمل حفظ لوحدها) —
+// كده المدير يعدّل الأسماء والأسعار ويضغط حفظ مرة واحدة.
 const SIZE_TEMPLATES = [
   { name: 'الحجم', min: 1, max: 1, options: [['صغير', 0], ['وسط', 0], ['كبير', 0]] },
   { name: 'الحجم', min: 1, max: 1, options: [['S', 0], ['M', 0], ['L', 0]] },
   { name: 'الحجم', min: 1, max: 1, options: [['كوب', 0], ['علبة', 0]] },
   { name: 'نوع التقديم', min: 1, max: 1, options: [['عادي', 0], ['ماست', 0], ['ويك', 0]] },
-  { name: 'عدد القطع', min: 1, max: 1, options: [['قطع واحد', 0], ['قطعتين', 0], ['٣ قطع', 0], ['٤ قطع', 0]] },
+  { name: 'عدد القطع', min: 1, max: 1, options: [['قطعة واحدة', 0], ['قطعتين', 0], ['٣ قطع', 0], ['٤ قطع', 0]] },
 ];
-function showTemplates(itemId) {
-  const box = document.getElementById('tplBox-' + itemId);
+function showTemplates(key) {
+  const box = document.getElementById('tplBox-' + key);
   if (!box) return;
   if (box.dataset.open === '1') { box.innerHTML = ''; box.dataset.open = '0'; return; }
   box.dataset.open = '1';
   box.innerHTML = `
     <div class="editor" style="margin-top:10px">
-      <div class="muted" style="margin-bottom:8px">اختر قالبًا جاهزًا، وبعد ذلك عدّل الأسماء والأسعار.</div>
+      <div class="muted" style="margin-bottom:8px">اختر قالبًا جاهزًا — هيظهر في المحرر وتقدر تعدّل الأسماء والأسعار قبل ما تحفظ.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        ${SIZE_TEMPLATES.map((t, i) => `<button class="btn sec sm" data-tpl="${i}">${esc(t.options.map((o) => o[0]).join(' / '))}</button>`).join('')}
+        ${SIZE_TEMPLATES.map((t, i) => `<button class="btn sec sm" type="button" data-tpl="${i}">${esc(t.options.map((o) => o[0]).join(' / '))}</button>`).join('')}
       </div>
-      <p class="err" id="tplErr-${itemId}"></p>
+      <p class="err" id="tplErr-${key}"></p>
     </div>`;
   box.querySelectorAll('[data-tpl]').forEach((b) => {
-    b.onclick = async () => {
+    b.onclick = () => {
       const t = SIZE_TEMPLATES[Number(b.dataset.tpl)];
-      const err = document.getElementById('tplErr-' + itemId); err.textContent = '';
-      try {
-        const g = await api('/items/' + encodeURIComponent(itemId) + '/groups', 'POST', { name: t.name, min_select: t.min, max_select: t.max, sort: 0 });
-        for (const [nm, delta] of t.options) {
-          await api('/groups/' + encodeURIComponent(g.group.id) + '/options', 'POST', { name: nm, price_delta_piasters: delta });
-        }
-        await renderMenuKeep(itemId);
-      } catch (e) { err.textContent = say(e); }
+      const list = document.getElementById('grpList-' + key);
+      if (!list) return;
+      const empty = list.querySelector('.muted');
+      if (empty) empty.remove();
+      const wrap = document.createElement('div');
+      wrap.innerHTML = groupBoxHtml({
+        name: t.name, min_select: t.min, max_select: t.max, sort: 0,
+        options: t.options.map(([nm, delta]) => ({ name: nm, price_delta_piasters: delta, is_available: true })),
+      });
+      list.appendChild(wrap.firstElementChild);
+      wireGroups(key);
+      box.innerHTML = ''; box.dataset.open = '0';
     };
   });
-}
-
-function showNewGroupForm(itemId) {
-  const box = document.getElementById('newGroup-' + itemId);
-  if (!box) return;
-  box.innerHTML = `
-    <div class="editor" id="ngBox-${itemId}">
-      <h4>مجموعة إضافات جديدة</h4>
-      <p class="muted" style="margin:2px 0 10px">الحقول دي بتظهر تحت كل المجموعات الموجودة.</p>
-      <div class="stackFields">
-        <div class="field"><label>اسم المجموعة</label><input id="ngName-${itemId}" placeholder="مثلاً: الحجم"></div>
-        <div class="field"><label>أقل عدد (٠ = اختياري)</label><input id="ngMin-${itemId}" type="number" dir="ltr" value="0" min="0"></div>
-        <div class="field"><label>أقصى عدد</label><input id="ngMax-${itemId}" type="number" dir="ltr" value="1" min="1"></div>
-        <div class="field"><label>الترتيب</label><input id="ngSort-${itemId}" type="number" dir="ltr" value="0"></div>
-      </div>
-      <div class="actions">
-        <button class="btn sm" id="ngSave-${itemId}">حفظ المجموعة</button>
-        <button class="btn sec sm" id="ngCancel-${itemId}">إلغاء</button>
-      </div>
-      <p class="err" id="ngErr-${itemId}"></p>
-    </div>`;
-  document.getElementById('ngCancel-' + itemId).onclick = () => { box.innerHTML = ''; };
-  // يبقى واضح قدام العيان (من غير ما الت navigational bar يغطيه)
-  setTimeout(() => {
-    const f = document.getElementById('ngBox-' + itemId);
-    if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, 40);
-  document.getElementById('ngSave-' + itemId).onclick = async () => {
-    const err = document.getElementById('ngErr-' + itemId); err.textContent = '';
-    const body = {
-      name: document.getElementById('ngName-' + itemId).value.trim(),
-      sort: Number(document.getElementById('ngSort-' + itemId).value || 0),
-      min_select: Number(document.getElementById('ngMin-' + itemId).value || 0),
-      max_select: Number(document.getElementById('ngMax-' + itemId).value || 1),
-    };
-    if (!body.name) { err.textContent = 'اكتب اسم المجموعة.'; return; }
-    if (body.max_select < body.min_select) { err.textContent = 'أقصى عدد لازم يكون أكبر من أو يساوي أقل عدد.'; return; }
-    try {
-      await api('/items/' + encodeURIComponent(itemId) + '/groups', 'POST', body);
-      await renderMenuKeep(itemId);
-    } catch (e) { err.textContent = say(e); }
-  };
-}
-
-async function handleGroupAction(act, itemId, groupId, optionId) {
-  try {
-    if (act === 'editGroup') return showEditGroupForm(itemId, groupId);
-    if (act === 'delGroup') return deleteGroup(itemId, groupId);
-    if (act === 'showNewOpt') return showNewOptForm(itemId, groupId);
-    if (act === 'editOpt') return showEditOptForm(itemId, groupId, optionId);
-    if (act === 'toggleOpt') return toggleOpt(itemId, optionId);
-    if (act === 'delOpt') return deleteOpt(itemId, optionId);
-  } catch (e) { alert(say(e)); }
-}
-
-function findGroup(itemId, groupId) {
-  const it = findItemById(itemId);
-  if (!it) return null;
-  return (it.option_groups || []).find(g => g.id === groupId) || null;
-}
-function findOpt(itemId, groupId, optionId) {
-  const g = findGroup(itemId, groupId);
-  if (!g) return null;
-  return (g.options || []).find(o => o.id === optionId) || null;
-}
-
-function showEditGroupForm(itemId, groupId) {
-  const g = findGroup(itemId, groupId); if (!g) return;
-  const box = document.getElementById('gEdit-' + groupId);
-  box.innerHTML = `
-    <div class="editor" style="margin-top:10px">
-      <div class="stackFields">
-        <div class="field"><label>اسم المجموعة</label><input id="egName-${groupId}" value="${esc(g.name)}"></div>
-        <div class="field"><label>أقل عدد (٠ = اختياري)</label><input id="egMin-${groupId}" type="number" dir="ltr" value="${esc(String(g.min_select||0))}" min="0"></div>
-        <div class="field"><label>أقصى عدد</label><input id="egMax-${groupId}" type="number" dir="ltr" value="${esc(String(g.max_select||1))}" min="1"></div>
-        <div class="field"><label>الترتيب</label><input id="egSort-${groupId}" type="number" dir="ltr" value="${esc(String(g.sort||0))}"></div>
-      </div>
-      <div class="actions">
-        <button class="btn sm" id="egSave-${groupId}">حفظ</button>
-        <button class="btn sec sm" id="egCancel-${groupId}">إلغاء</button>
-      </div>
-      <p class="err" id="egErr-${groupId}"></p>
-    </div>`;
-  document.getElementById('egCancel-' + groupId).onclick = () => { box.innerHTML = ''; };
-  document.getElementById('egSave-' + groupId).onclick = async () => {
-    const err = document.getElementById('egErr-' + groupId); err.textContent = '';
-    const body = {
-      name: document.getElementById('egName-' + groupId).value.trim(),
-      sort: Number(document.getElementById('egSort-' + groupId).value || 0),
-      min_select: Number(document.getElementById('egMin-' + groupId).value || 0),
-      max_select: Number(document.getElementById('egMax-' + groupId).value || 1),
-    };
-    if (!body.name) { err.textContent = 'اكتب اسم المجموعة.'; return; }
-    if (body.max_select < body.min_select) { err.textContent = 'أقصى عدد لازم يكون أكبر من أو يساوي أقل عدد.'; return; }
-    try {
-      await api('/groups/' + encodeURIComponent(groupId), 'PATCH', body);
-      await renderMenuKeep(itemId);
-    } catch (e) { err.textContent = say(e); }
-  };
-}
-
-async function deleteGroup(itemId, groupId) {
-  const g = findGroup(itemId, groupId); if (!g) return;
-  if (!confirm(`حذف مجموعة "${g.name}" وكل اختياراتها؟`)) return;
-  await api('/groups/' + encodeURIComponent(groupId), 'DELETE');
-  await renderMenuKeep(itemId);
-}
-
-function showNewOptForm(itemId, groupId) {
-  const box = document.getElementById('newOpt-' + groupId);
-  if (!box) return;
-  box.innerHTML = `
-    <div class="editor" id="noBox-${groupId}" style="margin-top:8px">
-      <div class="stackFields">
-        <div class="field"><label>اسم الاختيار</label><input id="noName-${groupId}" placeholder="مثلاً: كبير / كراميل"></div>
-        <div class="field"><label>سعر إضافي (جنيه)</label><input id="noPrice-${groupId}" dir="ltr" inputmode="decimal" value="0"></div>
-      </div>
-      <div class="field"><label>سعر نهائي (جنيه) — اختياري</label><input id="noFinal-${groupId}" dir="ltr" inputmode="decimal" placeholder="سيبه فاضي = سعر الصنف + الفرق">
-        <p class="muted" style="margin-top:4px">لو كتبت سعر نهائي، ده بيستبدل سعر الصنف الأساسي (مثلاً: كبير = ٤٥ جنيه).</p>
-      </div>
-      <div class="actions">
-        <button class="btn sm" id="noSave-${groupId}">إضافة</button>
-        <button class="btn sec sm" id="noCancel-${groupId}">إلغاء</button>
-      </div>
-      <p class="err" id="noErr-${groupId}"></p>
-    </div>`;
-  document.getElementById('noCancel-' + groupId).onclick = () => { box.innerHTML = ''; };
-  setTimeout(() => {
-    const f = document.getElementById('noBox-' + groupId);
-    if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, 40);
-  document.getElementById('noSave-' + groupId).onclick = async () => {
-    const err = document.getElementById('noErr-' + groupId); err.textContent = '';
-    const name = document.getElementById('noName-' + groupId).value.trim();
-    const p = piastersFromEgp(document.getElementById('noPrice-' + groupId).value);
-    const finalRaw = document.getElementById('noFinal-' + groupId).value.trim();
-    const fp = finalRaw === '' ? null : piastersFromEgp(finalRaw);
-    if (!name) { err.textContent = 'اكتب اسم الاختيار.'; return; }
-    if (p === null) { err.textContent = 'السعر الإضافي مش صحيح.'; return; }
-    if (finalRaw !== '' && fp === null) { err.textContent = 'السعر النهائي مش صحيح.'; return; }
-    try {
-      await api('/groups/' + encodeURIComponent(groupId) + '/options', 'POST', { name, price_delta_piasters: p, price_piasters: fp });
-      await renderMenuKeep(itemId);
-    } catch (e) { err.textContent = say(e); }
-  };
-}
-
-function showEditOptForm(itemId, groupId, optionId) {
-  const o = findOpt(itemId, groupId, optionId); if (!o) return;
-  const box = document.getElementById('oEdit-' + optionId);
-  box.innerHTML = `
-    <div class="editor" style="margin:8px 0">
-      <div class="stackFields">
-        <div class="field"><label>اسم الاختيار</label><input id="eoName-${optionId}" value="${esc(o.name)}"></div>
-        <div class="field"><label>سعر إضافي (جنيه)</label><input id="eoPrice-${optionId}" dir="ltr" inputmode="decimal" value="${esc((Number(o.price_delta_piasters)/100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1'))}"></div>
-      </div>
-      <div class="field"><label>سعر نهائي (جنيه) — اختياري</label><input id="eoFinal-${optionId}" dir="ltr" inputmode="decimal" placeholder="سيبه فاضي = سعر الصنف + الفرق" value="${o.price_piasters === null || o.price_piasters === undefined ? '' : esc((Number(o.price_piasters)/100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1'))}">
-        <p class="muted" style="margin-top:4px">لو كتبت سعر نهائي، ده بيستبدل سعر الصنف الأساسي (مثلاً: كبير = ٤٥ جنيه).</p>
-      </div>
-      <div class="actions">
-        <button class="btn sm" id="eoSave-${optionId}">حفظ</button>
-        <button class="btn sec sm" id="eoCancel-${optionId}">إلغاء</button>
-      </div>
-      <p class="err" id="eoErr-${optionId}"></p>
-    </div>`;
-  document.getElementById('eoCancel-' + optionId).onclick = () => { box.innerHTML = ''; };
-  document.getElementById('eoSave-' + optionId).onclick = async () => {
-    const err = document.getElementById('eoErr-' + optionId); err.textContent = '';
-    const name = document.getElementById('eoName-' + optionId).value.trim();
-    const p = piastersFromEgp(document.getElementById('eoPrice-' + optionId).value);
-    const finalRaw = document.getElementById('eoFinal-' + optionId).value.trim();
-    const fp = finalRaw === '' ? null : piastersFromEgp(finalRaw);
-    if (!name) { err.textContent = 'اكتب اسم الاختيار.'; return; }
-    if (p === null) { err.textContent = 'السعر الإضافي مش صحيح.'; return; }
-    if (finalRaw !== '' && fp === null) { err.textContent = 'السعر النهائي مش صحيح.'; return; }
-    try {
-      await api('/options/' + encodeURIComponent(optionId), 'PATCH', { name, price_delta_piasters: p, price_piasters: fp });
-      await renderMenuKeep(itemId);
-    } catch (e) { err.textContent = say(e); }
-  };
-}
-
-async function toggleOpt(itemId, optionId) {
-  // find it
-  const it = findItemById(itemId); if (!it) return;
-  let opt = null;
-  for (const g of (it.option_groups||[])) { for (const o of (g.options||[])) { if (o.id === optionId) opt = o; } }
-  if (!opt) return;
-  await api('/options/' + encodeURIComponent(optionId), 'PATCH', { is_available: !opt.is_available });
-  await renderMenuKeep(itemId);
-}
-
-async function deleteOpt(itemId, optionId) {
-  if (!confirm('حذف الاختيار ده؟')) return;
-  await api('/options/' + encodeURIComponent(optionId), 'DELETE');
-  await renderMenuKeep(itemId);
 }
 
 boot();

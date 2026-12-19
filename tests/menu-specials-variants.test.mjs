@@ -207,7 +207,7 @@ test('المنيو: الصنف بأحجام بيعرض «يبدأ من» أقل 
 // ─────────────────────────── لوحة المدير
 
 test('المدير: فيه مفتاح «إعلان» في محرر الصنف', async () => {
-  assert.match(managerHtml, /id="ieSpecial-\$\{itemId\|\|'new'\}/, 'لازم مفتاح إعلان');
+  assert.match(managerHtml, /id="ieSpecial-\$\{key\}"/, 'لازم مفتاح إعلان');
   assert.match(managerHtml, /is_special: document\.getElementById\('ieSpecial-' \+ key\)\.checked/, 'لازم الإرسال مع الحفظ');
   assert.match(managerHtml, /إعلان \(يظهر في أول المنيو بشكل كبير\)/, 'لازم وسم واضح للمدير');
 });
@@ -220,9 +220,11 @@ test('المدير: فيه قوالب سريعة للأحجام (S/M/L، كوب/
 });
 
 test('المدير: فيه خانة «سعر نهائي» للاختيار', async () => {
-  assert.match(managerHtml, /id="eoFinal-\$\{optionId\}"/, 'لازم خانة السعر النهائي في التعديل');
-  assert.match(managerHtml, /id="noFinal-\$\{groupId\}"/, 'لازم خانة السعر النهائي في الإضافة');
-  assert.match(managerHtml, /price_piasters: fp/, 'لازم إرسال السعر النهائي');
+  // المحرر الموحّد: خانة السعر النهائي والزيادة جوّه صف الاختيار نفسه.
+  assert.match(managerHtml, /class="oPrice"[^>]*placeholder="السعر"/, 'لازم خانة السعر النهائي');
+  assert.match(managerHtml, /class="oDelta"[^>]*placeholder="زيادة"/, 'لازم خانة الزيادة');
+  assert.match(managerHtml, /price_piasters: price,/, 'لازم إرسال السعر النهائي');
+  assert.match(managerHtml, /price_delta_piasters: delta === null \? 0 : delta/, 'لازم إرسال الزيادة');
 });
 
 // ─────────────────────────── الـ API والداتابيز
@@ -346,16 +348,22 @@ test('API: الاختيار يقدر له سعر نهائي (كبير = 45 جن�
   await handle(new Request(`http://localhost/api/s/${tenant.slug}/groups/${group.id}`, { method: 'DELETE', headers: { cookie } }));
 });
 
-test('API: المنيو بيفتح حتى لو migration 0031/0032 لسه ما اتطبقتش', async () => {
+test('API: المنيو بيفتح حتى لو migration 0031/0032/0033 لسه ما اتطبقتش', async () => {
   resetOptionalColumns();
   await admin.query('ALTER TABLE app.menu_items DROP COLUMN IF EXISTS is_special');
+  await admin.query('ALTER TABLE app.menu_items DROP COLUMN IF EXISTS original_price_piasters');
+  await admin.query('ALTER TABLE app.menu_items DROP COLUMN IF EXISTS announcement_text');
   await admin.query('ALTER TABLE app.options DROP COLUMN IF EXISTS price_piasters');
   try {
     const token = tenant.tables[0].token;
     const res = await handle(new Request(`http://localhost/api/t/${token}`));
     assert.equal(res.status, 200, `لازم المنيو يرجع 200 حتى من غير migration 0031/0032: ${await res.clone().text()}`);
     const body = await res.json();
-    for (const cat of body.menu) for (const it of cat.items) assert.equal(it.is_special, false, 'مفيش إعلانات من غير العمود');
+    for (const cat of body.menu) for (const it of cat.items) {
+      assert.equal(it.is_special, false, 'مفيش إعلانات من غير العمود');
+      assert.equal(it.original_price_piasters, null, 'مفيش سعر قبل الخصم من غير العمود');
+      assert.equal(it.announcement_text, null, 'مفيش نص إعلان من غير العمود');
+    }
 
     // ولوحة المدير كمان
     const cookie = await managerLogin();
@@ -372,6 +380,12 @@ test('API: المنيو بيفتح حتى لو migration 0031/0032 لسه ما �
     await handle(new Request(`http://localhost/api/s/${tenant.slug}/items/${createdId}`, { method: 'DELETE', headers: { cookie } }));
   } finally {
     await admin.query('ALTER TABLE app.menu_items ADD COLUMN IF NOT EXISTS is_special boolean NOT NULL DEFAULT false');
+    await admin.query('ALTER TABLE app.menu_items ADD COLUMN IF NOT EXISTS original_price_piasters bigint');
+    await admin.query('ALTER TABLE app.menu_items ADD COLUMN IF NOT EXISTS announcement_text text');
+    await admin.query('ALTER TABLE app.menu_items DROP CONSTRAINT IF EXISTS menu_items_original_price_check');
+    await admin.query('ALTER TABLE app.menu_items ADD CONSTRAINT menu_items_original_price_check CHECK (original_price_piasters IS NULL OR original_price_piasters >= 0)');
+    await admin.query('ALTER TABLE app.menu_items DROP CONSTRAINT IF EXISTS menu_items_announcement_text_check');
+    await admin.query('ALTER TABLE app.menu_items ADD CONSTRAINT menu_items_announcement_text_check CHECK (announcement_text IS NULL OR length(announcement_text) <= 300)');
     await admin.query('ALTER TABLE app.options ADD COLUMN IF NOT EXISTS price_piasters bigint');
     resetOptionalColumns();
   }

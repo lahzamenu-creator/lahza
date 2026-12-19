@@ -207,9 +207,23 @@ h1,section h2,#hi h2,#sheet h2{font-family:"Tajawal","IBM Plex Sans Arabic",sans
 .specialTag{align-self:flex-start;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.24);font-size:.68rem;font-weight:700}
 .specialBody b{font-size:.94rem;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .specialBody small{font-size:.76rem;opacity:.93;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.specialFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.specialFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;flex-wrap:wrap}
 .specialFoot .price{background:var(--card);color:color-mix(in srgb,var(--deep) 90%,#000);font-weight:700;font-size:.86rem;padding:5px 13px}
-.specialFoot .addBtn{background:var(--card);color:color-mix(in srgb,var(--deep) 90%,#000);width:38px;height:38px;border-radius:13px;font-size:1.25rem;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)}
+/* زرار (+) في كارت الإعلان: لازم يبقى متمركز جوّه المربع.
+   (.item .addBtn بيستخدم display:grid — بس كارت الإعلان مش جوه .item،
+    فكان الـ + بيقف على خط الأساس بدل ما يتظبط في نص المربع.) */
+.specialFoot .addBtn{display:grid;place-items:center;line-height:1;flex:none;
+  background:var(--card);color:color-mix(in srgb,var(--deep) 90%,#000);width:38px;height:38px;border-radius:13px;font-size:1.25rem;
+  box-shadow:0 8px 18px -10px rgba(0,0,0,.6)}
+/* السعر القديم + الخصم: بيشتغلوا مع بعض في سطر واحد */
+.specialOffer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.specialOld{text-decoration:line-through;opacity:.72;font-size:.74rem;white-space:nowrap}
+.specialOff{padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.22);font-size:.68rem;font-weight:700;white-space:nowrap}
+/* على الموبايل: مساحة لمس أكبر لزرار (+) واسم الصنف أعرض */
+@media (max-width:430px){
+ .specialFoot .addBtn{width:44px;height:44px;border-radius:15px;font-size:1.4rem}
+ .specialMedia{width:72px;height:72px}
+}
 .specialCard.out{opacity:.75}
 
 /* ═══════════════════════════════════════════════════════════════
@@ -783,16 +797,42 @@ function renderSpecials() {
   box.innerHTML = list.length ? list.map((it, i) => specialCard(it, i)).join('') : '';
   box.hidden = !list.length;
 }
+// العرض: السعر القديم + السعر الحالي + نسبة الخصم.
+// لازم السعر القديم يكون أكبر من الحالي — وإلا مفيش خصم.
+function offerPrices(it) {
+  const cur = Number(it.price_piasters || 0);
+  const raw = it.original_price_piasters;
+  if (raw === null || raw === undefined) return null;
+  const orig = Number(raw);
+  if (!Number.isFinite(orig) || orig <= cur) return null;
+  const off = Math.round(((orig - cur) / orig) * 100);
+  return { original: orig, current: cur, off: off > 0 ? off : null };
+}
+// كلام الإعلان: المدير بيكتبه بنفسه (announcement_text) — لو ماكتبش، بنستخدم الوصف.
+function specialCopy(it) {
+  const own = typeof it.announcement_text === 'string' ? it.announcement_text.trim() : '';
+  if (own) return own;
+  return it.description || '';
+}
 function specialCard(it, i) {
   const img = safeImage(it.image_path);
+  const offer = offerPrices(it);
+  const copy = specialCopy(it);
+  const priceHtml = offer
+    ? `<span class="specialOffer">
+         <s class="specialOld">${egp(offer.original)}</s>
+         <span class="price">${egp(offer.current)}</span>
+         ${offer.off ? `<span class="specialOff">${tr('خصم','Save')} ${n2(offer.off)}%</span>` : ''}
+       </span>`
+    : `<span class="price">${egp(it.price_piasters)}</span>`;
   return `<article class="specialCard ${it.is_available ? '' : 'out'}" data-i="${esc(it.id)}" style="--i:${i}" role="button" tabindex="0" aria-label="${esc(itemName(it))}">
       ${img ? `<span class="specialMedia"><img src="${esc(it.image_path)}" alt="" loading="lazy"></span>` : ''}
       <div class="specialBody">
         <span class="specialTag">${tr('عرض خاص','Special offer')}</span>
         <b>${esc(itemName(it))}</b>
-        ${it.description ? `<small>${esc(it.description)}</small>` : ''}
+        ${copy ? `<small>${esc(copy)}</small>` : ''}
         <span class="specialFoot">
-          <span class="price">${egp(it.price_piasters)}</span>
+          ${priceHtml}
           ${it.is_available ? `<span class="addBtn" data-add="${esc(it.id)}" aria-hidden="true">+</span>` : `<span class="tag">${tr('خلص النهارده','Sold out')}</span>`}
         </span>
       </div>

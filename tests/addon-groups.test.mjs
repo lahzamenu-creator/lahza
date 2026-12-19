@@ -213,7 +213,7 @@ test('الكاشير: مجموعات الإضافات بتيجي ورا بعض �
 
 // ─────────────────────────── لوحة المدير
 
-test('المدير: نموذج المجموعة الجديدة تحت المجموعات الموجودة', async () => {
+test('المدير: المجموعة الجديدة بتتحط تحت المجموعات الموجودة', async () => {
   const MENU = {
     categories: [{
       id: 'c1', name: 'مشروبات', sort: 0, is_visible: true, image_path: null,
@@ -255,26 +255,31 @@ test('المدير: نموذج المجموعة الجديدة تحت المجم
     await until(() => d.querySelector('#ieGroups-i1'));
     const root = d.querySelector('#ieGroups-i1');
     const boxes = [...root.querySelectorAll('.groupBox')];
-    assert.ok(boxes.length >= 1, 'فيه مجموعة موجودة');
-    const newBox = root.querySelector('#newGroup-i1');
-    assert.ok(newBox, 'في خانة نموذج المجموعة الجديدة');
-    // ترتيب DOM: نموذج المجموعة الجديدة لازم يكون بعد آخر صندوق مجموعة
-    const kids = [...root.children];
-    assert.ok(kids.indexOf(newBox) > kids.indexOf(boxes[boxes.length - 1]), 'النموذج تحت المجموعات');
-    // افتح النموذج وتأكد إن الحقول تحت بعض
-    [...root.querySelectorAll('button')].find((b) => b.textContent.includes('مجموعة'))?.click();
-    await until(() => root.querySelector('#newGroup-i1 .editor'));
-    const fields = [...root.querySelectorAll('#newGroup-i1 .field')];
-    assert.equal(fields.length, 4, 'أربعة حقول للمجموعة الجديدة');
-    assert.ok(fields.every((f) => f.querySelector('input')), 'كل حقل فيه إدخال');
-    assert.match(managerHtml, /class="stackFields">\s*<div class="field"><label>اسم المجموعة<\/label>/, 'حقول المجموعة الجديدة تحت بعض');
+    assert.equal(boxes.length, 1, 'فيه مجموعة موجودة واحدة');
+    // المجموعة الجديدة بتتحط تحت المجموعات الموجودة (مش فوقها)
+    d.querySelector('#btnAddGroup-i1').click();
+    await until(() => root.querySelectorAll('.groupBox').length === 2);
+    const after = [...root.querySelectorAll('.groupBox')];
+    assert.equal(after.length, 2, 'المجموعة الجديدة اتضافت');
+    assert.equal(after[1].querySelector('.gName').value, '', 'المجموعة الجديدة فاضية');
+    // والمجموعة الجديدة جوّه نفس المحرر — مفيش نموذج تاني منفصل
+    assert.equal(root.querySelector('#newGroup-i1'), null, 'مفيش نموذج مجموعة منفصل');
     assert.deepEqual(errors, []);
   } finally { dom.window.close(); }
 });
 
-test('المدير: حقول تعديل المجموعة والاختيار تحت بعض (مش جنب بعض)', () => {
-  assert.match(managerHtml, /class="stackFields">\s*<div class="field"><label>اسم المجموعة<\/label><input id="egName-/, 'تعديل المجموعة: الحقول عمودية');
-  assert.match(managerHtml, /class="stackFields">\s*<div class="field"><label>اسم الاختيار<\/label><input id="noName-/, 'اختيار جديد: الحقول عمودية');
-  assert.match(managerHtml, /class="stackFields">\s*<div class="field"><label>اسم الاختيار<\/label><input id="eoName-/, 'تعديل اختيار: الحقول عمودية');
-  assert.equal(/<div class="grid two">\s*<div class="field"><label>اسم المجموعة/.test(managerHtml), false, 'ما فيش نموذج مجموعة جنب بعض');
+test('المدير: حقول المجموعة والاختيار ظاهرة في نفس المحرر', () => {
+  // المحرر الموحّد: كل حقل جوه الشاشة نفسها — مفيش نوافذ منبثقة ولا حفظ جزئي.
+  assert.match(managerHtml, /class="gName"[^>]*placeholder="مثلاً: الحجم"/, 'اسم المجموعة');
+  assert.match(managerHtml, /class="gMin"[^>]*min="0"/, 'أقل عدد');
+  assert.match(managerHtml, /class="gMax"[^>]*min="1"/, 'أقصى عدد');
+  assert.match(managerHtml, /class="gSort"/, 'الترتيب');
+  assert.match(managerHtml, /class="oName"[^>]*placeholder="اسم الاختيار"/, 'اسم الاختيار');
+  assert.match(managerHtml, /class="oPrice"[^>]*placeholder="السعر"/, 'السعر النهائي');
+  assert.match(managerHtml, /class="oDelta"[^>]*placeholder="زيادة"/, 'الزيادة');
+  assert.match(managerHtml, /class="oAvail"/, 'متاح/غير متاح');
+  // مفيش نوافذ تعديل قديمة (منفصلة) — كله في screen واحد
+  assert.doesNotMatch(managerHtml, /id="egName-/, 'مفيش نموذج تعديل مجموعة منفصل');
+  assert.doesNotMatch(managerHtml, /id="eoName-/, 'مفيش نموذج تعديل اختيار منفصل');
+  assert.doesNotMatch(managerHtml, /id="noName-/, 'مفيش نموذج إضافة اختيار منفصل');
 });
